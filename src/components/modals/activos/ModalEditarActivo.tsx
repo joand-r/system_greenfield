@@ -64,19 +64,21 @@ interface ModalEditarActivoProps {
   >;
   camposMotorizado: {
     tipo_vehiculo: string;
+    modelo: string;
+    anho: string;
     motor: string;
     chasis: string;
     color: string;
-    anho_modelo: string;
     placa: string;
   };
   setCamposMotorizado: React.Dispatch<
     React.SetStateAction<{
       tipo_vehiculo: string;
+      modelo: string;
+      anho: string;
       motor: string;
       chasis: string;
       color: string;
-      anho_modelo: string;
       placa: string;
     }>
   >;
@@ -465,13 +467,13 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                   )}
                   {(activo.tipo_activo === "VEHICULO" || activo.tipo_activo === "MAQUINARIA") && (
                     <div className="grid grid-cols-2 gap-3">
-                      {(["tipo_vehiculo", "motor", "chasis", "color", "anho_modelo", "placa"] as const).map((k) => (
+                      {(["tipo_vehiculo", "modelo", "anho", "motor", "chasis", "color", "placa"] as const).map((k) => (
                         <div key={k}>
                           <label className="mb-1 block text-xs font-semibold text-gray-600 dark:text-gray-400 capitalize">
-                            {k.replace(/_/g, " ")}
+                            {k === "anho" ? "Año" : k === "tipo_vehiculo" ? (activo.tipo_activo === "MAQUINARIA" ? "Tipo de Maquinaria" : "Tipo de Vehículo") : k.replace(/_/g, " ")}
                           </label>
                           <input
-                            type={k === "anho_modelo" ? "number" : "text"}
+                            type={k === "anho" ? "number" : "text"}
                             value={camposMotorizado[k]}
                             onChange={(e) => setCamposMotorizado((p) => ({ ...p, [k]: e.target.value }))}
                             className="w-full text-xs rounded-xl border border-stroke dark:border-gray-800 bg-white dark:bg-gray-dark py-2 px-3 text-black dark:text-white outline-none focus:border-primary"

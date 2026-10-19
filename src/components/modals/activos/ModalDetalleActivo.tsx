@@ -29,6 +29,7 @@ const etiquetasDatosEspecificos: Record<string, string> = {
   motor: "Nro. Motor",
   chasis: "Nro. Chasis",
   color: "Color",
+  anho: "Año",
   anho_modelo: "Año / Modelo",
   placa: "Placa",
   folio: "Folio Real",

@@ -37,19 +37,21 @@ interface CamposEspecificosSectionProps {
   >;
   camposMotorizado: {
     tipo_vehiculo: string;
+    modelo: string;
+    anho: string;
     motor: string;
     chasis: string;
     color: string;
-    anho_modelo: string;
     placa: string;
   };
   setCamposMotorizado: React.Dispatch<
     React.SetStateAction<{
       tipo_vehiculo: string;
+      modelo: string;
+      anho: string;
       motor: string;
       chasis: string;
       color: string;
-      anho_modelo: string;
       placa: string;
     }>
   >;
@@ -292,7 +294,7 @@ export const CamposEspecificosSection: React.FC<CamposEspecificosSectionProps> =
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
             <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
-              Tipo de Vehículo
+              {tipoActivo === "MAQUINARIA" ? "Tipo de Maquinaria" : "Tipo de Vehículo"}
             </label>
             <input
               type="text"
@@ -303,7 +305,40 @@ export const CamposEspecificosSection: React.FC<CamposEspecificosSectionProps> =
                   tipo_vehiculo: e.target.value,
                 })
               }
-              placeholder="Ej: Camioneta, Sedan"
+              placeholder={tipoActivo === "MAQUINARIA" ? "Ej: Retroexcavadora, Pala cargadora" : "Ej: Camioneta, Sedan"}
+              className="w-full text-xs rounded-xl border border-black/5 dark:border-white/5 bg-gray-50/50 dark:bg-gray-dark/50 py-2.5 px-4 text-black dark:text-white outline-none focus:border-primary focus:shadow-[0_0_15px_rgba(74,108,247,0.15)] transition-all"
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
+              Modelo
+            </label>
+            <input
+              type="text"
+              value={camposMotorizado.modelo}
+              onChange={(e) =>
+                setCamposMotorizado({ ...camposMotorizado, modelo: e.target.value })
+              }
+              placeholder={tipoActivo === "MAQUINARIA" ? "Ej: 320D, 420F, D6T" : "Ej: Hilux, Land Cruiser, Corolla"}
+              className="w-full text-xs rounded-xl border border-black/5 dark:border-white/5 bg-gray-50/50 dark:bg-gray-dark/50 py-2.5 px-4 text-black dark:text-white outline-none focus:border-primary focus:shadow-[0_0_15px_rgba(74,108,247,0.15)] transition-all"
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
+              Año
+            </label>
+            <input
+              type="number"
+              value={camposMotorizado.anho}
+              onChange={(e) =>
+                setCamposMotorizado({
+                  ...camposMotorizado,
+                  anho: e.target.value,
+                })
+              }
+              placeholder="Ej: 2023"
+              min="1900"
+              max="2100"
               className="w-full text-xs rounded-xl border border-black/5 dark:border-white/5 bg-gray-50/50 dark:bg-gray-dark/50 py-2.5 px-4 text-black dark:text-white outline-none focus:border-primary focus:shadow-[0_0_15px_rgba(74,108,247,0.15)] transition-all"
             />
           </div>
@@ -349,25 +384,7 @@ export const CamposEspecificosSection: React.FC<CamposEspecificosSectionProps> =
               className="w-full text-xs rounded-xl border border-black/5 dark:border-white/5 bg-gray-50/50 dark:bg-gray-dark/50 py-2.5 px-4 text-black dark:text-white outline-none focus:border-primary focus:shadow-[0_0_15px_rgba(74,108,247,0.15)] transition-all"
             />
           </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
-              Año del Modelo
-            </label>
-            <input
-              type="number"
-              value={camposMotorizado.anho_modelo}
-              onChange={(e) =>
-                setCamposMotorizado({
-                  ...camposMotorizado,
-                  anho_modelo: e.target.value,
-                })
-              }
-              placeholder="Ej: 2023"
-              min="1900"
-              max="2100"
-              className="w-full text-xs rounded-xl border border-black/5 dark:border-white/5 bg-gray-50/50 dark:bg-gray-dark/50 py-2.5 px-4 text-black dark:text-white outline-none focus:border-primary focus:shadow-[0_0_15px_rgba(74,108,247,0.15)] transition-all"
-            />
-          </div>
+
           <div>
             <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
               Placa

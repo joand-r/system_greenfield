@@ -136,6 +136,20 @@ export const ensureDatabaseSchema = async (): Promise<void> => {
           ALTER TABLE equipamiento_vehiculos DROP COLUMN IF EXISTS imei;
           ALTER TABLE equipamiento_vehiculos DROP COLUMN IF EXISTS voltaje_operacion;
           ALTER TABLE equipamiento_vehiculos DROP COLUMN IF EXISTS vehiculo_asignado;
+
+          -- 4. Asegurar separación de modelo y anho en motorizados
+          ALTER TABLE motorizados ADD COLUMN IF NOT EXISTS modelo VARCHAR(100);
+          ALTER TABLE motorizados ADD COLUMN IF NOT EXISTS anho INT;
+          DO $$
+          BEGIN
+            IF EXISTS (
+              SELECT 1 FROM information_schema.columns 
+              WHERE table_name = 'motorizados' AND column_name = 'anho_modelo'
+            ) THEN
+              UPDATE motorizados SET anho = anho_modelo WHERE anho IS NULL AND anho_modelo IS NOT NULL;
+              ALTER TABLE motorizados DROP COLUMN anho_modelo;
+            END IF;
+          END $$;
         `);
         schemaEnsured = true;
       } finally {

@@ -88,10 +88,11 @@ export interface Celular {
 export interface Motorizado {
   activo_id: number;
   tipo_vehiculo?: string | null;
+  modelo?: string | null;
+  anho?: number | null;
   motor?: string | null;
   chasis?: string | null;
   color?: string | null;
-  anho_modelo?: number | null;
   placa?: string | null;
 }
 

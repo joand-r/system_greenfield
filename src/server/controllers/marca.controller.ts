@@ -2,7 +2,7 @@ import { pool } from '@/lib/db/database';
 import { registrarAuditoria } from '@/server/utils/auditoria';
 
 /**
- * 📋 CONTROLADOR DE MARCAS
+ *CONTROLADOR DE MARCAS
  * CRUD completo para gestión de marcas
  */
 

@@ -57,7 +57,7 @@ const ListaActivosPage = () => {
   const [editSubiendoImagen, setEditSubiendoImagen] = useState(false);
   const [editCamposEquipoTec, setEditCamposEquipoTec] = useState({ modelo: '', procesador: '', memoria: '', capacidad_disco: '' });
   const [editCamposCelular, setEditCamposCelular] = useState({ modelo: '', procesador: '', memoria: '', capacidad_disco: '', imei_1: '', imei_2: '' });
-  const [editCamposMotorizado, setEditCamposMotorizado] = useState({ tipo_vehiculo: '', motor: '', chasis: '', color: '', anho_modelo: '', placa: '' });
+  const [editCamposMotorizado, setEditCamposMotorizado] = useState({ tipo_vehiculo: '', modelo: '', anho: '', motor: '', chasis: '', color: '', placa: '' });
   const [editCamposTerreno, setEditCamposTerreno] = useState({ folio: '', nro_registro: '', area: '', ubicacion: '' });
   const [editCamposContenedor, setEditCamposContenedor] = useState({ tipo_contenedor: '', dimensiones: '', codigo_identificador: '' });
   const [editCamposEquipamientoEstacion, setEditCamposEquipamientoEstacion] = useState({ tipo_equipamiento: '' });
@@ -160,7 +160,7 @@ const ListaActivosPage = () => {
             imei_2: d.imei_2 || '',
           });
         } else if (activo.tipo_activo === 'VEHICULO' || activo.tipo_activo === 'MAQUINARIA') {
-          setEditCamposMotorizado({ tipo_vehiculo: d.tipo_vehiculo || '', motor: d.motor || '', chasis: d.chasis || '', color: d.color || '', anho_modelo: d.anho_modelo?.toString() || '', placa: d.placa || '' });
+          setEditCamposMotorizado({ tipo_vehiculo: d.tipo_vehiculo || '', modelo: d.modelo || '', anho: d.anho?.toString() || '', motor: d.motor || '', chasis: d.chasis || '', color: d.color || '', placa: d.placa || '' });
         } else if (activo.tipo_activo === 'TERRENO') {
           setEditCamposTerreno({ folio: d.folio || '', nro_registro: d.nro_registro || '', area: d.area?.toString() || '', ubicacion: d.ubicacion || '' });
         } else if (activo.tipo_activo === 'CONTENEDOR') {
@@ -233,7 +233,7 @@ const ListaActivosPage = () => {
           imei_2: editCamposCelular.imei_2 || null,
         };
       } else if (tipo === 'VEHICULO' || tipo === 'MAQUINARIA') {
-        datos_especificos = { tipo_vehiculo: editCamposMotorizado.tipo_vehiculo || null, motor: editCamposMotorizado.motor || null, chasis: editCamposMotorizado.chasis || null, color: editCamposMotorizado.color || null, anho_modelo: editCamposMotorizado.anho_modelo ? parseInt(editCamposMotorizado.anho_modelo) : null, placa: editCamposMotorizado.placa || null };
+        datos_especificos = { tipo_vehiculo: editCamposMotorizado.tipo_vehiculo || null, modelo: editCamposMotorizado.modelo || null, anho: editCamposMotorizado.anho ? parseInt(editCamposMotorizado.anho) : null, motor: editCamposMotorizado.motor || null, chasis: editCamposMotorizado.chasis || null, color: editCamposMotorizado.color || null, placa: editCamposMotorizado.placa || null };
       } else if (tipo === 'TERRENO') {
         datos_especificos = { folio: editCamposTerreno.folio || null, nro_registro: editCamposTerreno.nro_registro || null, area: editCamposTerreno.area ? parseFloat(editCamposTerreno.area) : null, ubicacion: editCamposTerreno.ubicacion || null };
       } else if (tipo === 'CONTENEDOR') {

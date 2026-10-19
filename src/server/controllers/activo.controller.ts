@@ -1,11 +1,6 @@
 import { pool } from '@/lib/db/database';
 import { registrarAuditoria } from '@/server/utils/auditoria';
 
-/**
- * 🏢 CONTROLADOR DE ACTIVOS (Con herencia de tablas 1-1)
- * Patrón: Delegation/Inheritance
- * Activo (padre) -> Equipos_Tecnologicos, Motorizados, Terreno (hijos)
- */
 
 // Obtener todos los activos con sus datos específicos
 export const obtenerActivos = async (req, res) => {
@@ -265,15 +260,16 @@ export const crearActivo = async (req, res) => {
         case 'MAQUINARIA':
           await client.query(
             `INSERT INTO motorizados 
-             (activo_id, tipo_vehiculo, motor, chasis, color, anho_modelo, placa)
-             VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+             (activo_id, tipo_vehiculo, modelo, anho, motor, chasis, color, placa)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
             [
               activoId,
               datos_especificos.tipo_vehiculo || null,
+              datos_especificos.modelo || null,
+              datos_especificos.anho || null,
               datos_especificos.motor || null,
               datos_especificos.chasis || null,
               datos_especificos.color || null,
-              datos_especificos.anho_modelo || null,
               datos_especificos.placa || null
             ]
           );
@@ -448,17 +444,19 @@ export const actualizarActivo = async (req, res) => {
         case 'VEHICULO':
         case 'MAQUINARIA':
           await client.query(
-            `UPDATE motorizados 
-             SET tipo_vehiculo = $1, motor = $2, chasis = $3, color = $4, anho_modelo = $5, placa = $6
-             WHERE activo_id = $7`,
+            `INSERT INTO motorizados (activo_id, tipo_vehiculo, modelo, anho, motor, chasis, color, placa)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+             ON CONFLICT (activo_id) DO UPDATE
+             SET tipo_vehiculo = $2, modelo = $3, anho = $4, motor = $5, chasis = $6, color = $7, placa = $8`,
             [
-              datos_especificos.tipo_vehiculo,
-              datos_especificos.motor,
-              datos_especificos.chasis,
-              datos_especificos.color,
-              datos_especificos.anho_modelo,
-              datos_especificos.placa,
-              id
+              id,
+              datos_especificos.tipo_vehiculo || null,
+              datos_especificos.modelo || null,
+              datos_especificos.anho || null,
+              datos_especificos.motor || null,
+              datos_especificos.chasis || null,
+              datos_especificos.color || null,
+              datos_especificos.placa || null
             ]
           );
           break;

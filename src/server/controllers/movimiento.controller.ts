@@ -143,7 +143,7 @@ export const crearMovimiento = async (req, res) => {
         `SELECT a.*, 
           et.modelo, et.procesador, et.memoria, et.capacidad_disco,
           cel.modelo as cel_modelo, cel.procesador as cel_procesador, cel.memoria as cel_memoria, cel.capacidad_disco as cel_capacidad_disco, cel.imei_1, cel.imei_2,
-          mo.tipo_vehiculo, mo.motor, mo.chasis, mo.color, mo.anho_modelo,
+          mo.tipo_vehiculo, mo.modelo as mo_modelo, mo.anho as mo_anho, mo.motor, mo.chasis, mo.color, mo.placa as mo_placa,
           te.folio, te.nro_registro, te.area, te.ubicacion,
           cont.tipo_contenedor, cont.dimensiones as cont_dimensiones, cont.codigo_identificador,
           ees.tipo_equipamiento as ees_tipo,
@@ -212,11 +212,11 @@ export const crearMovimiento = async (req, res) => {
             orig.imei_2 || null
           ]
         );
-      } else if (orig.tipo_activo === 'VEHICULO' && orig.tipo_vehiculo) {
+      } else if ((orig.tipo_activo === 'VEHICULO' || orig.tipo_activo === 'MAQUINARIA') && (orig.tipo_vehiculo || orig.mo_modelo || orig.motor || orig.chasis || orig.mo_placa)) {
         await client.query(
-          `INSERT INTO motorizados (activo_id, tipo_vehiculo, motor, chasis, color, anho_modelo)
-           VALUES ($1,$2,$3,$4,$5,$6)`,
-          [nuevoActivoId, orig.tipo_vehiculo, orig.motor, orig.chasis, orig.color, orig.anho_modelo]
+          `INSERT INTO motorizados (activo_id, tipo_vehiculo, modelo, anho, motor, chasis, color, placa)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+          [nuevoActivoId, orig.tipo_vehiculo || null, orig.mo_modelo || null, orig.mo_anho || null, orig.motor || null, orig.chasis || null, orig.color || null, orig.mo_placa || null]
         );
       } else if (orig.tipo_activo === 'TERRENO' && orig.folio) {
         await client.query(

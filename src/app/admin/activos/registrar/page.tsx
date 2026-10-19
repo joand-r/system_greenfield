@@ -83,10 +83,11 @@ const RegistrarActivoPage = () => {
 
   const [camposMotorizado, setCamposMotorizado] = useState({
     tipo_vehiculo: "",
+    modelo: "",
+    anho: "",
     motor: "",
     chasis: "",
     color: "",
-    anho_modelo: "",
     placa: "",
   });
 
@@ -260,10 +261,11 @@ const RegistrarActivoPage = () => {
       } else if (tipoActivo === "VEHICULO" || tipoActivo === "MAQUINARIA") {
         datos_especificos = {
           tipo_vehiculo: camposMotorizado.tipo_vehiculo || null,
+          modelo: camposMotorizado.modelo || null,
+          anho: camposMotorizado.anho ? parseInt(camposMotorizado.anho) : null,
           motor: camposMotorizado.motor || null,
           chasis: camposMotorizado.chasis || null,
           color: camposMotorizado.color || null,
-          anho_modelo: camposMotorizado.anho_modelo ? parseInt(camposMotorizado.anho_modelo) : null,
           placa: camposMotorizado.placa || null,
         };
       } else if (tipoActivo === "TERRENO") {
