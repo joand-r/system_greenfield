@@ -1,13 +1,15 @@
 # Netlify: frontend (Vite + React). El backend NestJS va aparte (Render / Cloud Run).
 [build]
   base    = "."
-  command = "npm ci --workspace=frontend && npm run build --workspace=frontend"
+  command = "npm ci && npm run build --workspace=frontend"
   publish = "frontend/dist"
 
 [build.environment]
   NODE_VERSION = "20"
   # El frontend llama a "/api"; Netlify lo reenvía al backend (abajo).
   VITE_API_URL = "/api"
+  # Control Vehicular: "false" = datos reales del servidor (sin esto usa datos demo)
+  VITE_DATOS_DEMO = "false"
 
 # 1) API -> backend. CAMBIA la URL cuando exista el backend (sin "/" al final).
 [[redirects]]
