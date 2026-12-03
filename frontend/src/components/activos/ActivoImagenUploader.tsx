@@ -1,0 +1,80 @@
+import React from "react";
+import { VscCloudUpload, VscTrash, VscLoading } from "react-icons/vsc";
+
+interface ActivoImagenUploaderProps {
+  imagenPreview: string;
+  subiendoImagen: boolean;
+  onImagenChange: (e: React.ChangeEvent<HTMLInputElement>) => Promise<void>;
+  onEliminarImagen: () => void;
+}
+
+export const ActivoImagenUploader: React.FC<ActivoImagenUploaderProps> = ({
+  imagenPreview,
+  subiendoImagen,
+  onImagenChange,
+  onEliminarImagen,
+}) => {
+  return (
+    <div className="md:col-span-2 font-fruitela">
+      <label
+        htmlFor="imagen"
+        className="mb-1.5 block text-xs font-bold text-dark dark:text-white"
+      >
+        Imagen del Activo
+      </label>
+
+      {!imagenPreview ? (
+        <div className="flex flex-col items-center justify-center w-full">
+          <label
+            htmlFor="imagen-upload"
+            className="flex flex-col items-center justify-center w-full h-48 border-2 border-gray-300 border-dashed rounded-2xl cursor-pointer bg-gray-50/50 dark:bg-gray-800/40 hover:bg-gray-100/50 dark:hover:bg-gray-700/40 dark:border-gray-700 transition-colors"
+          >
+            <div className="flex flex-col items-center justify-center pt-5 pb-6">
+              {subiendoImagen ? (
+                <>
+                  <VscLoading className="w-10 h-10 mb-3 text-primary animate-spin" />
+                  <p className="text-sm font-semibold text-gray-500 dark:text-gray-400">Subiendo imagen...</p>
+                </>
+              ) : (
+                <>
+                  <VscCloudUpload className="w-10 h-10 mb-3 text-gray-400" />
+                  <p className="mb-2 text-sm text-gray-600 dark:text-gray-300">
+                    <span className="font-bold text-primary">Click para subir</span> o arrastra la imagen
+                  </p>
+                  <p className="text-xs text-gray-400">PNG, JPG, JPEG (MAX. 5MB)</p>
+                </>
+              )}
+            </div>
+            <input
+              id="imagen-upload"
+              type="file"
+              accept="image/*"
+              onChange={onImagenChange}
+              disabled={subiendoImagen}
+              className="hidden"
+            />
+          </label>
+        </div>
+      ) : (
+        <div className="relative">
+          <img
+            src={imagenPreview}
+            alt="Preview"
+            className="w-full h-64 object-cover rounded-2xl border border-black/10 dark:border-white/10"
+          />
+          <button
+            type="button"
+            onClick={onEliminarImagen}
+            className="absolute top-3 right-3 bg-red-500 hover:bg-red-600 text-white rounded-full p-2 shadow-lg transition-all cursor-pointer"
+            title="Eliminar imagen"
+          >
+            <VscTrash className="w-5 h-5" />
+          </button>
+          <div className="mt-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+            ✓ Imagen subida correctamente
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

@@ -1,0 +1,64 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Body,
+  Param,
+  Query,
+  ParseIntPipe,
+  UseGuards,
+  Req,
+} from '@nestjs/common';
+import { MovimientoService } from '../services/movimiento.service';
+import { CreateMovimientoDto } from '../dto/create-movimiento.dto';
+import { JwtAuthGuard } from '@/common/guards/jwt-auth.guard';
+import { CurrentUser } from '@/common/decorators/current-user.decorator';
+import { ModuloGuard } from '@/common/guards/modulo.guard';
+import { Modulo } from '@/common/decorators/modulo.decorator';
+
+@Controller('movimientos')
+@UseGuards(JwtAuthGuard, ModuloGuard)
+@Modulo('movimientos')
+export class MovimientoController {
+  constructor(private readonly movimientoService: MovimientoService) {}
+
+  @Get()
+  async findAll(@Query('activo_id') activoId?: string) {
+    return this.movimientoService.findAll(activoId ? Number(activoId) : undefined);
+  }
+
+  @Get(':id')
+  async findById(@Param('id', ParseIntPipe) id: number) {
+    return this.movimientoService.findById(id);
+  }
+
+  @Post()
+  async create(
+    @Body() createMovimientoDto: CreateMovimientoDto,
+    @CurrentUser() user: any,
+    @Req() req: any,
+  ) {
+    return this.movimientoService.create(createMovimientoDto, user?.id, req.ip);
+  }
+
+  @Put(':id')
+  async update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: any,
+    @CurrentUser() user: any,
+    @Req() req: any,
+  ) {
+    return this.movimientoService.update(id, body, user?.id, req.ip);
+  }
+
+  @Delete(':id')
+  async delete(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: any,
+    @Req() req: any,
+  ) {
+    return this.movimientoService.delete(id, user?.id, req.ip);
+  }
+}

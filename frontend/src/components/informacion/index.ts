@@ -1,0 +1,11 @@
+export * from './types';
+export { TarjetaDocumento } from './TarjetaDocumento';
+export { ListaDocumentos } from './ListaDocumentos';
+export { ModalSubirDocumento } from './ModalSubirDocumento';
+export { ModalVistaPrevia } from './ModalVistaPrevia';
+export { CarpetaVehiculo } from './CarpetaVehiculo';
+export * from './documentosGreenfield';
+export { PanelActas } from './PanelActas';
+export { PanelGreenfield } from './PanelGreenfield';
+export { categoriaInfo } from './categoriaInfo';
+export type { CategoriaInfo } from './categoriaInfo';

@@ -1,0 +1,13 @@
+FUENTES DEL SISTEMA (solo 2)
+============================
+1) Twentieth Century Pro (Medium y Bold): títulos y el lema "Guiados por el conocimiento".
+   Es de pago y NO viene incluida. Si está instalada en el equipo se usa sola; si no, copia aquí:
+     twentieth-century-pro-500.woff2   (Medium)
+     twentieth-century-pro-700.woff2   (Bold)
+   (20THCENT.TTF es otra fuente, "20th Century Font": no tiene tildes ni Ñ y no se usa.)
+
+2) Fruitela (normal y Bold): texto general. Archivos esperados aquí:
+     Fruitela.woff2 / Fruitela-Bold.woff2   (también .woff o .ttf)
+   Mientras no estén, el texto se ve en Quicksand (Google Fonts), que es el respaldo.
+
+Ya no se usan Jost ni Montserrat: sus archivos se pueden borrar.

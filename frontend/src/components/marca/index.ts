@@ -1,0 +1,1 @@
+export { MarcaGreenfield } from './MarcaGreenfield';

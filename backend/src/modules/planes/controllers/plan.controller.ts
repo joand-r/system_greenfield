@@ -1,0 +1,68 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Body,
+  Param,
+  Query,
+  ParseIntPipe,
+  UseGuards,
+  Req,
+} from '@nestjs/common';
+import { PlanService } from '../services/plan.service';
+import { CreatePlanDto, QueryPlanDto } from '../dto/create-plan.dto';
+import { JwtAuthGuard } from '@/common/guards/jwt-auth.guard';
+import { CurrentUser } from '@/common/decorators/current-user.decorator';
+import { ModuloGuard } from '@/common/guards/modulo.guard';
+import { Modulo } from '@/common/decorators/modulo.decorator';
+
+@Controller('plan')
+@UseGuards(JwtAuthGuard, ModuloGuard)
+@Modulo('lineas')
+export class PlanController {
+  constructor(private readonly planService: PlanService) {}
+
+  @Get()
+  async findAll(@Query() query: QueryPlanDto) {
+    const data = await this.planService.findAll(query);
+    return { success: true, data };
+  }
+
+  @Get(':id')
+  async findById(@Param('id', ParseIntPipe) id: number) {
+    const data = await this.planService.findById(id);
+    return { success: true, data };
+  }
+
+  @Post()
+  async create(
+    @Body() dto: CreatePlanDto,
+    @CurrentUser() user: any,
+    @Req() req: any,
+  ) {
+    const data = await this.planService.create(dto, user?.id, req.ip);
+    return { success: true, data };
+  }
+
+  @Put(':id')
+  async update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: CreatePlanDto,
+    @CurrentUser() user: any,
+    @Req() req: any,
+  ) {
+    const data = await this.planService.update(id, dto, user?.id, req.ip);
+    return { success: true, data };
+  }
+
+  @Delete(':id')
+  async delete(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: any,
+    @Req() req: any,
+  ) {
+    return this.planService.delete(id, user?.id, req.ip);
+  }
+}

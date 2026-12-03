@@ -1,0 +1,132 @@
+{
+  "center": "San Pedro",
+  "imagen_referencia": "database/datos/centers/san-pedro.jpg (4000x2471). Las coordenadas van de 0 a 1 sobre esa imagen; si cambias el encuadre de la imagen, vuelve a trazar los lotes.",
+  "origen": "Rectángulos rojos dibujados por el usuario sobre la vista de Google, proyectados a la imagen de 4000 px. Numeración y franjas según el Excel 'LOTES Y PARCELAS' (Protocolo Invierno 2025).",
+  "lotes": [
+    {
+      "numero": 1,
+      "nombre": null,
+      "n_franjas": 53,
+      "n_columnas": 4,
+      "eje_franjas": "X",
+      "contorno": [
+        [
+          0.0722,
+          0.4187
+        ],
+        [
+          0.294,
+          0.4187
+        ],
+        [
+          0.294,
+          0.4886
+        ],
+        [
+          0.0722,
+          0.4886
+        ]
+      ]
+    },
+    {
+      "numero": 2,
+      "nombre": null,
+      "n_franjas": 55,
+      "n_columnas": 4,
+      "eje_franjas": "X",
+      "contorno": [
+        [
+          0.0709,
+          0.4965
+        ],
+        [
+          0.2576,
+          0.4965
+        ],
+        [
+          0.2576,
+          0.5634
+        ],
+        [
+          0.0709,
+          0.5634
+        ]
+      ]
+    },
+    {
+      "numero": 3,
+      "nombre": null,
+      "n_franjas": 51,
+      "n_columnas": 4,
+      "eje_franjas": "X",
+      "contorno": [
+        [
+          0.3014,
+          0.4367
+        ],
+        [
+          0.5738,
+          0.4367
+        ],
+        [
+          0.5738,
+          0.5161
+        ],
+        [
+          0.3014,
+          0.5161
+        ]
+      ]
+    },
+    {
+      "numero": 4,
+      "nombre": null,
+      "n_franjas": 51,
+      "n_columnas": 4,
+      "eje_franjas": "X",
+      "contorno": [
+        [
+          0.302,
+          0.516
+        ],
+        [
+          0.5719,
+          0.516
+        ],
+        [
+          0.5719,
+          0.5784
+        ],
+        [
+          0.302,
+          0.5784
+        ]
+      ]
+    },
+    {
+      "numero": 5,
+      "nombre": null,
+      "n_franjas": 51,
+      "n_columnas": 4,
+      "eje_franjas": "X",
+      "contorno": [
+        [
+          0.3001,
+          0.5833
+        ],
+        [
+          0.5701,
+          0.5833
+        ],
+        [
+          0.5701,
+          0.6572
+        ],
+        [
+          0.3001,
+          0.6572
+        ]
+      ]
+    }
+  ]
+}
