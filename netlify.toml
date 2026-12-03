@@ -1,0 +1,47 @@
+# Netlify: frontend (Vite + React). El backend NestJS va aparte (Render / Cloud Run).
+[build]
+  base    = "."
+  command = "npm ci --workspace=frontend && npm run build --workspace=frontend"
+  publish = "frontend/dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+  # El frontend llama a "/api"; Netlify lo reenvía al backend (abajo).
+  VITE_API_URL = "/api"
+
+# 1) API -> backend. CAMBIA la URL cuando exista el backend (sin "/" al final).
+[[redirects]]
+  from   = "/api/*"
+  to     = "https://TU-BACKEND.onrender.com/api/:splat"
+  status = 200
+  force  = true
+
+# 2) SPA: cualquier ruta de React devuelve index.html
+[[redirects]]
+  from   = "/*"
+  to     = "/index.html"
+  status = 200
+
+# El service worker (avisos push) nunca debe quedar en caché
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+# Archivos con hash de Vite: caché largo
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
