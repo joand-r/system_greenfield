@@ -1,5 +1,8 @@
 import type { Id } from '../vehiculos/types';
 
+/** Estado de vencimiento de un documento (lo usan estados.ts e InsigniaEstadoDocumento) */
+export type EstadoDocumento = 'VIGENTE' | 'POR_VENCER' | 'VENCIDO' | 'SIN_VENCIMIENTO';
+
 /** Un PDF del vehículo: solo nombre y archivo */
 export interface DocumentoVehiculo {
   id: Id;
