@@ -22,8 +22,10 @@ export const cadenaConexion = () => {
 
 export const esBaseLocal = () => {
   const c = cadenaConexion();
+  // Con cadena de conexión (Neon, Supabase…) manda el host de la cadena; DB_HOST solo aplica sin cadena
+  if (c) return /localhost|127\.0\.0\.1/.test(c);
   const host = process.env.DB_HOST || 'localhost';
-  return host === 'localhost' || host === '127.0.0.1' || (c ? /localhost|127\.0\.0\.1/.test(c) : false);
+  return host === 'localhost' || host === '127.0.0.1';
 };
 
 export const crearPool = () => {

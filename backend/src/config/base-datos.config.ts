@@ -16,14 +16,13 @@ export const nombreBaseDatos = (): string => process.env.DB_NAME || 'activos_gre
 
 export const crearConfigPool = (): PoolConfig => {
   let cadena = process.env.DATABASE_PUBLIC_URL || process.env.DATABASE_URL;
-  // Quita sslmode y channel_binding (Neon los agrega): el SSL se configura abajo
   if (cadena) cadena = cadena.replace(/([?&])(sslmode|channel_binding)=[^&]*/gi, '$1').replace(/\?&/, '?').replace(/[?&]+$/, '');
 
   const host = process.env.DB_HOST || 'localhost';
-  const esLocal =
-    host === 'localhost' ||
-    host === '127.0.0.1' ||
-    (cadena ? cadena.includes('localhost') || cadena.includes('127.0.0.1') : false);
+  // Con cadena de conexión (Neon, Supabase…) manda el host de la cadena; DB_HOST solo aplica sin cadena
+  const esLocal = cadena
+    ? cadena.includes('localhost') || cadena.includes('127.0.0.1')
+    : host === 'localhost' || host === '127.0.0.1';
 
   return {
     connectionString: cadena,
