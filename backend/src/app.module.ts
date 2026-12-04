@@ -24,8 +24,10 @@ import { UploadModule } from './modules/upload/upload.module';
 import { TelefoniaModule } from './modules/telefonia/telefonia.module';
 import { PlanesModule } from './modules/planes/planes.module';
 import { ComentariosModule } from './modules/comentarios/comentarios.module';
+import { HealthController } from './health.controller';
 
 @Module({
+  controllers: [HealthController],
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
