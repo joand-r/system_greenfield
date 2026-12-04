@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { servidorDemo } from './vehiculos.demo';
-import type { ActaInfo, DetalleInformacion, DocumentoVehiculo, SubirDocumento, VehiculoInfo } from '../components/informacion/types';
+import type { ActaInfo, DetalleInformacion, DocumentoVehiculo, SubirDocumento, VehiculoInfo } from '../components/vehiculos/informacion/types';
 
 /** Datos de prueba de Información Vehicular (se usan con MODO_DEMO, ver config/env.ts): nombre + PDF. */
 

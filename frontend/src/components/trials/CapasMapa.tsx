@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import type { Lote } from '../../services/trials.service';
+import type { Lote } from '../../services/trials/trials.service';
 import { Celda, USO, celdasDeLote, centroide, faseDeFranja, puntoEnPoligono, poligonoFranjas, puntosSvg } from './geometria';
 import type { VistaMapa } from './VisorMapa';
 

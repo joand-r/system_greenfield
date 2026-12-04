@@ -1,0 +1,80 @@
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { BotonRegresar } from '@/components/ui/BotonRegresar';
+import { SkeletonFormulario } from '../../components/ui/Skeleton';
+import { FormularioSolicitud } from '../../components/vehiculos/solicitudes';
+import type { OpcionesSolicitud, PrepararSolicitud } from '../../components/vehiculos/solicitudes';
+import { solicitudService } from '../../services/vehiculos/solicitudes.service';
+import { useAuth } from '../../contexts/AuthContext';
+import { useLoading } from '../../contexts/LoadingContext';
+import { useToast } from '../../contexts/ToastContext';
+
+/** El comercial llena la "Solicitud de Mantenimiento y Reparación de vehículo" */
+export const SolicitudMantenimientoPage: React.FC = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const toast = useToast();
+  const { showLoading, hideLoading } = useLoading();
+  const [base, setBase] = useState<PrepararSolicitud | null>(null);
+  const [opciones, setOpciones] = useState<OpcionesSolicitud | null>(null);
+  const [comercial, setComercial] = useState<string>();
+  const [error, setError] = useState('');
+  const volver = `/admin/panel/mi-vehiculo/${id}`;
+
+  useEffect(() => {
+    document.title = 'Solicitud de mantenimiento | Mi Vehículo';
+    Promise.all([solicitudService.preparar(id!), solicitudService.opciones(), solicitudService.miVehiculo()])
+      .then(([b, o, mi]) => {
+        if (mi.solicitud_activa) {
+          toast.warning('Ya tienes una solicitud en trámite');
+          navigate(volver, { replace: true });
+          return;
+        }
+        setBase(b);
+        setOpciones(o);
+        setComercial(b.vehiculo.comercial_actual || user?.nombre);
+      })
+      .catch((e) => setError(e.message || 'No se pudo preparar la solicitud'));
+  }, [id]);
+
+  return (
+    <div className="mx-auto w-full max-w-3xl space-y-6 font-fruitela">
+      <BotonRegresar a={volver} destino="Mi Vehículo" />
+      <div>
+        <h1 className="font-titulo text-2xl font-bold text-black dark:text-white">Solicitud de mantenimiento</h1>
+        <p className="text-xs text-body-color dark:text-body-color-dark">Mantenimiento y reparación de vehículo</p>
+      </div>
+
+      <div className="tarjeta p-5 sm:p-6">
+        {error ? (
+          <p className="text-center text-sm font-semibold text-body-color dark:text-body-color-dark">{error}</p>
+        ) : !base || !opciones ? (
+          <SkeletonFormulario campos={6} />
+        ) : (
+          <FormularioSolicitud
+            vehiculo={base.vehiculo}
+            comercial={comercial}
+            ultima={base.ultima}
+            opciones={opciones}
+            onCancelar={() => navigate(volver)}
+            onEnviar={async (d) => {
+              showLoading('Enviando solicitud');
+              try {
+                await solicitudService.crear(id!, d);
+                toast.success('Solicitud enviada', 'El operador la revisará y te avisará aquí.');
+                navigate(volver, { replace: true });
+              } catch (e: any) {
+                toast.error('No se pudo enviar', e.message || 'Revisa los datos e intenta de nuevo');
+              } finally {
+                hideLoading();
+              }
+            }}
+          />
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default SolicitudMantenimientoPage;

@@ -1,5 +1,5 @@
-import { Activo, getNombreEstadoActivo, getNombreTipoActivo } from '../../services/activo.service';
-import { getNombreEstadoLinea } from '../../services/linea.service';
+import { Activo, getNombreEstadoActivo, getNombreTipoActivo } from '../../services/activos/activo.service';
+import { getNombreEstadoLinea } from '../../services/telefonia/linea.service';
 import { PanelData } from './usePanelData';
 import { SegmentoKey, TarjetaItem, TabItem } from './panel.types';
 import { claseEstado, claseEstadoSuperficie } from './segmentos';

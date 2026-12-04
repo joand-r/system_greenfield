@@ -4,7 +4,7 @@ import { VscChevronRight, VscEye, VscEyeClosed, VscSettingsGear } from 'react-ic
 import { BotonRegresar } from '../../components/ui/BotonRegresar';
 import { useAuth } from '../../contexts/AuthContext';
 import { ALTO_MENU_ARRIBA_REM, ESPACIO_MENU_REM, useLayout } from '../../layouts/LayoutContext';
-import { Campania, CenterTrials, Lote, MapaCenter, trialsService } from '../../services/trials.service';
+import { Campania, CenterTrials, Lote, MapaCenter, trialsService } from '../../services/trials/trials.service';
 import { VisorMapa, VisorMapaRef, ControlesZoom } from '../../components/trials/VisorMapa';
 import { CapaLotes, CapaMapa, EtiquetasMapa } from '../../components/trials/CapasMapa';
 import { Caja, Celda, USO, cajaDe } from '../../components/trials/geometria';

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { VscAdd, VscCheck, VscEdit, VscLock, VscPlay } from 'react-icons/vsc';
 import { useToast } from '../../contexts/ToastContext';
-import { Campania, CampaniaForm, trialsService } from '../../services/trials.service';
+import { Campania, CampaniaForm, trialsService } from '../../services/trials/trials.service';
 
 const msg = (e: any, d: string) => e?.response?.data?.message || e?.message || d;
 const VACIA: CampaniaForm = { nombre: '', ciclo: 'V', anio: new Date().getFullYear() % 100, fecha_inicio: '', fecha_fin: '' };

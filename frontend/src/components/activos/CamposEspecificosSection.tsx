@@ -1,5 +1,5 @@
 import React from "react";
-import { TipoActivo, getNombreTipoActivo } from "@/services/activo.service";
+import { TipoActivo, getNombreTipoActivo } from "@/services/activos/activo.service";
 
 interface CamposEspecificosSectionProps {
   tipoActivo: TipoActivo;

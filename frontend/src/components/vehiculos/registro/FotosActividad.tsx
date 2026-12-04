@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { VscClose, VscCloudUpload } from 'react-icons/vsc';
-import { vehiculoService } from '../../../services/vehiculos.service';
+import { vehiculoService } from '../../../services/vehiculos/vehiculos.service';
 import { useToast } from '../../../contexts/ToastContext';
 import { MAX_FOTOS } from '../tipos';
 import { CARPETAS_IMAGEN } from '../../../config';

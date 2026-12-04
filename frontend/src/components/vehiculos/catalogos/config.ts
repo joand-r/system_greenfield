@@ -1,7 +1,7 @@
 import { VscExtensions, VscTools, VscLocation } from 'react-icons/vsc';
 import type { IconType } from 'react-icons';
-import { accesorioService, tipoMantenimientoService, tallerService } from '../../../services/catalogoVehiculo.service';
-import type { ServicioCatalogo } from '../../../services/catalogoVehiculo.service';
+import { accesorioService, tipoMantenimientoService, tallerService } from '../../../services/vehiculos/catalogoVehiculo.service';
+import type { ServicioCatalogo } from '../../../services/vehiculos/catalogoVehiculo.service';
 
 export interface CampoCatalogo {
   clave: 'nombre' | 'detalle' | 'tipo_vehiculo' | 'direccion';

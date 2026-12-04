@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { VscHistory } from 'react-icons/vsc';
-import { movimientoService } from '../../services/movimiento.service';
+import { movimientoService } from '../../services/activos/movimiento.service';
 import { HistorialItem, HistorialTimeline } from './HistorialTimeline';
 import { movimientoToItem, ordenarPorFechaDesc } from './adapters';
 

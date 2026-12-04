@@ -3,7 +3,7 @@ import {
   TipoActivo,
   ClasificacionActivo,
   getNombreTipoActivo,
-} from "@/services/activo.service";
+} from "@/services/activos/activo.service";
 
 interface TipoClasificacionSectionProps {
   tipoActivo: TipoActivo | "";

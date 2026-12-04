@@ -1,9 +1,9 @@
 import React from "react";
 import ComboboxCreator from "@/components/ui/ComboboxCreator";
-import { Lugar } from "@/services/lugar.service";
-import { Marca } from "@/services/marca.service";
-import { Proveedor } from "@/services/proveedor.service";
-import { getNombreEstadoActivo } from "@/services/activo.service";
+import { Lugar } from "@/services/activos/lugar.service";
+import { Marca } from "@/services/activos/marca.service";
+import { Proveedor } from "@/services/activos/proveedor.service";
+import { getNombreEstadoActivo } from "@/services/activos/activo.service";
 import { ActivoImagenUploader } from "./ActivoImagenUploader";
 
 interface InformacionBasicaSectionProps {

@@ -1,5 +1,5 @@
-import type { AlertaDashboard, DashboardVehiculos, FiltroDashboard } from '../components/dashboard/types';
-import { hoyISO } from '../components/dashboard/periodos';
+import type { AlertaDashboard, DashboardVehiculos, FiltroDashboard } from '../components/vehiculos/dashboard/types';
+import { hoyISO } from '../components/vehiculos/dashboard/periodos';
 
 /**
  * Datos de ejemplo del Dashboard de Vehículos (MODO_DEMO).

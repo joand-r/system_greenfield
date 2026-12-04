@@ -1,5 +1,5 @@
-import { HistorialLinea, HistorialAsignacionCelular, HistorialMovimientoCelular } from '../../services/linea.service';
-import { Movimiento } from '../../services/movimiento.service';
+import { HistorialLinea, HistorialAsignacionCelular, HistorialMovimientoCelular } from '../../services/telefonia/linea.service';
+import { Movimiento } from '../../services/activos/movimiento.service';
 import { HistorialItem } from './HistorialTimeline';
 import { DetalleEventoLinea } from './DetalleEventoLinea';
 

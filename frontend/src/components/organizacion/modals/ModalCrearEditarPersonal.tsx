@@ -1,0 +1,173 @@
+import React, { useEffect, useState } from "react";
+import { organizacionService, Departamento } from "@/services/organizacion/organizacion.service";
+import { Personal } from "@/services/telefonia/linea.service";
+import { VscClose } from "react-icons/vsc";
+
+interface ModalCrearEditarPersonalProps {
+  isOpen: boolean;
+  modoEdicion?: boolean;
+  personalSeleccionado?: Personal | null;
+  formData: {
+    nombre: string;
+    departamento: string;
+    cargo: string;
+    ci?: string;
+    zona?: string;
+    estado?: "ACTIVO" | "INACTIVO";
+  };
+  setFormData: React.Dispatch<React.SetStateAction<any>>;
+  onSubmit: (e: React.FormEvent) => Promise<void>;
+  onClose: () => void;
+  guardando?: boolean;
+}
+
+export const ModalCrearEditarPersonal: React.FC<ModalCrearEditarPersonalProps> = ({
+  isOpen,
+  modoEdicion = false,
+  personalSeleccionado,
+  formData,
+  setFormData,
+  onSubmit,
+  onClose,
+  guardando = false,
+}) => {
+  const [catalogo, setCatalogo] = useState<Departamento[]>([]);
+
+  // El departamento y el cargo se eligen del catálogo (Gestión → Departamentos y cargos)
+  useEffect(() => {
+    if (!isOpen) return;
+    organizacionService.getAll().then(setCatalogo).catch(() => setCatalogo([]));
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+
+  const departamentoActual = catalogo.find((d) => d.nombre === formData.departamento);
+  // Se muestran los activos; si la persona ya tiene un cargo inactivo, también se deja ver para no perderlo
+  const departamentos = catalogo.filter((d) => d.estado === "ACTIVO" || d.nombre === formData.departamento);
+  const cargos = (departamentoActual?.cargos || []).filter((c) => c.estado === "ACTIVO" || c.nombre === formData.cargo);
+
+  return (
+    <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto font-fruitela">
+      <div className="relative w-full max-w-md max-h-[90vh] flex flex-col rounded-3xl bg-white dark:bg-gray-dark border border-black/10 dark:border-white/10 shadow-2xl overflow-hidden my-auto">
+        <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-800 px-6 py-4 shrink-0 bg-gray-50/50 dark:bg-white/5">
+          <div>
+            <h3 className="text-base font-bold text-black dark:text-white leading-tight">
+              {modoEdicion ? `Editar Colaborador - ${personalSeleccionado?.nombre || ""}` : "Registrar Nuevo Colaborador"}
+            </h3>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+              {modoEdicion
+                ? "Actualiza la información laboral y estado del personal."
+                : "Registra un colaborador para asignaciones."}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1.5 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
+          >
+            <VscClose className="w-5 h-5" />
+          </button>
+        </div>
+
+        <form onSubmit={onSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
+          <div className="flex-1 overflow-y-auto p-6 space-y-4 text-xs custom-scrollbar">
+            <div>
+              <label className="block text-xs font-bold text-black dark:text-white mb-1.5">
+                Nombre Completo <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                value={formData.nombre}
+                onChange={(e) =>
+                  setFormData((prev: any) => ({ ...prev, nombre: e.target.value }))
+                }
+                placeholder="Ej: Lic. Juan Pérez Morales"
+                required
+                className="campo"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-black dark:text-white mb-1.5">
+                Departamento / Área <span className="text-red-500">*</span>
+              </label>
+              <select
+                value={formData.departamento}
+                onChange={(e) => setFormData((prev: any) => ({ ...prev, departamento: e.target.value, cargo: "" }))}
+                required
+                className="campo"
+              >
+                <option value="">-- Selecciona el departamento --</option>
+                {departamentos.map((d) => (<option key={d.id} value={d.nombre}>{d.nombre}</option>))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-black dark:text-white mb-1.5">
+                Cargo / Función <span className="text-red-500">*</span>
+              </label>
+              <select
+                value={formData.cargo}
+                onChange={(e) => setFormData((prev: any) => ({ ...prev, cargo: e.target.value }))}
+                required
+                disabled={!formData.departamento}
+                className="campo"
+              >
+                <option value="">{formData.departamento ? "-- Selecciona el cargo --" : "Primero elige el departamento"}</option>
+                {cargos.map((c) => (<option key={c.id} value={c.nombre}>{c.nombre}</option>))}
+              </select>
+              <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">¿No está? Agrégalo en Gestión → Departamentos y cargos.</p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-black dark:text-white mb-1.5">C.I.</label>
+                <input type="text" value={formData.ci || ""} onChange={(e) => setFormData((prev: any) => ({ ...prev, ci: e.target.value }))} placeholder="Ej: 1234567 LP" className="campo" />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-black dark:text-white mb-1.5">Zona asignada</label>
+                <input type="text" value={formData.zona || ""} onChange={(e) => setFormData((prev: any) => ({ ...prev, zona: e.target.value }))} placeholder="Ej: La Paz - Zona Sur" className="campo" />
+              </div>
+            </div>
+            <p className="-mt-2 text-[11px] text-gray-500 dark:text-gray-400">Se usan en el acta de entrega de vehículo; también se pueden completar al hacer el acta.</p>
+
+            {modoEdicion && (
+              <div>
+                <label className="block text-xs font-bold text-black dark:text-white mb-1.5">
+                  Estado
+                </label>
+                <select
+                  value={formData.estado || "ACTIVO"}
+                  onChange={(e) =>
+                    setFormData((prev: any) => ({ ...prev, estado: e.target.value }))
+                  }
+                  className="campo"
+                >
+                  <option value="ACTIVO">Activo (Habilitado)</option>
+                  <option value="INACTIVO">No disponible (no se puede elegir)</option>
+                </select>
+              </div>
+            )}
+          </div>
+
+          <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-white/5 shrink-0">
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn btn-md btn-secondary"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={guardando}
+              className="btn btn-md btn-primary"
+            >
+              {guardando ? "Guardando..." : modoEdicion ? "Guardar Cambios" : "Registrar Personal"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};

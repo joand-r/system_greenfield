@@ -1,4 +1,4 @@
-import type { Fase, UsoFase } from '../../services/trials.service';
+import type { Fase, UsoFase } from '../../services/trials/trials.service';
 
 export type Punto = [number, number];
 export interface Caja {

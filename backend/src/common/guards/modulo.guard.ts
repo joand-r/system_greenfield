@@ -1,7 +1,7 @@
 import { Injectable, CanActivate, ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { MODULO_KEY } from '../decorators/modulo.decorator';
-import { PermisosService } from '@/modules/permisos/services/permisos.service';
+import { PermisosService } from '@/modules/administracion/permisos/services/permisos.service';
 
 /** Debe ir después de JwtAuthGuard. Consulta la base en cada petición: un cambio de permisos aplica al instante. */
 @Injectable()
