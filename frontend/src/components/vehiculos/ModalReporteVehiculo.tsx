@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { VscAdd, VscFilePdf } from 'react-icons/vsc';
 import { ModalBase } from '../ui/ModalBase';
 import { useToast } from '../../contexts/ToastContext';
-import { vehiculoService } from '../../services/vehiculos.service';
+import { vehiculoService } from '../../services/vehiculos/vehiculos.service';
 import { FilaActividadReporte } from './FilaActividadReporte';
 import { rotuloActividad } from './reporteVehiculoPersonalizadoPdf';
 import { descargarReporteVehiculo, descargarReportePersonalizado } from './reporteVehiculo';

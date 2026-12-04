@@ -1,6 +1,6 @@
 import React, { ReactNode } from 'react';
 import { VscGraph } from 'react-icons/vsc';
-import type { Lote, CenterTrials, Fase } from '../../services/trials.service';
+import type { Lote, CenterTrials, Fase } from '../../services/trials/trials.service';
 import { USO, hectareas } from './geometria';
 
 /** Tarjeta de vidrio con encabezado: base de todas las tarjetas de datos del módulo */

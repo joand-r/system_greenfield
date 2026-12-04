@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { VscClose, VscSearch } from 'react-icons/vsc';
-import { vehiculoService } from '../../../services/vehiculos.service';
+import { vehiculoService } from '../../../services/vehiculos/vehiculos.service';
 import { useDebounce } from '../../../hooks/useDebounce';
 import { SITUACION_VEHICULO } from '../tipos';
 import type { VehiculoControl } from '../types';

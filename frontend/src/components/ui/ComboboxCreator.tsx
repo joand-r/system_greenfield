@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
-import { lugarService, TipoLugar, getNombreTipoLugar } from "@/services/lugar.service";
-import { marcaService } from "@/services/marca.service";
-import { proveedorService } from "@/services/proveedor.service";
+import { lugarService, TipoLugar, getNombreTipoLugar } from "@/services/activos/lugar.service";
+import { marcaService } from "@/services/activos/marca.service";
+import { proveedorService } from "@/services/activos/proveedor.service";
 import { VscChevronDown, VscAdd } from "react-icons/vsc";
 
 interface OptionItem {

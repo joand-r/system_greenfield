@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { VscArrowRight, VscBeaker } from 'react-icons/vsc';
-import { CenterTrials, MapaCenter, trialsService } from '../../services/trials.service';
+import { CenterTrials, MapaCenter, trialsService } from '../../services/trials/trials.service';
 import { CapaLotes } from './CapasMapa';
 import { USO } from './geometria';
 

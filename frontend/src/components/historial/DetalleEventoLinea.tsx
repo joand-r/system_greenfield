@@ -1,5 +1,5 @@
 import React from 'react';
-import { HistorialLinea } from '../../services/linea.service';
+import { HistorialLinea } from '../../services/telefonia/linea.service';
 
 const Etiqueta: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <p className="text-[10px] font-bold uppercase text-gray-400">{children}</p>

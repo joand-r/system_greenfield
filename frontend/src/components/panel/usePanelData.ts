@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { activoService, Activo } from '../../services/activo.service';
-import { lineaService, Linea, PlanTelefonia, CelularLinea } from '../../services/linea.service';
-import { lugarService, Lugar } from '../../services/lugar.service';
-import { vehiculoService } from '../../services/vehiculos.service';
+import { activoService, Activo } from '../../services/activos/activo.service';
+import { lineaService, Linea, PlanTelefonia, CelularLinea } from '../../services/telefonia/linea.service';
+import { lugarService, Lugar } from '../../services/activos/lugar.service';
+import { vehiculoService } from '../../services/vehiculos/vehiculos.service';
 import type { VehiculoControl } from '../vehiculos/types';
 
 export interface PanelData {

@@ -1,7 +1,7 @@
 import { jsPDF } from 'jspdf';
 import { formatFechaHoraTexto } from '../../utils/fecha';
-import { ESTADO_SOLICITUD } from '../solicitudes/estados';
-import type { SolicitudMantenimiento } from '../solicitudes/types';
+import { ESTADO_SOLICITUD } from './solicitudes/estados';
+import type { SolicitudMantenimiento } from './solicitudes/types';
 import { TIPOS_ACTIVIDAD } from './tipos';
 import type { ActividadDetalle, VehiculoControl } from './types';
 import { GRIS_CAJA, SUAVE, TEXTO, VERDE, cargarImagen, km } from './reportePdfBase';

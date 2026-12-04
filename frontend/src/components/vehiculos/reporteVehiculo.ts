@@ -1,9 +1,9 @@
-import { vehiculoService } from '../../services/vehiculos.service';
-import { solicitudService } from '../../services/solicitudes.service';
+import { vehiculoService } from '../../services/vehiculos/vehiculos.service';
+import { solicitudService } from '../../services/vehiculos/solicitudes.service';
 import { generarReporteVehiculoPdf } from './reporteVehiculoPdf';
 import { generarReportePersonalizadoPdf } from './reporteVehiculoPersonalizadoPdf';
 import type { ItemReportePersonalizado } from './reporteVehiculoPersonalizadoPdf';
-import type { SolicitudMantenimiento } from '../solicitudes/types';
+import type { SolicitudMantenimiento } from './solicitudes/types';
 import type { Id } from './types';
 
 /** Reúne el historial completo de una camioneta y descarga su PDF */

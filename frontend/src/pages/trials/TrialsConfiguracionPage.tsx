@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { VscCalendar, VscMap, VscSettingsGear } from 'react-icons/vsc';
 import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina';
-import { Campania, CenterTrials, trialsService } from '../../services/trials.service';
+import { Campania, CenterTrials, trialsService } from '../../services/trials/trials.service';
 import { EditorCenter } from '../../components/trials/EditorCenter';
 import { CampaniasAdmin } from '../../components/trials/CampaniasAdmin';
 

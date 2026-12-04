@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { VscCloudUpload, VscAdd, VscTrash, VscCheck, VscClose, VscEdit, VscDebugRestart } from 'react-icons/vsc';
 import { useToast } from '../../contexts/ToastContext';
 import { compressImage } from '../../utils/image';
-import { Campania, CenterTrials, Fase, FaseForm, Lote, LoteForm, MapaCenter, UsoFase, trialsService } from '../../services/trials.service';
+import { Campania, CenterTrials, Fase, FaseForm, Lote, LoteForm, MapaCenter, UsoFase, trialsService } from '../../services/trials/trials.service';
 import { VisorMapa, VisorMapaRef, ControlesZoom } from './VisorMapa';
 import { CapaLotes } from './CapasMapa';
 import { Punto, USO, cajaDe } from './geometria';

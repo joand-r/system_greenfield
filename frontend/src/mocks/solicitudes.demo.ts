@@ -1,4 +1,4 @@
-import type { CrearSolicitud, EstadoSolicitud, ReservarSolicitud, SolicitudMantenimiento } from '../components/solicitudes/types';
+import type { CrearSolicitud, EstadoSolicitud, ReservarSolicitud, SolicitudMantenimiento } from '../components/vehiculos/solicitudes/types';
 
 /**
  * DATOS DE PRUEBA de las solicitudes de mantenimiento (modo demo, ver config/env.ts).

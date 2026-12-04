@@ -4,7 +4,7 @@ import * as bcrypt from 'bcryptjs';
 import { UserRepository, UserRecord } from '../repositories/user.repository';
 import { LoginDto } from '../dto/login.dto';
 import { RegisterDto } from '../dto/register.dto';
-import { PermisosService } from '@/modules/permisos/services/permisos.service';
+import { PermisosService } from '@/modules/administracion/permisos/services/permisos.service';
 
 @Injectable()
 export class AuthService {
