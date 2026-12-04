@@ -7,6 +7,7 @@ import { SkeletonTarjetas } from '../../components/ui/Skeleton';
 import { TabsBar, norm } from '../../components/panel';
 import type { TabItem } from '../../components/panel';
 import { CarpetaVehiculo, ModalVistaPrevia, PanelActas, PanelGreenfield, categoriaInfo } from '../../components/vehiculos/informacion';
+import { nombreCarpeta } from '../../components/vehiculos/informacion/CarpetaVehiculo';
 import { DOCUMENTOS_GREENFIELD } from '../../components/vehiculos/informacion';
 import type { ActaInfo, DocumentoGreenfield, DocumentoResumen, DocumentoVehiculo, VehiculoInfo } from '../../components/vehiculos/informacion';
 import { informacionVehicularService } from '../../services/vehiculos/informacionVehicular.service';
@@ -69,7 +70,7 @@ export const InformacionVehicularPage: React.FC = () => {
     if (!enCarpetas) return [];
     return filtrados
       .filter((v) => tab === 'todos' || categoriaInfo(v) === tab)
-      .sort((a, b) => String(a.placa || '').localeCompare(String(b.placa || ''), 'es', { numeric: true }));
+      .sort((a, b) => nombreCarpeta(a).localeCompare(nombreCarpeta(b), 'es', { numeric: true }));
   }, [filtrados, tab, enCarpetas]);
 
   const verDocumento = (d: DocumentoResumen, v: VehiculoInfo) =>

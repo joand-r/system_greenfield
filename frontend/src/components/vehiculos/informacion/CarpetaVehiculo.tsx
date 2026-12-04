@@ -13,6 +13,9 @@ interface Props {
   onAbrirFicha: (vehiculoId: string, subir?: boolean) => void;
 }
 
+/** Título de la carpeta: la placa; si el vehículo no la tiene registrada, su nombre o código */
+export const nombreCarpeta = (v: VehiculoInfo): string => (v.placa || '').trim() || (v.nombre || '').trim() || v.codigo || 'Sin placa';
+
 /** La carpeta de un vehículo: su foto al fondo y sus documentos adentro, el más nuevo adelante */
 export const CarpetaVehiculo: React.FC<Props> = ({ vehiculo: v, oscuro, retraso = 0, onVerDocumento, onAbrirFicha }) => {
   const docs = v.documentos || [];
@@ -23,7 +26,7 @@ export const CarpetaVehiculo: React.FC<Props> = ({ vehiculo: v, oscuro, retraso 
   return (
     <GlassFolder
       key={llave}
-      label={v.placa}
+      label={nombreCarpeta(v)}
       meta={total === 0 ? 'Sin documentos' : `${total} ${total === 1 ? 'documento' : 'documentos'}`}
       tone={oscuro ? 'dark' : 'light'}
       image={v.imagen || undefined}
