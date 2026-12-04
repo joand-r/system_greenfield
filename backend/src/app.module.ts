@@ -24,6 +24,7 @@ import { UploadModule } from './modules/upload/upload.module';
 import { TelefoniaModule } from './modules/telefonia/telefonia.module';
 import { PlanesModule } from './modules/planes/planes.module';
 import { ComentariosModule } from './modules/comentarios/comentarios.module';
+import { UsuariosComercialesModule } from './modules/usuarios-comerciales/usuarios-comerciales.module';
 import { HealthController } from './health.controller';
 
 @Module({
@@ -57,6 +58,7 @@ import { HealthController } from './health.controller';
     TelefoniaModule,
     PlanesModule,
     ComentariosModule,
+    UsuariosComercialesModule,
   ],
 })
 export class AppModule {}

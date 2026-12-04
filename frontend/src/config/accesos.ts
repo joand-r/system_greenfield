@@ -28,6 +28,7 @@ export const RUTA_MODULO: { prefijo: string; clave: string }[] = [
   // Trials: la configuración (imagen, lotes, fases, campañas) es del administrador
   { prefijo: '/admin/trials/configuracion', clave: 'trials_config' },
   { prefijo: '/admin/clientes', clave: 'clientes' },
+  { prefijo: '/admin/usuarios-comerciales', clave: 'usuarios_comerciales' },
   { prefijo: '/admin/trials', clave: 'trials' },
 ];
 
@@ -48,6 +49,7 @@ export const RUTAS_INICIO: { clave: string; ruta: string }[] = [
   { clave: 'talleres', ruta: '/admin/talleres' },
   { clave: 'dashboard_vehiculos', ruta: '/admin/dashboard/vehiculos' },
   { clave: 'trials', ruta: '/admin/trials' },
+  { clave: 'usuarios_comerciales', ruta: '/admin/usuarios-comerciales' },
 ];
 
 /** ¿Tiene acceso a esa clave? ("vehiculos_grupo" se cumple con Control o con Información) */
