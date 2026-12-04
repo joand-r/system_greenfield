@@ -16,6 +16,14 @@ export const guardarSesion = (data: { token: string; user: unknown }, recordar: 
   }
 };
 
+/** Actualiza los datos del usuario guardados (p. ej. al terminar el cambio de clave) sin tocar el token */
+export const actualizarUsuarioGuardado = (user: unknown) => {
+  if (typeof window === 'undefined') return;
+  const texto = JSON.stringify(user);
+  sessionStorage.setItem('user', texto);
+  if (localStorage.getItem(RECORDADO.user)) localStorage.setItem(RECORDADO.user, texto);
+};
+
 /** Cierra la sesión en este navegador (la normal y la recordada) */
 export const limpiarSesion = () => {
   if (typeof window === 'undefined') return;

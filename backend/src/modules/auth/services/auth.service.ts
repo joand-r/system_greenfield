@@ -65,6 +65,7 @@ export class AuthService {
         usuario: user.usuario,
         rol: user.rol,
         created_at: user.created_at,
+        debe_cambiar_clave: !!user.debe_cambiar_clave,
         permisos: await this.permisosService.clavesDeUsuario(user.id),
       },
       token,
@@ -105,6 +106,31 @@ export class AuthService {
       },
       token,
     };
+  }
+
+  /**
+   * Cambio obligatorio de la clave temporal. Solo se permite mientras la cuenta tenga la marca
+   * (la pone "Restablecer clave"); la clave nueva no puede ser igual a la temporal.
+   */
+  async cambiarClave(userId: number, nueva: string) {
+    const u = await this.userRepository.findForClave(userId);
+    if (!u) throw new UnauthorizedException('Usuario no encontrado');
+    if (!u.debe_cambiar_clave) throw new BadRequestException('No tienes un cambio de clave pendiente');
+
+    const clave = nueva.trim();
+    if (u.email) {
+      if (clave.length < 8) throw new BadRequestException('La contraseña debe tener al menos 8 caracteres');
+    } else {
+      if (!/^\d{4,6}$/.test(clave)) throw new BadRequestException('El PIN debe tener de 4 a 6 dígitos');
+      if (/^(\d)\1+$/.test(clave)) throw new BadRequestException('El PIN no puede tener todos los dígitos iguales');
+    }
+    if (await bcrypt.compare(clave, u.password || '')) {
+      throw new BadRequestException('La clave nueva debe ser distinta de la temporal');
+    }
+
+    await this.userRepository.guardarClavePropia(userId, await bcrypt.hash(clave, 10));
+    this.logger.log(`Cambio de clave temporal completado (usuario id ${userId})`);
+    return { ok: true };
   }
 
   async getMe(userId: number): Promise<Omit<UserRecord, 'password'> & { permisos: string[] }> {

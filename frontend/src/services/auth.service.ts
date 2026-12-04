@@ -1,5 +1,5 @@
 import api from './api';
-import { guardarSesion, limpiarSesion } from './sesion';
+import { guardarSesion, limpiarSesion, actualizarUsuarioGuardado } from './sesion';
 export { limpiarSesion, restaurarSesionRecordada } from './sesion';
 
 export const authService = {
@@ -20,6 +20,13 @@ export const authService = {
     const response = await api.post('/auth/register', { nombre, email, password, rol });
     guardarSesion(response.data, false);
     return response.data;
+  },
+
+  /** Cambio obligatorio de la clave temporal: la persona elige su PIN (o contraseña) nuevo */
+  cambiarClave: async (nueva: string): Promise<void> => {
+    await api.post('/auth/cambiar-clave', { nueva });
+    // Se refresca el usuario guardado para que ya no figure con clave temporal
+    actualizarUsuarioGuardado((await api.get('/auth/me')).data);
   },
 
   getMe: async () => {

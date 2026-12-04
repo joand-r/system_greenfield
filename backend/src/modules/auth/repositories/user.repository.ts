@@ -9,6 +9,8 @@ export interface UserRecord {
   password?: string;
   intentos_fallidos?: number;
   bloqueado_hasta?: Date | null;
+  /** La clave actual es temporal (la generó un administrador): debe cambiarla al entrar */
+  debe_cambiar_clave?: boolean;
   rol?: string;
   rol_id?: number;
   created_at: Date;
@@ -62,13 +64,27 @@ export class UserRepository {
 
   async findById(id: number): Promise<UserRecord | null> {
     const query = `
-      SELECT u.id, u.nombre, u.email, u.usuario, r.nombre AS rol, u.created_at 
+      SELECT u.id, u.nombre, u.email, u.usuario, r.nombre AS rol, u.created_at, u.debe_cambiar_clave 
       FROM usuario u 
       LEFT JOIN roles r ON u.rol_id = r.id 
       WHERE u.id = $1
     `;
     const result = await this.db.query<UserRecord>(query, [id]);
     return result.rows[0] || null;
+  }
+
+  /** Datos mínimos para validar el cambio de clave (incluye la clave cifrada actual) */
+  async findForClave(id: number): Promise<{ password: string; email: string | null; debe_cambiar_clave: boolean } | null> {
+    const r = await this.db.query('SELECT password, email, debe_cambiar_clave FROM usuario WHERE id = $1', [id]);
+    return r.rows[0] || null;
+  }
+
+  /** Guarda la clave elegida por la persona y quita la marca de clave temporal */
+  async guardarClavePropia(id: number, hash: string): Promise<void> {
+    await this.db.query(
+      'UPDATE usuario SET password = $2, debe_cambiar_clave = FALSE, intentos_fallidos = 0, bloqueado_hasta = NULL WHERE id = $1',
+      [id, hash],
+    );
   }
 
   async getRoleIdByName(roleName: string): Promise<number | null> {
