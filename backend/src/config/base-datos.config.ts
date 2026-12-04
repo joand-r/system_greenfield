@@ -16,7 +16,8 @@ export const nombreBaseDatos = (): string => process.env.DB_NAME || 'activos_gre
 
 export const crearConfigPool = (): PoolConfig => {
   let cadena = process.env.DATABASE_PUBLIC_URL || process.env.DATABASE_URL;
-  if (cadena) cadena = cadena.replace(/[?&]sslmode=[^&]+/i, '').replace(/\?$/, '');
+  // Quita sslmode y channel_binding (Neon los agrega): el SSL se configura abajo
+  if (cadena) cadena = cadena.replace(/([?&])(sslmode|channel_binding)=[^&]*/gi, '$1').replace(/\?&/, '?').replace(/[?&]+$/, '');
 
   const host = process.env.DB_HOST || 'localhost';
   const esLocal =
