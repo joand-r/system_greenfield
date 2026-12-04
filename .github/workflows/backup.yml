@@ -1,21 +1,26 @@
 # =============================================================
-#  GitHub Actions — Backup Automatizado de PostgreSQL (Railway)
+#  GitHub Actions — Backup automatizado de PostgreSQL (Neon)
 #
-#  • Copia 1 → Railway (snapshots automáticos nativos)
-#  • Copia 2 → Este workflow (pg_dump → artefacto de GitHub)
+#  • Copia 1 → Neon (restauración instantánea de solo 6 h en el plan gratis)
+#  • Copia 2 → este workflow (pg_dump → .sql.gz [cifrado] → artefacto de GitHub)
 #
-#  Ejecución: semanal (Domingo) a las 03:00 AM UTC
-#  Retención del artefacto: 90 días (máximo plan gratuito)
+#  Ejecución: todos los días a las 07:00 UTC (03:00 en Bolivia) y a mano desde Actions.
+#  Retención del artefacto: 90 días.
+#
+#  Secrets necesarios (Settings → Secrets and variables → Actions):
+#    NEON_DATABASE_URL   Cadena DIRECTA de Neon (sin "-pooler" en el host). pg_dump no funciona bien con el pooler.
+#    BACKUP_PASSPHRASE   Clave para cifrar el respaldo (guárdala también fuera de GitHub: sin ella no se puede abrir).
+#
+#  Para abrir un respaldo cifrado:
+#    gpg --decrypt backup_XXXX.sql.gz.gpg | gunzip > respaldo.sql
+#    psql "<cadena-directa>" -f respaldo.sql
 # =============================================================
 
-name: 🗄️ PostgreSQL Backup
+name: 🗄️ PostgreSQL Backup (Neon)
 
 on:
   schedule:
-    # El 1 y 15 de cada mes a las 03:00 AM UTC (aproximadamente cada 15 días)
-    - cron: '0 3 1,15 * *'
-
-  # Permite ejecutar manualmente desde la pestaña Actions
+    - cron: '0 7 * * *'
   workflow_dispatch:
 
 jobs:
@@ -25,40 +30,45 @@ jobs:
     timeout-minutes: 30
 
     steps:
-      # ── 1. Instalar cliente PostgreSQL 17 (pg_dump) ───────────────
-      #  ubuntu-latest trae pg_dump v16 por defecto; Railway usa v17,
-      #  y pg_dump rechaza conectarse a un servidor de versión mayor.
-      - name: Instalar postgresql-client-17
+      # ── 1. Cliente PostgreSQL 18 (pg_dump nunca debe ser más viejo que el servidor) ──
+      - name: Instalar postgresql-client-18
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends curl ca-certificates
-          # Repositorio oficial de PostgreSQL para Ubuntu
+          sudo apt-get install -y --no-install-recommends curl ca-certificates gnupg
           curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
             | sudo gpg --dearmor -o /etc/apt/trusted.gpg.d/postgresql.gpg
           echo "deb https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
             | sudo tee /etc/apt/sources.list.d/pgdg.list
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends postgresql-client-17
-          pg_dump --version
+          sudo apt-get install -y --no-install-recommends postgresql-client-18
+          /usr/lib/postgresql/18/bin/pg_dump --version
 
-      # ── 2. Validar que el secret de conexión está configurado ─────
-      - name: Validar secret de base de datos
+      # ── 2. Validar secrets ────────────────────────────────────────
+      - name: Validar secrets
         env:
-          RAILWAY_DATABASE_URL: ${{ secrets.RAILWAY_DATABASE_URL }}
+          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           set -euo pipefail
-          if [ -z "${RAILWAY_DATABASE_URL}" ]; then
-            echo "❌ El secret RAILWAY_DATABASE_URL no está configurado."
-            echo "   Configúralo en: Settings → Secrets and variables → Actions"
+          if [ -z "${NEON_DATABASE_URL}" ]; then
+            echo "❌ Falta el secret NEON_DATABASE_URL (cadena DIRECTA de Neon)."
             exit 1
           fi
-          echo "✅ RAILWAY_DATABASE_URL presente"
+          case "${NEON_DATABASE_URL}" in
+            *-pooler*) echo "❌ NEON_DATABASE_URL usa el pooler (-pooler). Usa la cadena directa."; exit 1 ;;
+          esac
+          if [ -z "${BACKUP_PASSPHRASE}" ]; then
+            echo "⚠️  Sin BACKUP_PASSPHRASE: el respaldo se guardará SIN cifrar."
+          fi
+          echo "✅ Secrets presentes"
 
-      # ── 3. Generar el dump comprimido ─────────────────────────────
+      # ── 3. Generar el dump comprimido (y cifrado si hay clave) ─────
       - name: Ejecutar pg_dump
         id: dump
         env:
-          RAILWAY_DATABASE_URL: ${{ secrets.RAILWAY_DATABASE_URL }}
+          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          PGCONNECT_TIMEOUT: '60'   # Neon puede tardar unos segundos en despertar
         run: |
           set -euo pipefail
 
@@ -67,29 +77,33 @@ jobs:
 
           echo "🕐 Iniciando backup: ${FILENAME}"
 
-          /usr/lib/postgresql/17/bin/pg_dump \
-            "${RAILWAY_DATABASE_URL}" \
+          /usr/lib/postgresql/18/bin/pg_dump \
+            "${NEON_DATABASE_URL}" \
             --format=plain \
             --no-owner \
             --no-acl \
-            --verbose \
           | gzip -9 > "${FILENAME}"
 
-          echo "✅ Dump generado: ${FILENAME} ($(du -sh ${FILENAME} | cut -f1))"
-          echo "backup_file=${FILENAME}" >> $GITHUB_OUTPUT
-
-      # ── 4. Verificar integridad básica del archivo ────────────────
-      - name: Verificar dump
-        run: |
-          FILE="${{ steps.dump.outputs.backup_file }}"
-          if [ ! -s "${FILE}" ]; then
-            echo "❌ El archivo de backup está vacío o no existe"
+          # Verificar ANTES de cifrar: el .gz es válido y trae tablas
+          gzip -t "${FILENAME}"
+          TABLAS=$(zcat "${FILENAME}" | grep -c '^CREATE TABLE' || true)
+          if [ "${TABLAS}" -lt 1 ]; then
+            echo "❌ El dump no contiene tablas (CREATE TABLE = ${TABLAS})"
             exit 1
           fi
-          echo "✅ Tamaño del backup: $(du -sh ${FILE} | cut -f1)"
-          gzip -t "${FILE}" && echo "✅ Integridad del .gz: OK"
+          echo "✅ Dump válido: ${TABLAS} tablas, $(du -sh "${FILENAME}" | cut -f1)"
 
-      # ── 5. Guardar como artefacto de GitHub Actions ───────────────
+          if [ -n "${BACKUP_PASSPHRASE}" ]; then
+            gpg --batch --yes --symmetric --cipher-algo AES256 \
+                --passphrase "${BACKUP_PASSPHRASE}" -o "${FILENAME}.gpg" "${FILENAME}"
+            rm -f "${FILENAME}"
+            FILENAME="${FILENAME}.gpg"
+            echo "🔒 Respaldo cifrado: ${FILENAME}"
+          fi
+
+          echo "backup_file=${FILENAME}" >> "$GITHUB_OUTPUT"
+
+      # ── 4. Guardar como artefacto ─────────────────────────────────
       #  Descargable desde: Actions → ejecución → sección Artifacts
       - name: Subir artefacto
         uses: actions/upload-artifact@v4
@@ -97,3 +111,4 @@ jobs:
           name: db-backup-${{ github.run_number }}
           path: ${{ steps.dump.outputs.backup_file }}
           retention-days: 90
+          if-no-files-found: error
