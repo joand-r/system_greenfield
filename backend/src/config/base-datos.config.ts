@@ -34,7 +34,7 @@ export const crearConfigPool = (): PoolConfig => {
     database: cadena ? undefined : nombreBaseDatos(),
     max: 20, // Pool persistente 24/7 sin cold starts
     idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 5000,
+    connectionTimeoutMillis: 15000, // Neon tarda unos segundos en despertar tras estar inactiva
     keepAlive: true,
   };
 };

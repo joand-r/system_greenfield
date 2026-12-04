@@ -17,7 +17,7 @@ export const nombreBaseDatos = () => process.env.DB_NAME || 'activos_greenfield'
 /** Cadena de conexión remota (Supabase, Railway…) o undefined si se usa DB_* local */
 export const cadenaConexion = () => {
   const c = process.env.DATABASE_PUBLIC_URL || process.env.DATABASE_URL;
-  return c ? c.replace(/[?&]sslmode=[^&]+/i, '').replace(/\?$/, '') : undefined;
+  return c ? c.replace(/([?&])(sslmode|channel_binding)=[^&]*/gi, '$1').replace(/\?&/, '?').replace(/[?&]+$/, '') : undefined;
 };
 
 export const esBaseLocal = () => {
