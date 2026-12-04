@@ -4,8 +4,9 @@
 #  • Copia 1 → Neon (restauración instantánea de solo 6 h en el plan gratis)
 #  • Copia 2 → este workflow (pg_dump → .sql.gz [cifrado] → artefacto de GitHub)
 #
-#  Ejecución: todos los días a las 07:00 UTC (03:00 en Bolivia) y a mano desde Actions.
-#  Retención del artefacto: 90 días.
+#  Ejecución: cada domingo a las 07:00 UTC (03:00 en Bolivia) y a mano desde Actions.
+#  Guarda UN solo respaldo (db-backup): cada ejecución reemplaza al anterior.
+#  Retención del artefacto: 14 días (por si falla una semana, el último sigue disponible).
 #
 #  Secrets necesarios (Settings → Secrets and variables → Actions):
 #    NEON_DATABASE_URL   Cadena DIRECTA de Neon (sin "-pooler" en el host). pg_dump no funciona bien con el pooler.
@@ -20,7 +21,7 @@ name: 🗄️ PostgreSQL Backup (Neon)
 
 on:
   schedule:
-    - cron: '0 7 * * *'
+    - cron: '0 7 * * 0'
   workflow_dispatch:
 
 jobs:
@@ -108,7 +109,8 @@ jobs:
       - name: Subir artefacto
         uses: actions/upload-artifact@v4
         with:
-          name: db-backup-${{ github.run_number }}
+          name: db-backup
+          overwrite: true
           path: ${{ steps.dump.outputs.backup_file }}
-          retention-days: 90
+          retention-days: 14
           if-no-files-found: error
