@@ -49,6 +49,7 @@ import { SolicitudMantenimientoPage } from '../pages/admin/SolicitudMantenimient
 import { DashboardPage } from '../pages/admin/DashboardPage';
 import { DashboardVehiculosPage } from '../pages/admin/DashboardVehiculosPage';
 import { SuperadminPage } from '../pages/admin/SuperadminPage';
+import { UsuariosComercialesPage } from '../pages/admin/UsuariosComercialesPage';
 
 export const AppRoutes: React.FC = () => {
   return (
@@ -110,6 +111,7 @@ export const AppRoutes: React.FC = () => {
           {/* Trials: mapa del center */}
           <Route path="trials" element={<TrialsInicioPage />} />
           <Route path="clientes" element={<CatalogoPage clave="clientes" regresarA="/admin/panel" icono={VscAccount} />} />
+          <Route path="usuarios-comerciales" element={<UsuariosComercialesPage />} />
           <Route path="trials/configuracion" element={<TrialsConfiguracionPage />} />
 
           {/* Catálogos */}
