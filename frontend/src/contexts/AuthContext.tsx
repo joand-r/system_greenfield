@@ -12,6 +12,8 @@ interface User {
   rol: string;
   /** claves de los módulos a los que puede ingresar (el Administrador entra a todos) */
   permisos?: string[];
+  /** Su clave es temporal (la generó un administrador): debe elegir una nueva antes de usar el sistema */
+  debe_cambiar_clave?: boolean;
 }
 
 interface AuthContextType {
@@ -23,6 +25,8 @@ interface AuthContextType {
   tienePermiso: (clave: string) => boolean;
   /** vuelve a pedir al servidor los permisos del usuario */
   refrescarPermisos: () => Promise<void>;
+  /** Cambio obligatorio de la clave temporal: guarda la nueva y deja entrar al sistema */
+  completarCambioClave: (nueva: string) => Promise<void>;
   login: (identificador: string, password: string, recordar?: boolean) => Promise<void>;
   register: (nombre: string, email: string, password: string, rol?: string) => Promise<void>;
   logout: () => void;
@@ -42,7 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (token) {
           const userData = await authService.getMe();
           setUser(userData);
-          notificacionesService.tomarDispositivo();
+          if (!userData.debe_cambiar_clave) notificacionesService.tomarDispositivo();
         }
       } catch (error) {
         console.error('Error al verificar sesión:', error);
@@ -58,7 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = async (identificador: string, password: string, recordar = false) => {
     const response = await authService.login(identificador, password, recordar);
     setUser(response.user);
-    notificacionesService.tomarDispositivo();
+    if (!response.user.debe_cambiar_clave) notificacionesService.tomarDispositivo();
   };
 
   const register = async (nombre: string, email: string, password: string, rol: string = 'Operadora') => {
@@ -80,6 +84,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const completarCambioClave = async (nueva: string) => {
+    await authService.cambiarClave(nueva);
+    setUser(await authService.getMe());
+    notificacionesService.tomarDispositivo();
+  };
+
   const logout = () => {
     // Primero se avisa al servidor (aún hay token) para que este dispositivo deje de recibir los avisos de este usuario;
     // si tarda más de 1.5 s se cierra igual.
@@ -98,6 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isSuperAdmin: user?.rol === 'Administrador',
         tienePermiso,
         refrescarPermisos,
+        completarCambioClave,
         login,
         register,
         logout,

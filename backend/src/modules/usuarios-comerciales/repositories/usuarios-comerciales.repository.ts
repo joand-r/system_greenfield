@@ -36,10 +36,10 @@ export class UsuariosComercialesRepository {
     return r.rows[0] || null;
   }
 
-  /** Guarda la clave nueva (ya cifrada) y deja el acceso desbloqueado */
+  /** Guarda la clave temporal (ya cifrada), la marca para cambio obligatorio y deja el acceso desbloqueado */
   async fijarClave(id: number, hash: string) {
     await this.db.query(
-      'UPDATE usuario SET password = $2, intentos_fallidos = 0, bloqueado_hasta = NULL WHERE id = $1',
+      'UPDATE usuario SET password = $2, debe_cambiar_clave = TRUE, intentos_fallidos = 0, bloqueado_hasta = NULL WHERE id = $1',
       [id, hash],
     );
   }

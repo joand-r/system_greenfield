@@ -4,7 +4,7 @@ import { VscFilePdf } from 'react-icons/vsc';
 import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina';
 import { CampoBusqueda } from '../../components/ui/CampoBusqueda';
 import { SkeletonTarjetas } from '../../components/ui/Skeleton';
-import { SIN_GRUPO, TabsBar, norm } from '../../components/panel';
+import { TabsBar, norm } from '../../components/panel';
 import type { TabItem } from '../../components/panel';
 import { CarpetaVehiculo, ModalVistaPrevia, PanelActas, PanelGreenfield, categoriaInfo } from '../../components/informacion';
 import { DOCUMENTOS_GREENFIELD } from '../../components/informacion';
@@ -64,14 +64,13 @@ export const InformacionVehicularPage: React.FC = () => {
   }, [filtrados, actasFiltradas]);
   const enCarpetas = tab !== VISTA_ACTAS && tab !== VISTA_GREENFIELD;
 
-  // Secciones por tipo de vehículo
-  const secciones = useMemo(() => {
+  // Todas las carpetas juntas (sin secciones), ordenadas por placa
+  const carpetas = useMemo(() => {
     if (!enCarpetas) return [];
-    const tipos = Array.from(new Set(filtrados.map((v) => v.tipo_vehiculo || SIN_GRUPO))).sort((a, b) => (a === SIN_GRUPO ? 1 : b === SIN_GRUPO ? -1 : a.localeCompare(b)));
-    return tipos
-      .map((g) => ({ key: g, titulo: g === SIN_GRUPO ? 'Sin tipo' : g, items: filtrados.filter((v) => (v.tipo_vehiculo || SIN_GRUPO) === g && (tab === 'todos' || categoriaInfo(v) === tab)) }))
-      .filter((s) => s.items.length > 0);
-  }, [filtrados, tab]);
+    return filtrados
+      .filter((v) => tab === 'todos' || categoriaInfo(v) === tab)
+      .sort((a, b) => String(a.placa || '').localeCompare(String(b.placa || ''), 'es', { numeric: true }));
+  }, [filtrados, tab, enCarpetas]);
 
   const verDocumento = (d: DocumentoResumen, v: VehiculoInfo) =>
     setViendo({ ...d, activo_id: v.id, created_at: '' });
@@ -112,34 +111,24 @@ export const InformacionVehicularPage: React.FC = () => {
         <div className="pt-4">
           <TabsBar tabs={tabs} activa={tab} onChange={setTab} etiqueta="Documentos" />
         </div>
-        <div className="space-y-12 p-4 pt-10 sm:p-6 sm:pt-12">
+        <div className="p-4 pt-10 sm:p-6 sm:pt-12">
           {tab === VISTA_ACTAS ? (
             <PanelActas actas={actasFiltradas} onVer={verActa} onDescargar={descargar} vacio={busqueda.trim() ? 'No hay actas para tu búsqueda' : undefined} />
           ) : tab === VISTA_GREENFIELD ? (
             <PanelGreenfield onVer={verGreenfield} onDescargar={(g) => descargar({ id: `greenfield:${g.codigo}`, archivo_nombre: `${g.codigo} ${g.nombre}.pdf` })} />
           ) : cargando ? (
             <SkeletonTarjetas cantidad={6} conImagen />
-          ) : secciones.length === 0 ? (
+          ) : carpetas.length === 0 ? (
             <div className="flex min-h-[200px] flex-col items-center justify-center gap-2 text-center text-black/50 dark:text-white/40">
               <VscFilePdf className="h-8 w-8" />
               <p className="text-sm font-semibold">{busqueda.trim() ? 'No hay resultados para tu búsqueda' : 'No hay vehículos en esta vista'}</p>
             </div>
           ) : (
-            secciones.map((s) => (
-              <div key={s.key}>
-                <div className="mb-4 flex items-baseline gap-3">
-                  <h3 className="font-titulo text-base font-bold text-black dark:text-white">{s.titulo}</h3>
-                  <span className="ml-auto text-xs font-semibold text-black/45 dark:text-white/40">
-                    {s.items.length} {s.items.length === 1 ? 'vehículo' : 'vehículos'}
-                  </span>
-                </div>
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] justify-items-center gap-x-8 gap-y-14">
-                  {s.items.map((v, i) => (
-                    <CarpetaVehiculo key={String(v.id)} vehiculo={v} oscuro={theme === 'dark'} retraso={(i % 4) * 110} onVerDocumento={verDocumento} onAbrirFicha={abrirFicha} />
-                  ))}
-                </div>
-              </div>
-            ))
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] justify-items-center gap-x-8 gap-y-14">
+              {carpetas.map((v, i) => (
+                <CarpetaVehiculo key={String(v.id)} vehiculo={v} oscuro={theme === 'dark'} retraso={(i % 4) * 110} onVerDocumento={verDocumento} onAbrirFicha={abrirFicha} />
+              ))}
+            </div>
           )}
         </div>
       </section>
