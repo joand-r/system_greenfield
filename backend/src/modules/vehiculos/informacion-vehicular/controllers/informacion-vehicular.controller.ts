@@ -1,8 +1,8 @@
 import {
-  Controller, Get, Post, Delete, Body, Param, Query, Req, Res, ParseIntPipe, UseGuards, UseInterceptors, UploadedFile, HttpCode, HttpStatus, StreamableFile,
+  Controller, Get, Post, Delete, Body, Param, Query, Req, Res, ParseIntPipe, UseGuards, UseInterceptors, UploadedFile, UploadedFiles, HttpCode, HttpStatus, StreamableFile,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
-import { InformacionVehicularService, MAX_BYTES_SUBIDA, ArchivoSubido } from '../services/informacion-vehicular.service';
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
+import { InformacionVehicularService, MAX_BYTES_SUBIDA, MAX_BYTES_FOTO, MAX_FOTOS, ArchivoSubido } from '../services/informacion-vehicular.service';
 import { SubirDocumentoDto } from '../dto/documento.dto';
 import { JwtAuthGuard } from '@/common/guards/jwt-auth.guard';
 import { ModuloGuard } from '@/common/guards/modulo.guard';
@@ -43,6 +43,20 @@ export class InformacionVehicularController {
     @Req() req: any,
   ) {
     return this.servicio.subir(id, dto, archivo, u?.id, req.ip);
+  }
+
+  /** Varias fotos → un solo PDF (una por página, en el orden en que llegan) */
+  @Post('vehiculos/:id/documentos/fotos')
+  @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(FilesInterceptor('fotos', MAX_FOTOS, { limits: { fileSize: MAX_BYTES_FOTO, files: MAX_FOTOS } }))
+  subirFotos(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: SubirDocumentoDto,
+    @UploadedFiles() fotos: ArchivoSubido[],
+    @CurrentUser() u: any,
+    @Req() req: any,
+  ) {
+    return this.servicio.subirFotos(id, dto, fotos, u?.id, req.ip);
   }
 
   /** Entrega el PDF (con la sesión del usuario; los archivos no son públicos). `?descargar=1` lo baja en vez de mostrarlo. */

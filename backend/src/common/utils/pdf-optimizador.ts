@@ -37,12 +37,70 @@ let cola: Promise<unknown> = Promise.resolve();
  * Usa qpdf (WASM), pdf-lib y sharp: corren dentro de Node, sin programas instalados en el servidor.
  */
 export function optimizarPdf(entrada: Buffer, limite: number): Promise<ResultadoPdf> {
-  const tarea = cola.then(
-    () => ejecutar(entrada, limite),
-    () => ejecutar(entrada, limite),
-  );
-  cola = tarea.catch(() => undefined);
-  return tarea;
+  return enCola(() => ejecutar(entrada, limite));
+}
+
+/** Pone la tarea al final de la cola (una a la vez) */
+function enCola<T>(tarea: () => Promise<T>): Promise<T> {
+  const t = cola.then(tarea, tarea);
+  cola = t.catch(() => undefined);
+  return t;
+}
+
+/** Tamaño de página A4 en puntos */
+const A4 = { ancho: 595.28, alto: 841.89, margen: 24 };
+/** Las fotos se aligeran al convertirlas: lado más largo y calidad JPEG */
+const FOTO = { maxLado: 2000, calidad: 80 };
+
+/**
+ * Convierte fotos (JPG, PNG o WebP) en UN solo PDF: una foto por página, en el orden recibido.
+ *  - Corrige la rotación que traen las fotos de celular (EXIF), para que no queden de costado.
+ *  - Aligera cada foto (2000 px, calidad 80): una foto de 5 MB queda en unos 400 KB y se lee igual.
+ *  - La página es A4, vertical u horizontal según la foto, con la imagen centrada.
+ * Después pasa por el mismo optimizador que los PDF, para que quepa en `limite`.
+ * Lanza un error si alguna imagen no se puede leer.
+ */
+export function fotosAPdf(fotos: Buffer[], limite: number): Promise<ResultadoPdf> {
+  return enCola(async () => {
+    const pdf = await construirPdf(fotos);
+    const r = await ejecutar(pdf, limite);
+    // El "tamaño original" que se muestra es el de las fotos que subió la persona
+    return { ...r, tamanoOriginal: fotos.reduce((t, f) => t + f.length, 0), optimizado: true };
+  });
+}
+
+async function construirPdf(fotos: Buffer[]): Promise<Buffer> {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { PDFDocument } = require('pdf-lib');
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const sharp = require('sharp');
+  sharp.cache(false);
+  sharp.concurrency(1);
+
+  const doc = await PDFDocument.create();
+  for (let i = 0; i < fotos.length; i++) {
+    let jpeg: { data: Buffer; info: { width: number; height: number } };
+    try {
+      jpeg = await sharp(fotos[i], { failOn: 'none' })
+        .rotate() // aplica la orientación EXIF
+        .flatten({ background: '#ffffff' }) // PNG con transparencia → fondo blanco
+        .resize(FOTO.maxLado, FOTO.maxLado, { fit: 'inside', withoutEnlargement: true })
+        .jpeg({ quality: FOTO.calidad, mozjpeg: true })
+        .toBuffer({ resolveWithObject: true });
+    } catch {
+      throw new Error(`La foto ${i + 1} no se pudo leer. Prueba con otra o guárdala como JPG.`);
+    }
+    const { width, height } = jpeg.info;
+    const vertical = height >= width;
+    const [pw, ph] = vertical ? [A4.ancho, A4.alto] : [A4.alto, A4.ancho];
+    const escala = Math.min((pw - 2 * A4.margen) / width, (ph - 2 * A4.margen) / height);
+    const w = width * escala;
+    const h = height * escala;
+    const imagen = await doc.embedJpg(jpeg.data);
+    const pagina = doc.addPage([pw, ph]);
+    pagina.drawImage(imagen, { x: (pw - w) / 2, y: (ph - h) / 2, width: w, height: h });
+  }
+  return Buffer.from(await doc.save({ useObjectStreams: true }));
 }
 
 // ───────────────────────────── qpdf (WASM) ─────────────────────────────
