@@ -5,7 +5,7 @@ import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina';
 import ConfirmModal from '../../components/ui/ConfirmModal';
 import { SkeletonTimeline } from '../../components/ui/Skeleton';
 import { ListaDocumentos, ModalSubirDocumento, ModalVistaPrevia, tamanoLegible } from '../../components/vehiculos/informacion';
-import type { DetalleInformacion, DocumentoVehiculo, SubirDocumento } from '../../components/vehiculos/informacion';
+import type { DetalleInformacion, DocumentoVehiculo, SubirDocumento, SubirFotos } from '../../components/vehiculos/informacion';
 import { informacionVehicularService as servicio } from '../../services/vehiculos/informacionVehicular.service';
 import { useToast } from '../../contexts/ToastContext';
 
@@ -46,12 +46,13 @@ export const VehiculoInformacionPage: React.FC = () => {
     cargar();
   }, [cargar]);
 
-  const guardar = async (d: SubirDocumento) => {
+  const guardar = async (d: SubirDocumento | SubirFotos) => {
     setGuardando(true);
     try {
-      const r = await servicio.subir(id, d);
+      const r = 'fotos' in d ? await servicio.subirFotos(id, d) : await servicio.subir(id, d);
       const reducido = r.optimizado && r.tamano_original && r.tamano_final ? ` (${tamanoLegible(r.tamano_original)} → ${tamanoLegible(r.tamano_final)}${r.calidad_reducida ? ', con las imágenes un poco más livianas' : ', sin perder calidad'})` : '';
-      toast.success('Listo', `Documento guardado${reducido}`);
+      const fotos = r.paginas ? ` (${r.paginas} ${r.paginas === 1 ? 'foto' : 'fotos'} en un PDF de ${tamanoLegible(r.tamano_final || 0)})` : '';
+      toast.success('Listo', `Documento guardado${r.paginas ? fotos : reducido}`);
       setSubiendo(false);
       await cargar();
     } catch (e: any) {

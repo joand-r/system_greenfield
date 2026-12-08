@@ -2,7 +2,7 @@ import api from '../api';
 import { limpiarSesion } from '../sesion';
 import { API_URL, MODO_DEMO } from '../../config';
 import { servidorInformacionDemo as demo } from '../../mocks/informacion.demo';
-import type { ActaInfo, DetalleInformacion, DocumentoVehiculo, ResultadoSubida, SubirDocumento, VehiculoInfo } from '../../components/vehiculos/informacion/types';
+import type { ActaInfo, DetalleInformacion, DocumentoVehiculo, ResultadoSubida, SubirDocumento, SubirFotos, VehiculoInfo } from '../../components/vehiculos/informacion/types';
 import type { Id } from '../../components/vehiculos/types';
 
 /**
@@ -43,6 +43,17 @@ export const informacionVehicularService = {
     if (d.actividad_id) f.append('actividad_id', String(d.actividad_id));
     f.append('archivo', d.archivo);
     const r = await exigirOk(await fetch(`${API_URL}${BASE}/vehiculos/${activoId}/documentos`, { method: 'POST', headers: cabeceras(), body: f }));
+    return r.json();
+  },
+
+  /** Sube varias fotos: el servidor las junta en un solo PDF, una por página y en este orden */
+  subirFotos: async (activoId: Id, d: SubirFotos): Promise<ResultadoSubida> => {
+    if (MODO_DEMO) return demo.subir(activoId, { nombre: d.nombre, archivo: d.fotos[0] });
+    const f = new FormData();
+    f.append('nombre', d.nombre);
+    if (d.actividad_id) f.append('actividad_id', String(d.actividad_id));
+    d.fotos.forEach((foto) => f.append('fotos', foto));
+    const r = await exigirOk(await fetch(`${API_URL}${BASE}/vehiculos/${activoId}/documentos/fotos`, { method: 'POST', headers: cabeceras(), body: f }));
     return r.json();
   },
 

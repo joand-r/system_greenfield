@@ -53,6 +53,8 @@ export interface ResultadoSubida {
   tamano_original?: number;
   tamano_final?: number;
   optimizado?: boolean;
+  /** Si se subieron fotos: cuántas páginas tiene el PDF resultante */
+  paginas?: number;
   /** Se redujo un poco la calidad de las imágenes para que cupiera en el límite */
   calidad_reducida?: boolean;
 }
@@ -63,6 +65,17 @@ export interface SubirDocumento {
   /** Si es el acta de una entrega: id de esa actividad */
   actividad_id?: Id;
 }
+
+/** Varias fotos que el servidor junta en un solo PDF (una por página, en este orden) */
+export interface SubirFotos {
+  nombre: string;
+  fotos: File[];
+  actividad_id?: Id;
+}
+
+/** Máximo de fotos por documento y peso de cada una (el servidor las aligera) */
+export const MAX_FOTOS = 10;
+export const MAX_MB_FOTO = 12;
 
 /** Máximo que se guarda (el PDF ya optimizado) */
 export const MAX_MB_PDF = 10;
