@@ -50,7 +50,7 @@ export const ModalSubirDocumento: React.FC<Props> = ({ isOpen, guardando, onClos
     <ModalBase
       isOpen={isOpen}
       titulo="Subir documento"
-      subtitulo={`Solo PDF. Se optimiza sin perder calidad (hasta ${MAX_MB_PDF} MB ya optimizado)`}
+      subtitulo={`Solo PDF. Se optimiza al guardar; si pasa de ${MAX_MB_PDF} MB se aligeran un poco sus imágenes`}
       icono={VscCloudUpload}
       onClose={guardando ? () => undefined : onClose}
       onSubmit={enviar}
