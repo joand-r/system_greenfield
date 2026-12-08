@@ -196,7 +196,9 @@ export const ActivosPage: React.FC = () => {
   };
 
   const handleEditImagenChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const input = e.target;
+    const file = input.files?.[0];
+    input.value = ''; // permite volver a elegir el mismo archivo si falló
     if (!file) return;
     if (!file.type.startsWith('image/')) {
       toast.error('Archivo inválido', 'Selecciona una imagen válida');
@@ -228,6 +230,10 @@ export const ActivosPage: React.FC = () => {
   const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activoSeleccionado) return;
+    if (editSubiendoImagen) {
+      toast.error('Espera', 'La imagen aún se está subiendo, por favor espera');
+      return;
+    }
     showLoading();
     try {
       const tipo = activoSeleccionado.tipo_activo;

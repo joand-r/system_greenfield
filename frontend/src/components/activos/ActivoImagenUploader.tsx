@@ -62,16 +62,23 @@ export const ActivoImagenUploader: React.FC<ActivoImagenUploaderProps> = ({
             alt="Preview"
             className="w-full h-64 object-cover rounded-2xl border border-black/10 dark:border-white/10"
           />
+          {subiendoImagen && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-black/50 text-white">
+              <VscLoading className="w-10 h-10 mb-2 animate-spin" />
+              <p className="text-sm font-semibold">Subiendo imagen...</p>
+            </div>
+          )}
           <button
             type="button"
             onClick={onEliminarImagen}
-            className="absolute top-3 right-3 bg-red-500 hover:bg-red-600 text-white rounded-full p-2 shadow-lg transition-all cursor-pointer"
+            disabled={subiendoImagen}
+            className="absolute top-3 right-3 bg-red-500 hover:bg-red-600 text-white rounded-full p-2 shadow-lg transition-all cursor-pointer disabled:hidden"
             title="Eliminar imagen"
           >
             <VscTrash className="w-5 h-5" />
           </button>
-          <div className="mt-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-            ✓ Imagen subida correctamente
+          <div className={`mt-2 text-xs font-semibold ${subiendoImagen ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+            {subiendoImagen ? 'Subiendo… espera antes de guardar' : '✓ Imagen subida correctamente'}
           </div>
         </div>
       )}

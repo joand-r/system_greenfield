@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { VscAdd } from 'react-icons/vsc';
 import { EncabezadoPagina } from '@/components/ui/EncabezadoPagina';
@@ -61,6 +61,7 @@ export const RegistrarActivoPage: React.FC = () => {
 
   const [imagenPreview, setImagenPreview] = useState<string>('');
   const [subiendoImagen, setSubiendoImagen] = useState(false);
+  const enviandoRef = useRef(false);
 
   const [camposEquipoTecnologico, setCamposEquipoTecnologico] = useState({
     modelo: '',
@@ -176,7 +177,9 @@ export const RegistrarActivoPage: React.FC = () => {
   };
 
   const handleImagenChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const input = e.target;
+    const file = input.files?.[0];
+    input.value = ''; // permite volver a elegir el mismo archivo si falló
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
@@ -237,6 +240,8 @@ export const RegistrarActivoPage: React.FC = () => {
       return;
     }
 
+    if (enviandoRef.current) return; // evita registrar dos veces con doble clic / Enter
+    enviandoRef.current = true;
     showLoading();
 
     try {
@@ -320,6 +325,7 @@ export const RegistrarActivoPage: React.FC = () => {
       navigate('/admin/activos');
     } catch (error: any) {
       hideLoading();
+      enviandoRef.current = false;
       console.error('Error al registrar activo:', error);
       toast.error('Error al registrar', error.message || 'No se pudo registrar el activo');
     }
