@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { VscCloudUpload, VscFilePdf } from 'react-icons/vsc';
 import { ModalBase } from '../../ui/ModalBase';
 import { CampoFormulario } from '../../ui/CampoFormulario';
-import { MAX_MB_PDF, tamanoLegible } from './types';
+import { MAX_MB_PDF, MAX_MB_SUBIDA, tamanoLegible } from './types';
 import type { SubirDocumento } from './types';
 
 interface Props {
@@ -29,7 +29,7 @@ export const ModalSubirDocumento: React.FC<Props> = ({ isOpen, guardando, onClos
   const elegirArchivo = (f?: File) => {
     if (!f) return;
     if (!(f.type === 'application/pdf' || /\.pdf$/i.test(f.name))) return setErrores((e) => ({ ...e, archivo: 'Solo se aceptan archivos PDF' }));
-    if (f.size > MAX_MB_PDF * 1024 * 1024) return setErrores((e) => ({ ...e, archivo: `El PDF pesa más de ${MAX_MB_PDF} MB` }));
+    if (f.size > MAX_MB_SUBIDA * 1024 * 1024) return setErrores((e) => ({ ...e, archivo: `El PDF pesa más de ${MAX_MB_SUBIDA} MB` }));
     setErrores((e) => ({ ...e, archivo: '' }));
     setArchivo(f);
     // El nombre sugerido es el del archivo, sin la extensión
@@ -50,7 +50,7 @@ export const ModalSubirDocumento: React.FC<Props> = ({ isOpen, guardando, onClos
     <ModalBase
       isOpen={isOpen}
       titulo="Subir documento"
-      subtitulo={`Solo PDF, hasta ${MAX_MB_PDF} MB`}
+      subtitulo={`Solo PDF. Se optimiza sin perder calidad (hasta ${MAX_MB_PDF} MB ya optimizado)`}
       icono={VscCloudUpload}
       onClose={guardando ? () => undefined : onClose}
       onSubmit={enviar}

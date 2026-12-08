@@ -2,7 +2,7 @@ import api from '../api';
 import { limpiarSesion } from '../sesion';
 import { API_URL, MODO_DEMO } from '../../config';
 import { servidorInformacionDemo as demo } from '../../mocks/informacion.demo';
-import type { ActaInfo, DetalleInformacion, DocumentoVehiculo, SubirDocumento, VehiculoInfo } from '../../components/vehiculos/informacion/types';
+import type { ActaInfo, DetalleInformacion, DocumentoVehiculo, ResultadoSubida, SubirDocumento, VehiculoInfo } from '../../components/vehiculos/informacion/types';
 import type { Id } from '../../components/vehiculos/types';
 
 /**
@@ -36,7 +36,7 @@ export const informacionVehicularService = {
   detalle: async (id: Id): Promise<DetalleInformacion> => (MODO_DEMO ? demo.detalle(id) : dato(await api.get(`${BASE}/vehiculos/${id}`))),
 
   /** Sube el PDF con su nombre (multipart: el navegador arma el encabezado) */
-  subir: async (activoId: Id, d: SubirDocumento): Promise<{ id: Id }> => {
+  subir: async (activoId: Id, d: SubirDocumento): Promise<ResultadoSubida> => {
     if (MODO_DEMO) return demo.subir(activoId, d);
     const f = new FormData();
     f.append('nombre', d.nombre);

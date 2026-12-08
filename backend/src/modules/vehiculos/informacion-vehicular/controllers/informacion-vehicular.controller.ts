@@ -2,7 +2,7 @@ import {
   Controller, Get, Post, Delete, Body, Param, Query, Req, Res, ParseIntPipe, UseGuards, UseInterceptors, UploadedFile, HttpCode, HttpStatus, StreamableFile,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { InformacionVehicularService, MAX_BYTES_PDF, ArchivoSubido } from '../services/informacion-vehicular.service';
+import { InformacionVehicularService, MAX_BYTES_SUBIDA, ArchivoSubido } from '../services/informacion-vehicular.service';
 import { SubirDocumentoDto } from '../dto/documento.dto';
 import { JwtAuthGuard } from '@/common/guards/jwt-auth.guard';
 import { ModuloGuard } from '@/common/guards/modulo.guard';
@@ -34,7 +34,7 @@ export class InformacionVehicularController {
 
   @Post('vehiculos/:id/documentos')
   @HttpCode(HttpStatus.CREATED)
-  @UseInterceptors(FileInterceptor('archivo', { limits: { fileSize: MAX_BYTES_PDF, files: 1 } }))
+  @UseInterceptors(FileInterceptor('archivo', { limits: { fileSize: MAX_BYTES_SUBIDA, files: 1 } }))
   subir(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: SubirDocumentoDto,

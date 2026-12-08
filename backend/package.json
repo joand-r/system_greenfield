@@ -25,6 +25,7 @@
     "img:mover": "node scripts/cloudinary/mover-imagenes.mjs"
   },
   "dependencies": {
+    "@neslinesli93/qpdf-wasm": "^0.3.1",
     "@nestjs/common": "^10.3.0",
     "@nestjs/config": "^3.1.1",
     "@nestjs/core": "^10.3.0",
