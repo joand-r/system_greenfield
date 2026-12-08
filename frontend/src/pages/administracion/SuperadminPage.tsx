@@ -98,7 +98,7 @@ export const SuperadminPage: React.FC = () => {
     const falla = [u, r, v].find((x) => x.status === 'rejected') as PromiseRejectedResult | undefined;
     if (falla) {
       console.error('Error cargando usuarios y roles:', falla.reason);
-      setErrorCarga('No se pudieron cargar todos los datos. Si estás con una base local, aplica las migraciones pendientes (npm run db:migrate).');
+      setErrorCarga('No se pudieron cargar todos los datos. Recarga la página; si el problema continúa, avisa al administrador.');
     } else {
       setErrorCarga('');
     }
