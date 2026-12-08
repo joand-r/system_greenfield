@@ -1,8 +1,5 @@
 import type { Id } from '../types';
 
-/** Estado de vencimiento de un documento (lo usan estados.ts e InsigniaEstadoDocumento) */
-export type EstadoDocumento = 'VIGENTE' | 'POR_VENCER' | 'VENCIDO' | 'SIN_VENCIMIENTO';
-
 /** Un PDF del vehículo: solo nombre y archivo */
 export interface DocumentoVehiculo {
   id: Id;
@@ -50,6 +47,14 @@ export interface DetalleInformacion {
   documentos: DocumentoVehiculo[];
 }
 
+/** Lo que responde el servidor al subir: el PDF se optimiza sin perder calidad */
+export interface ResultadoSubida {
+  id: Id;
+  tamano_original?: number;
+  tamano_final?: number;
+  optimizado?: boolean;
+}
+
 export interface SubirDocumento {
   nombre: string;
   archivo: File;
@@ -57,6 +62,9 @@ export interface SubirDocumento {
   actividad_id?: Id;
 }
 
+/** Máximo que se guarda (el PDF ya optimizado) */
 export const MAX_MB_PDF = 10;
+/** Máximo que se acepta subir; el servidor lo optimiza sin perder calidad */
+export const MAX_MB_SUBIDA = 30;
 
 export const tamanoLegible = (bytes: number): string => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);

@@ -4,7 +4,7 @@ import { VscCloudUpload, VscFilePdf } from 'react-icons/vsc';
 import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina';
 import ConfirmModal from '../../components/ui/ConfirmModal';
 import { SkeletonTimeline } from '../../components/ui/Skeleton';
-import { ListaDocumentos, ModalSubirDocumento, ModalVistaPrevia } from '../../components/vehiculos/informacion';
+import { ListaDocumentos, ModalSubirDocumento, ModalVistaPrevia, tamanoLegible } from '../../components/vehiculos/informacion';
 import type { DetalleInformacion, DocumentoVehiculo, SubirDocumento } from '../../components/vehiculos/informacion';
 import { informacionVehicularService as servicio } from '../../services/vehiculos/informacionVehicular.service';
 import { useToast } from '../../contexts/ToastContext';
@@ -49,8 +49,9 @@ export const VehiculoInformacionPage: React.FC = () => {
   const guardar = async (d: SubirDocumento) => {
     setGuardando(true);
     try {
-      await servicio.subir(id, d);
-      toast.success('Listo', 'Documento guardado');
+      const r = await servicio.subir(id, d);
+      const reducido = r.optimizado && r.tamano_original && r.tamano_final ? ` (optimizado: ${tamanoLegible(r.tamano_original)} → ${tamanoLegible(r.tamano_final)})` : '';
+      toast.success('Listo', `Documento guardado${reducido}`);
       setSubiendo(false);
       await cargar();
     } catch (e: any) {
