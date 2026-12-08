@@ -50,7 +50,7 @@ export const VehiculoInformacionPage: React.FC = () => {
     setGuardando(true);
     try {
       const r = await servicio.subir(id, d);
-      const reducido = r.optimizado && r.tamano_original && r.tamano_final ? ` (optimizado: ${tamanoLegible(r.tamano_original)} → ${tamanoLegible(r.tamano_final)})` : '';
+      const reducido = r.optimizado && r.tamano_original && r.tamano_final ? ` (${tamanoLegible(r.tamano_original)} → ${tamanoLegible(r.tamano_final)}${r.calidad_reducida ? ', con las imágenes un poco más livianas' : ', sin perder calidad'})` : '';
       toast.success('Listo', `Documento guardado${reducido}`);
       setSubiendo(false);
       await cargar();

@@ -53,6 +53,8 @@ export interface ResultadoSubida {
   tamano_original?: number;
   tamano_final?: number;
   optimizado?: boolean;
+  /** Se redujo un poco la calidad de las imágenes para que cupiera en el límite */
+  calidad_reducida?: boolean;
 }
 
 export interface SubirDocumento {
@@ -65,6 +67,6 @@ export interface SubirDocumento {
 /** Máximo que se guarda (el PDF ya optimizado) */
 export const MAX_MB_PDF = 10;
 /** Máximo que se acepta subir; el servidor lo optimiza sin perder calidad */
-export const MAX_MB_SUBIDA = 30;
+export const MAX_MB_SUBIDA = 25;
 
 export const tamanoLegible = (bytes: number): string => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
