@@ -387,13 +387,20 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                 ) : (
                   <div className="relative">
                     <img src={imagenPreview} alt="preview" className="w-full h-36 object-contain rounded-xl border border-gray-200 dark:border-gray-700 bg-black/5 dark:bg-white/5" />
+                    {subiendoImagen && (
+                      <div className="absolute inset-0 flex flex-col items-center justify-center rounded-xl bg-black/50 text-white">
+                        <VscLoading className="w-7 h-7 mb-1 animate-spin" />
+                        <p className="text-xs font-semibold">Subiendo imagen...</p>
+                      </div>
+                    )}
                     <button
                       type="button"
+                      disabled={subiendoImagen}
                       onClick={() => {
                         setImagenPreview('');
                         setFormData((p) => ({ ...p, imagen: '' }));
                       }}
-                      className="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1.5 shadow-lg cursor-pointer transition-all"
+                      className="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1.5 shadow-lg cursor-pointer transition-all disabled:hidden"
                     >
                       <VscTrash className="w-4 h-4" />
                     </button>
@@ -550,9 +557,10 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="btn btn-md btn-primary"
+                  disabled={subiendoImagen}
+                  className="btn btn-md btn-primary disabled:opacity-60"
                 >
-                  Guardar Cambios
+                  {subiendoImagen ? 'Subiendo imagen...' : 'Guardar Cambios'}
                 </button>
               </div>
             </div>

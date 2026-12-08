@@ -38,8 +38,8 @@ export const compressImage = (file: File, maxWidth = 1200, maxHeight = 1200, qua
           reject(new Error('No se pudo inicializar el contexto de Canvas 2D'));
         }
       };
-      img.onerror = (err) => reject(err);
+      img.onerror = () => reject(new Error('No se pudo leer la imagen. Si es HEIC/HEIF (iPhone), usa JPG o PNG.'));
     };
-    reader.onerror = (err) => reject(err);
+    reader.onerror = () => reject(new Error('No se pudo leer el archivo.'));
   });
 };
