@@ -149,6 +149,8 @@ export interface ActividadDetalle extends ActividadResumen {
   veh_anho?: number | null;
   veh_chasis?: string | null;
   capacidad_carga_kg?: number;
+  /** ACTA = entrega con acta firmada · CARGA_INICIAL = asignación cargada sin acta */
+  origen?: 'ACTA' | 'CARGA_INICIAL';
   cond_funcionamiento?: boolean;
   cond_sin_danos?: boolean;
   cond_fotos?: boolean;

@@ -24,6 +24,7 @@ const routeTitles: Record<string, string> = {
 
 const getTitle = (pathname: string) => {
   if (pathname.startsWith('/admin/panel')) return 'Panel General';
+  if (pathname.startsWith('/admin/gestion')) return 'Gestión';
   return routeTitles[pathname] || 'Sistema de Activos';
 };
 

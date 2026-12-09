@@ -22,8 +22,8 @@ const readDock = (): Dock => {
 
 // Espacio que el menú flotante le quita al contenido según su posición
 const contentPadding: Record<Dock, string> = {
-  left: 'pl-[15.5rem]',
-  right: 'pr-[15.5rem]',
+  left: 'pl-[17.5rem]',
+  right: 'pr-[17.5rem]',
   top: 'pt-24',
 };
 

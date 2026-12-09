@@ -1,10 +1,13 @@
 import { DASHBOARDS } from './dashboards';
+import { SECCIONES_GESTION } from './gestion';
 
 /** Relación entre rutas del sistema y la clave de módulo de la matriz de permisos (tabla `modulo`). */
 export const RUTA_MODULO: { prefijo: string; clave: string }[] = [
   { prefijo: '/admin/dashboard/vehiculos', clave: 'dashboard_vehiculos' },
   // La pantalla "Dashboard" (elige entre los dashboards) se abre con cualquiera de los permisos dashboard_*
   { prefijo: '/admin/dashboard', clave: 'dashboard_grupo' },
+  // La pantalla "Gestión" se abre con el permiso de cualquiera de sus catálogos (cada sección se revisa dentro)
+  { prefijo: '/admin/gestion', clave: 'gestion_grupo' },
   { prefijo: '/admin/panel/mi-vehiculo', clave: 'mi_vehiculo' },
   { prefijo: '/admin/panel/vehiculos/info', clave: 'vehiculos_info' },
   { prefijo: '/admin/panel/vehiculos/control', clave: 'vehiculos' },
@@ -58,7 +61,9 @@ export const tieneAcceso = (tiene: (clave: string) => boolean, clave: string): b
     ? tiene('vehiculos') || tiene('vehiculos_info')
     : clave === 'dashboard_grupo'
       ? DASHBOARDS.some((d) => tiene(d.clave))
-      : tiene(clave);
+      : clave === 'gestion_grupo'
+        ? SECCIONES_GESTION.some((g) => tiene(g.permiso))
+        : tiene(clave);
 
 export const claveDeRuta = (pathname: string): string | null => {
   const p = pathname.replace(/\/+$/, '');
