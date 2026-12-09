@@ -11,8 +11,6 @@ import { ModuloRoute, InicioAdmin } from '../components/ui/ModuloRoute';
 import { PanelPage } from '../pages/inicio/PanelPage';
 import { TrialsInicioPage } from '../pages/trials/TrialsInicioPage';
 import { TrialsConfiguracionPage } from '../pages/trials/TrialsConfiguracionPage';
-import { CatalogoPage } from '../pages/administracion/CatalogoPage';
-import { VscAccount } from 'react-icons/vsc';
 import { PanelModuloPage } from '../pages/inicio/PanelModuloPage';
 import { ControlVehicularPage } from '../pages/vehiculos/ControlVehicularPage';
 import { VehiculoControlPage } from '../pages/vehiculos/VehiculoControlPage';
@@ -24,7 +22,6 @@ import { InformacionVehicularPage } from '../pages/vehiculos/InformacionVehicula
 import { VehiculoInformacionPage } from '../pages/vehiculos/VehiculoInformacionPage';
 import { RegistrarActividadVehicularPage } from '../pages/vehiculos/RegistrarActividadVehicularPage';
 import { ActividadVehicularDetallePage } from '../pages/vehiculos/ActividadVehicularDetallePage';
-import { CatalogoVehiculoPage } from '../pages/vehiculos/CatalogoVehiculoPage';
 import { ActivosPage } from '../pages/activos/ActivosPage';
 import { RegistrarActivoPage } from '../pages/activos/RegistrarActivoPage';
 import { LineasPage } from '../pages/telefonia/LineasPage';
@@ -32,11 +29,6 @@ import { RegistrarLineaPage } from '../pages/telefonia/RegistrarLineaPage';
 import { CelularesPage } from '../pages/telefonia/CelularesPage';
 import { PlanesPage } from '../pages/telefonia/PlanesPage';
 import { TelefoniasPage } from '../pages/telefonia/TelefoniasPage';
-import { PersonalPage } from '../pages/organizacion/PersonalPage';
-import { DepartamentosPage } from '../pages/organizacion/DepartamentosPage';
-import { LugaresPage } from '../pages/activos/LugaresPage';
-import { MarcasPage } from '../pages/activos/MarcasPage';
-import { ProveedoresPage } from '../pages/activos/ProveedoresPage';
 import { MovimientosPage } from '../pages/activos/MovimientosPage';
 import { RegistrarMovimientoPage } from '../pages/activos/RegistrarMovimientoPage';
 import { SolicitudesVehicularPage } from '../pages/vehiculos/SolicitudesVehicularPage';
@@ -49,7 +41,7 @@ import { SolicitudMantenimientoPage } from '../pages/vehiculos/SolicitudMantenim
 import { DashboardPage } from '../pages/inicio/DashboardPage';
 import { DashboardVehiculosPage } from '../pages/vehiculos/DashboardVehiculosPage';
 import { SuperadminPage } from '../pages/administracion/SuperadminPage';
-import { UsuariosComercialesPage } from '../pages/administracion/UsuariosComercialesPage';
+import { GestionPage } from '../pages/administracion/GestionPage';
 
 export const AppRoutes: React.FC = () => {
   return (
@@ -104,23 +96,19 @@ export const AppRoutes: React.FC = () => {
           <Route path="lineas/celulares" element={<CelularesPage />} />
           <Route path="lineas/planes" element={<PlanesPage />} />
           <Route path="lineas/telefonias" element={<TelefoniasPage />} />
-          <Route path="personal" element={<PersonalPage />} />
-          <Route path="departamentos" element={<DepartamentosPage />} />
-          <Route path="lineas/personal" element={<Navigate to="/admin/personal" replace />} />
+          <Route path="lineas/personal" element={<Navigate to="/admin/gestion/personal" replace />} />
         
           {/* Trials: mapa del center */}
           <Route path="trials" element={<TrialsInicioPage />} />
-          <Route path="clientes" element={<CatalogoPage clave="clientes" regresarA="/admin/panel" icono={VscAccount} />} />
-          <Route path="usuarios-comerciales" element={<UsuariosComercialesPage />} />
           <Route path="trials/configuracion" element={<TrialsConfiguracionPage />} />
 
-          {/* Catálogos */}
-          <Route path="lugares" element={<LugaresPage />} />
-          <Route path="marcas" element={<MarcasPage />} />
-          <Route path="accesorios" element={<CatalogoVehiculoPage catalogo="accesorios" />} />
-          <Route path="tipos-mantenimiento" element={<CatalogoVehiculoPage catalogo="tipos-mantenimiento" />} />
-          <Route path="talleres" element={<CatalogoVehiculoPage catalogo="talleres" />} />
-          <Route path="proveedores" element={<ProveedoresPage />} />
+          {/* Gestión: los CRUDs básicos de todos los módulos en una sola página */}
+          <Route path="gestion" element={<GestionPage />} />
+          <Route path="gestion/:seccion" element={<GestionPage />} />
+          {/* Direcciones antiguas de los catálogos: ahora viven dentro de Gestión */}
+          {['personal', 'departamentos', 'clientes', 'usuarios-comerciales', 'lugares', 'marcas', 'accesorios', 'tipos-mantenimiento', 'talleres', 'proveedores'].map((slug) => (
+            <Route key={slug} path={slug} element={<Navigate to={`/admin/gestion/${slug}`} replace />} />
+          ))}
         
           {/* Movimientos */}
           <Route path="movimientos" element={<MovimientosPage />} />

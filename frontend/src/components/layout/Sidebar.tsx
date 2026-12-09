@@ -14,7 +14,7 @@ import {
   VscGraph,
 } from 'react-icons/vsc';
 import { modules, type Dock, type ModuleItem } from '../../config/menu';
-import { claveDeRuta } from '../../config/accesos';
+import { claveDeRuta, tieneAcceso } from '../../config/accesos';
 import { DASHBOARDS } from '../../config/dashboards';
 
 export type { Dock };
@@ -46,18 +46,33 @@ export const Sidebar = ({ dock, onDockChange, canDock }: SidebarProps) => {
   const vertical = dock !== 'top';
 
   const isPath = (path: string) => pathname === path || pathname.startsWith(path + '/');
-  const isModuleActive = (m: ModuleItem) =>
-    m.path ? isPath(m.path) : !!m.children?.some((c) => isPath(c.path));
-  // Solo se muestran los módulos permitidos; "Gestión" desaparece si no queda ningún catálogo
+  // Solo se muestran los módulos permitidos; "Gestión" aparece si queda algún CRUD permitido
   const visibles = modules
     .map((m) => (m.children ? { ...m, children: m.children.filter((c) => tienePermiso(claveDeRuta(c.path) || '')) } : m))
-    .filter((m) => (m.children ? m.children.length > 0 : tienePermiso(m.key)));
-  const anyActive = visibles.some(isModuleActive) || isPath('/admin/superadmin');
+    .filter((m) => (m.children ? m.children.length > 0 : tieneAcceso(tienePermiso, m.key === 'gestion' ? 'gestion_grupo' : m.key)));
+  // El módulo activo es el que coincide con la ruta más específica (así "Panel" no se marca dentro de "Vehículos")
+  const moduloActivoKey = (() => {
+    let mejor: { key: string; largo: number } | null = null;
+    for (const m of visibles) {
+      for (const p of [m.path, ...(m.children?.map((c) => c.path) ?? [])]) {
+        if (p && isPath(p) && (!mejor || p.length > mejor.largo)) mejor = { key: m.key, largo: p.length };
+      }
+    }
+    return mejor?.key ?? null;
+  })();
+  const isModuleActive = (m: ModuleItem) => m.key === moduloActivoKey;
+  const anyActive = moduloActivoKey !== null || isPath('/admin/superadmin');
 
   // Al abrir el menú se expande el módulo donde estás
   useEffect(() => {
     if (open) setExpandido(visibles.find((m) => isModuleActive(m))?.key ?? visibles.find((m) => m.children)?.key ?? null);
   }, [open]);
+
+  // En el menú lateral, al navegar se abre el módulo donde estás
+  useEffect(() => {
+    const activo = visibles.find((m) => m.key === moduloActivoKey);
+    if (activo?.children) setExpandido(activo.key);
+  }, [pathname, moduloActivoKey]);
 
   // Cerrar el menú al navegar o al cambiar de posición
   useEffect(() => setOpen(false), [pathname, dock]);
@@ -248,10 +263,72 @@ export const Sidebar = ({ dock, onDockChange, canDock }: SidebarProps) => {
         : 'text-black hover:bg-gray-light/80 dark:text-white dark:hover:bg-white/5'
     }`;
 
+  // ---------- Lista de módulos del menú lateral (izquierda / derecha): siempre visible ----------
+  const filaModulo = (m: ModuleItem) => {
+    const Icon = m.icon;
+    const activo = isModuleActive(m);
+    const abierto = expandido === m.key;
+    const clase = `${filaBase} ${
+      activo
+        ? 'bg-gray-light text-black dark:bg-white/10 dark:text-white'
+        : 'text-body-color hover:bg-gray-light hover:text-black dark:text-body-color-dark dark:hover:bg-white/10 dark:hover:text-white'
+    }`;
+    const cuerpo = (
+      <>
+        <span className={iconBox(activo)}>
+          <Icon className="h-4 w-4" />
+        </span>
+        <span className="min-w-0 flex-1 truncate">{m.title}</span>
+        {m.children && <VscChevronDown className={`h-4 w-4 shrink-0 transition-transform ${abierto ? 'rotate-180' : ''}`} />}
+      </>
+    );
+    if (!m.children) {
+      return (
+        <li key={m.key}>
+          <Link to={m.path!} aria-current={activo ? 'page' : undefined} className={clase}>
+            {cuerpo}
+          </Link>
+        </li>
+      );
+    }
+    return (
+      <li key={m.key}>
+        <button type="button" aria-expanded={abierto} onClick={() => setExpandido(abierto ? null : m.key)} className={clase}>
+          {cuerpo}
+        </button>
+        {abierto && (
+          <ul className="ml-[1.35rem] mt-0.5 space-y-0.5 border-l border-black/10 pl-3 dark:border-white/10">
+            {m.children.map((c) => {
+              const CIcon = c.icon;
+              // con rutas anidadas (/trials y /trials/configuracion) solo se marca la más específica
+              const cActive = isPath(c.path) && !m.children!.some((o) => o.path.length > c.path.length && isPath(o.path));
+              return (
+                <li key={c.path}>
+                  <Link
+                    to={c.path}
+                    aria-current={cActive ? 'page' : undefined}
+                    className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold transition-colors ${
+                      cActive
+                        ? 'bg-primary text-white'
+                        : 'text-body-color hover:bg-gray-light hover:text-black dark:text-body-color-dark dark:hover:bg-white/10 dark:hover:text-white'
+                    }`}
+                  >
+                    <CIcon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{c.title}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </li>
+    );
+  };
+
   // Módulo que se muestra a la derecha: el que tocas o pasas con el mouse
   const moduloSel = visibles.find((m) => m.key === expandido) ?? visibles.find((m) => m.children) ?? visibles[0];
 
-  const panel = open && moduloSel && (
+  const panel = !vertical && open && moduloSel && (
     <div
       className={`absolute ${panelPos} z-50 flex max-h-[calc(100vh-6rem)] w-[44rem] max-w-[calc(100vw-2rem)] animate-scaleIn flex-col overflow-hidden rounded-2xl border border-black/5 bg-white shadow-two dark:border-white/10 dark:bg-dark sm:flex-row`}
       role="menu"
@@ -368,7 +445,7 @@ export const Sidebar = ({ dock, onDockChange, canDock }: SidebarProps) => {
       <div ref={rootRef} className={`fixed ${rootPos} z-50 font-fruitela`}>
         {vertical ? (
           <aside
-            className={`flex h-full w-52 flex-col gap-4 rounded-3xl p-3 ${surface}`}
+            className={`flex h-full w-60 flex-col gap-3 rounded-3xl p-3 ${surface}`}
             aria-label="Menú principal"
           >
             <div className="flex flex-col items-center gap-2">
@@ -382,15 +459,31 @@ export const Sidebar = ({ dock, onDockChange, canDock }: SidebarProps) => {
                   <VscGripper className="h-4 w-4 rotate-90" />
                 </button>
               )}
-              {logo('h-20 w-20')}
+              {logo('h-16 w-16')}
             </div>
 
-            <nav className="flex flex-col gap-1">
+            <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-0.5" aria-label="Módulos">
               {dashboardButton}
-              {modulesButton}
+              <p className="px-3.5 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wider text-body-color/70 dark:text-body-color-dark/70">
+                Módulos
+              </p>
+              <ul className="space-y-0.5">{visibles.map(filaModulo)}</ul>
+              {isSuperAdmin && (
+                <>
+                  <p className="px-3.5 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wider text-body-color/70 dark:text-body-color-dark/70">
+                    Administración
+                  </p>
+                  <Link to="/admin/superadmin" aria-current={isPath('/admin/superadmin') ? 'page' : undefined} className={filaClase(isPath('/admin/superadmin'))}>
+                    <span className={iconBox(isPath('/admin/superadmin'))}>
+                      <VscShield className="h-4 w-4" />
+                    </span>
+                    <span className="flex-1">Superadmin</span>
+                  </Link>
+                </>
+              )}
             </nav>
 
-            <div className="mt-auto flex flex-col gap-3">
+            <div className="flex flex-col gap-3">
               {userBlock}
               <div className="flex items-center justify-between rounded-xl bg-gray-light px-3 py-1 dark:bg-white/5">
                 <span className="text-xs font-semibold text-body-color dark:text-body-color-dark">

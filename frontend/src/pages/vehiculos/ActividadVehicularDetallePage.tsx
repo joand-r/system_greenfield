@@ -95,7 +95,9 @@ export const ActividadVehicularDetallePage: React.FC = () => {
                 {a.tipo === 'ENTREGA' && (
                   <>
                     <Link to="/admin/panel/vehiculos/control/politicas" className="btn btn-md btn-secondary"><VscLaw className="h-4 w-4" />Política POL-06</Link>
-                    <button type="button" onClick={descargarActa} className="btn btn-md btn-primary"><VscCloudDownload className="h-4 w-4" />Descargar acta</button>
+                    {a.origen !== 'CARGA_INICIAL' && (
+                      <button type="button" onClick={descargarActa} className="btn btn-md btn-primary"><VscCloudDownload className="h-4 w-4" />Descargar acta</button>
+                    )}
                   </>
                 )}
                 {abierta && (

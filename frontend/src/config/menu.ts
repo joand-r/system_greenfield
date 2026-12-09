@@ -39,7 +39,7 @@ export interface ModuleItem {
   children?: SubItem[];
 }
 
-// Módulos del sistema. "Gestión" agrupa los catálogos compartidos.
+// Módulos del sistema. "Gestión" es una página con los CRUDs básicos agrupados por módulo (ver config/gestion.ts).
 export const modules: ModuleItem[] = [
   {
     key: 'panel',
@@ -97,20 +97,9 @@ export const modules: ModuleItem[] = [
   {
     key: 'gestion',
     title: 'Gestión',
-    description: 'Catálogos compartidos por todos los módulos.',
+    description: 'CRUDs básicos de cada módulo: marcas, proveedores, personal, talleres, planes y más.',
     icon: VscSettingsGear,
-    children: [
-      { title: 'Marcas', path: '/admin/marcas', icon: VscTag },
-      { title: 'Proveedores', path: '/admin/proveedores', icon: VscOrganization },
-      { title: 'Clientes', path: '/admin/clientes', icon: VscAccount, description: 'Clientes y empresas que usan varios módulos.' },
-      { title: 'Personal', path: '/admin/personal', icon: VscOrganization, description: 'Colaboradores: C.I., cargo y zona. Reciben líneas, vehículos y actas.' },
-      { title: 'Usuarios comerciales', path: '/admin/usuarios-comerciales', icon: VscKey, description: 'Ver los usuarios comerciales, restablecer su PIN y desbloquearlos.' },
-      { title: 'Departamentos y cargos', path: '/admin/departamentos', icon: VscOrganization, description: 'Áreas de la empresa y los cargos disponibles de cada una.' },
-      { title: 'Lugares', path: '/admin/lugares', icon: VscLocation },
-      { title: 'Accesorios', path: '/admin/accesorios', icon: VscExtensions },
-      { title: 'Tipos de mantenimiento', path: '/admin/tipos-mantenimiento', icon: VscTools },
-      { title: 'Talleres', path: '/admin/talleres', icon: VscBriefcase },
-    ],
+    path: '/admin/gestion',
   },
 ];
 

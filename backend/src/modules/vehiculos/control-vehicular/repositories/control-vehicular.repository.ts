@@ -81,7 +81,7 @@ export class ControlVehicularRepository {
           `SELECT receptor_nombre, receptor_ci, receptor_cargo, receptor_zona,
                   veh_placa, veh_modelo, veh_tipo, veh_anho, veh_chasis, capacidad_carga_kg,
                   cond_funcionamiento, cond_sin_danos, cond_fotos, observaciones,
-                  formato_codigo, formato_revision, firmante_nombre, firmante_cargo,
+                  formato_codigo, formato_revision, firmante_nombre, firmante_cargo, origen,
                   (SELECT b.actividad_id FROM actividad_baja b WHERE b.entrega_id = e.actividad_id) AS baja_id
              FROM actividad_entrega e WHERE actividad_id = $1`,
           [id],

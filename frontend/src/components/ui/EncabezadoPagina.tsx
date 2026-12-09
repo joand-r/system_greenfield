@@ -1,6 +1,7 @@
 import React from 'react';
 import { IconType } from 'react-icons';
 import { BotonRegresar } from './BotonRegresar';
+import { useEmbebido } from './EmbebidoContext';
 
 interface Props {
   titulo: string;
@@ -18,9 +19,11 @@ interface Props {
  * Encabezado ÚNICO de todas las páginas: Regresar, ícono + título + descripción, y acciones a la derecha.
  * (Reemplaza al antiguo Breadcrumb y a los "segundos encabezados" de cada listado.)
  */
-export const EncabezadoPagina: React.FC<Props> = ({ titulo, descripcion, icono: Icono, regresarA = '/admin/panel', meta, acciones }) => (
+export const EncabezadoPagina: React.FC<Props> = ({ titulo, descripcion, icono: Icono, regresarA = '/admin/panel', meta, acciones }) => {
+  const embebido = useEmbebido();
+  return (
   <header className="space-y-3 font-fruitela">
-    {regresarA !== false && <BotonRegresar a={regresarA} />}
+    {regresarA !== false && !embebido && <BotonRegresar a={regresarA} />}
 
     <div className="flex flex-wrap items-center justify-between gap-4">
       <div className="flex min-w-0 items-center gap-3">
@@ -43,4 +46,5 @@ export const EncabezadoPagina: React.FC<Props> = ({ titulo, descripcion, icono: 
       )}
     </div>
   </header>
-);
+  );
+};

@@ -29,7 +29,7 @@ export const DatosActividad: React.FC<{ a: ActividadDetalle }> = ({ a }) => {
         {a.tipo === 'ENTREGA' && <Dato etiqueta="Cargo" valor={a.receptor_cargo} />}
         {a.tipo === 'ENTREGA' && <Dato etiqueta="Zona" valor={a.receptor_zona} />}
         {a.tipo === 'ENTREGA' && <Dato etiqueta="Capacidad de carga" valor={a.capacidad_carga_kg ? `${a.capacidad_carga_kg.toLocaleString('es-BO')} kg` : undefined} />}
-        {a.tipo === 'ENTREGA' && <Dato etiqueta="Firma" valor={a.firmante_nombre ? `${a.firmante_nombre}${a.firmante_cargo ? ` · ${a.firmante_cargo}` : ''}` : undefined} />}
+        {a.tipo === 'ENTREGA' && <Dato etiqueta="Firma" valor={a.origen === 'CARGA_INICIAL' ? <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">Sin acta (carga inicial)</span> : a.firmante_nombre ? `${a.firmante_nombre}${a.firmante_cargo ? ` · ${a.firmante_cargo}` : ''}` : undefined} />}
         {!esIncidencia && <Dato etiqueta="Kilometraje" valor={`${a.kilometraje.toLocaleString('es-BO')} km`} />}
         {a.km_devolucion != null && <Dato etiqueta="Km a la devolución" valor={`${a.km_devolucion.toLocaleString('es-BO')} km`} />}
         <Dato etiqueta={esRevision ? 'Fecha' : esSiniestro || esIncidencia ? 'Fecha y hora' : 'Inicio'} valor={formatFechaHoraTexto(a.fecha_inicio, esRevision ? null : a.hora_inicio)} />
