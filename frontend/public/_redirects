@@ -1,2 +1,2 @@
-# Cloudflare Pages: cualquier ruta de React devuelve index.html (recargar /admin/... no da 404)
-/*  /index.html  200
+# El SPA (React Router) lo resuelve wrangler.jsonc con not_found_handling.
+# Una regla "/* /index.html 200" aqui haria fallar el deploy (bucle infinito).
