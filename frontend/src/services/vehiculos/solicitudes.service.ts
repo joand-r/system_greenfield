@@ -3,7 +3,7 @@ import { MODO_DEMO } from '../../config';
 import { servidorSolicitudesDemo as demo, COMERCIAL_DEMO } from '../../mocks/solicitudes.demo';
 import { servidorDemo } from '../../mocks/vehiculos.demo';
 import { vehiculoService } from './vehiculos.service';
-import { EN_TRAMITE } from '../../components/vehiculos/solicitudes/estados';
+import { EN_TRAMITE, ESPERA_OPERADOR } from '../../components/vehiculos/solicitudes/estados';
 import type { Id } from '../../components/vehiculos/types';
 import type {
   CrearSolicitud, MiVehiculoDatos, OpcionesSolicitud, PrepararSolicitud, ReservarSolicitud, SolicitudMantenimiento, UltimoMantenimiento,
@@ -60,6 +60,25 @@ export const solicitudService = {
     MODO_DEMO ? demo.cancelar(id) : dato(await api.put(`/mi-vehiculo/solicitudes/${id}/cancelar`, {})),
 
   // ── Operador ──
+  /** Cuántas solicitudes esperan al operador (insignia roja del menú) */
+  cantidadPorAtender: async (): Promise<number> => {
+    if (!MODO_DEMO) return dato<{ cantidad: number }>(await api.get(`${OP}/pendientes/cantidad`)).cantidad;
+    return (await demo.listar({})).filter((s) => ESPERA_OPERADOR.includes(s.estado)).length;
+  },
+  /** El encargado registra un mantenimiento: vehículo y último mantenimiento para armar la hoja */
+  prepararEncargado: async (activoId: Id): Promise<PrepararSolicitud> => {
+    if (!MODO_DEMO) return dato(await api.get(`${OP}/vehiculos/${activoId}/preparar`));
+    const vehiculo = await servidorDemo.obtenerVehiculo(activoId);
+    return { vehiculo, ultima: await ultimoMantenimientoDemo(activoId) };
+  },
+  /** El encargado registra un mantenimiento: nace como solicitud pendiente de firma y sigue el mismo camino que la de un comercial */
+  crearComoEncargado: async (activoId: Id, d: CrearSolicitud): Promise<SolicitudMantenimiento> => {
+    if (!MODO_DEMO) return dato(await api.post(`${OP}/vehiculos/${activoId}`, d));
+    const [v, o] = await Promise.all([servidorDemo.obtenerVehiculo(activoId), servidorDemo.opciones()]);
+    const taller = o.talleres.find((t) => String(t.id) === String(d.taller_id));
+    const nombres = Object.fromEntries(o.tipos_mantenimiento.map((t) => [String(t.id), t.nombre]));
+    return demo.crear(d, { placa: v.placa, vehiculo: v.nombre, modelo: v.modelo, taller: taller?.nombre, direccion: taller?.direccion, nombres });
+  },
   listar: async (f: { estado?: string; activo_id?: Id } = {}): Promise<SolicitudMantenimiento[]> =>
     MODO_DEMO ? demo.listar(f) : dato(await api.get(OP, { params: f })),
   obtener: async (id: Id): Promise<SolicitudMantenimiento> => {

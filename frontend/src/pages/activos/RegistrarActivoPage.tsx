@@ -45,6 +45,7 @@ export const RegistrarActivoPage: React.FC = () => {
   const [tipoActivo, setTipoActivo] = useState<TipoActivo | ''>('');
   const [clasificacion, setClasificacion] = useState<ClasificacionActivo>('FIJO');
   const [formData, setFormData] = useState({
+    codigo: '',
     nombre: '',
     serie: '',
     imagen: '',
@@ -235,6 +236,11 @@ export const RegistrarActivoPage: React.FC = () => {
       return;
     }
 
+    if (tipoActivo === 'MAQUINARIA' && !formData.codigo.trim()) {
+      toast.error('Campo requerido', 'Escribe el código del equipo');
+      return;
+    }
+
     if (subiendoImagen) {
       toast.error('Espera', 'La imagen aún se está subiendo, por favor espera');
       return;
@@ -300,6 +306,7 @@ export const RegistrarActivoPage: React.FC = () => {
         nombre: formData.nombre,
         tipo_activo: tipoActivo,
         clasificacion,
+        codigo: tipoActivo === 'MAQUINARIA' ? formData.codigo.trim() : undefined,
         serie: formData.serie || undefined,
         imagen: formData.imagen || undefined,
         estado: formData.estado as EstadoActivo,
@@ -361,6 +368,7 @@ export const RegistrarActivoPage: React.FC = () => {
               lugares={lugares}
               marcas={marcas}
               proveedores={proveedores}
+              codigoManual={tipoActivo === 'MAQUINARIA'}
               codigoProximo={codigoProximo}
               cargandoCodigo={cargandoCodigo}
               imagenPreview={imagenPreview}

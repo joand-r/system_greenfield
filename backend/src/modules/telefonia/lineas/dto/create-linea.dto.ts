@@ -25,5 +25,3 @@ export class CreateLineaDto {
   @IsString()
   observaciones?: string;
 }
-
-export class UpdateLineaDto extends CreateLineaDto {}

@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { VscClose } from 'react-icons/vsc';
 import type { IconType } from 'react-icons';
 
@@ -25,7 +26,8 @@ export const ModalBase: React.FC<Props> = ({ isOpen, titulo, subtitulo, icono: I
       {pie && <div className="flex items-center justify-end gap-2 border-t border-gray-200 bg-gray-50/50 px-6 py-4 text-xs dark:border-gray-800 dark:bg-white/5">{pie}</div>}
     </>
   );
-  return (
+  // En el <body>: así el fondo cubre toda la pantalla aunque algún contenedor tenga transformaciones o filtros
+  return createPortal(
     <div className="fixed inset-0 z-[99999] my-auto flex items-center justify-center overflow-y-auto bg-black/60 p-3 font-fruitela backdrop-blur-xs sm:p-4" onMouseDown={onClose}>
       <div
         className={`relative my-auto w-full ${ancho === 'xl' ? 'max-w-5xl' : ancho === 'lg' ? 'max-w-2xl' : 'max-w-md'} overflow-hidden rounded-3xl border border-black/10 bg-white shadow-2xl dark:border-white/10 dark:bg-gray-dark`}
@@ -52,6 +54,7 @@ export const ModalBase: React.FC<Props> = ({ isOpen, titulo, subtitulo, icono: I
         </div>
         {onSubmit ? <form onSubmit={onSubmit}>{cuerpo}</form> : cuerpo}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };

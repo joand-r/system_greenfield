@@ -71,7 +71,7 @@ export const ToastContainer: React.FC = () => {
   const { toasts } = useToast();
 
   return (
-    <div className="fixed top-24 right-6 z-[99999] flex flex-col gap-4 max-w-sm">
+    <div className="fixed top-24 right-6 z-[2000000] flex flex-col gap-4 max-w-sm">
       {toasts.map((toast) => (
         <ToastItem key={toast.id} toast={toast} />
       ))}

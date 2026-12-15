@@ -3,7 +3,7 @@ import { NotificacionesService } from '@/modules/inicio/notificaciones/services/
 import { ControlVehicularRepository } from '../repositories/control-vehicular.repository';
 import {
   CrearPrestamoDto, CrearRevisionDto, CrearMantenimientoDto, CrearSiniestroDto,
-  CerrarActividadDto, ValidarMantenimientoDto, CrearEntregaDto, CrearBajaDto, CrearIncidenciaDto,
+  CerrarActividadDto, ValidarMantenimientoDto, CrearEntregaDto, CrearBajaDto, CrearIncidenciaDto, ActaFirmadaDto,
 } from '../dto/actividad.dto';
 
 @Injectable()
@@ -79,6 +79,7 @@ export class ControlVehicularService {
   }
 
   async crearRevision(dto: CrearRevisionDto, usuarioId?: number, ip?: string) {
+    if (!dto.detalle?.trim()) throw new BadRequestException('Escribe el detalle de la revisión');
     return this.creada(await this.conReglas(async () => this.repo.crearRevision(await this.personaDe(dto), usuarioId, ip)));
   }
 
@@ -180,6 +181,17 @@ export class ControlVehicularService {
   async validarMantenimiento(id: number, dto: ValidarMantenimientoDto, usuarioId?: number, ip?: string) {
     if ((await this.repo.tipoDe(id)) !== 'MANTENIMIENTO') throw new BadRequestException('Solo se validan mantenimientos');
     await this.conReglas(() => this.repo.validarMantenimiento(id, dto, usuarioId, ip));
+    return this.creada(id);
+  }
+
+  /** Sube la foto o PDF del acta de entrega ya firmada (se puede reemplazar) */
+  async subirActaFirmada(id: number, dto: ActaFirmadaDto, usuarioId?: number, ip?: string) {
+    const a: any = await this.repo.obtenerActividad(id);
+    if (!a) throw new NotFoundException('Actividad no encontrada');
+    if (a.tipo !== 'ENTREGA') throw new BadRequestException('Solo las actas de entrega llevan el acta firmada');
+    if (a.estado === 'ANULADA') throw new BadRequestException('Esta acta está anulada');
+    if (a.origen === 'CARGA_INICIAL') throw new BadRequestException('Esta asignación viene de la carga inicial y no tiene acta impresa');
+    await this.repo.guardarActaFirmada(id, dto.url.trim(), usuarioId, ip);
     return this.creada(id);
   }
 

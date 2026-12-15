@@ -148,8 +148,3 @@ export const servidorSolicitudesDemo = {
   rechazar: (id: unknown, motivo: string) => cambiar(id, ['PENDIENTE', 'FIRMADA', 'RESERVADA'], 'Esta solicitud ya no se puede rechazar', { estado: 'RECHAZADA', motivo_rechazo: motivo }),
   completar: (id: unknown, actividadId: unknown) => cambiar(id, ['RESERVADA'], 'Reserva la fecha antes de convertirla en mantenimiento', { estado: 'COMPLETADA', actividad_id: actividadId as number }),
 };
-
-export const _reiniciarSolicitudesDemo = () => {
-  solicitudes = copiar(INICIAL);
-  siguiente = 7;
-};

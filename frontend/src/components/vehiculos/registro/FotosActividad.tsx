@@ -1,9 +1,10 @@
 import React, { useRef, useState } from 'react';
-import { VscClose, VscCloudUpload } from 'react-icons/vsc';
+import { VscClose, VscCloudUpload, VscFilePdf } from 'react-icons/vsc';
 import { vehiculoService } from '../../../services/vehiculos/vehiculos.service';
 import { useToast } from '../../../contexts/ToastContext';
 import { MAX_FOTOS } from '../tipos';
 import { CARPETAS_IMAGEN } from '../../../config';
+import { ACEPTA_FOTO_O_PDF, esImagenPermitida, esPdfArchivo, esPdfUrl } from '../../../utils/archivo';
 
 export interface FotoItem {
   id: string;
@@ -20,7 +21,7 @@ interface Props {
   carpeta?: string;
 }
 
-/** Fotos de partes: hasta 10 imágenes que se suben al elegirlas */
+/** Fotos y documentos: hasta 10 archivos (JPG, PNG o PDF) que se suben al elegirlos */
 export const FotosActividad: React.FC<Props> = ({ fotos, onChange, max = MAX_FOTOS, etiqueta = 'Fotos de partes', carpeta = CARPETAS_IMAGEN.ACTIVIDAD_VEHICULAR }) => {
   const input = useRef<HTMLInputElement>(null);
   const toast = useToast();
@@ -28,15 +29,17 @@ export const FotosActividad: React.FC<Props> = ({ fotos, onChange, max = MAX_FOT
   const lleno = fotos.length + subiendo >= max;
 
   const agregar = async (archivos: File[]) => {
-    const permitidos = archivos.slice(0, max - fotos.length);
-    if (archivos.length > permitidos.length) toast.warning('Límite de fotos', `Solo se admiten ${max} fotos por actividad`);
+    const validos = archivos.filter((f) => esPdfArchivo(f) || esImagenPermitida(f));
+    if (validos.length < archivos.length) toast.warning('Archivo no permitido', 'Solo se aceptan archivos JPG, PNG o PDF');
+    const permitidos = validos.slice(0, max - fotos.length);
+    if (validos.length > permitidos.length) toast.warning('Límite de archivos', `Solo se admiten ${max} archivos por actividad`);
     setSubiendo(permitidos.length);
     const nuevas: FotoItem[] = [];
     for (const f of permitidos) {
       try {
         nuevas.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, url: await vehiculoService.subirFoto(f, carpeta) });
       } catch (e: any) {
-        toast.error('No se pudo subir la foto', e.message || f.name);
+        toast.error('No se pudo subir el archivo', e.message || f.name);
       }
     }
     setSubiendo(0);
@@ -54,11 +57,18 @@ export const FotosActividad: React.FC<Props> = ({ fotos, onChange, max = MAX_FOT
       <div className="flex flex-wrap gap-2.5">
         {fotos.map((f) => (
           <div key={f.id} className="group relative h-24 w-24 overflow-hidden rounded-xl border border-stroke dark:border-stroke-dark">
-            <img src={f.url} alt="Foto de la actividad" className="h-full w-full object-cover" />
+            {esPdfUrl(f.url) ? (
+              <a href={f.url} target="_blank" rel="noreferrer" title="Abrir el PDF" className="flex h-full w-full flex-col items-center justify-center gap-1 bg-red-50 text-red-600 dark:bg-red-950/30 dark:text-red-400">
+                <VscFilePdf className="h-8 w-8" />
+                <span className="text-[10px] font-bold">PDF</span>
+              </a>
+            ) : (
+              <img src={f.url} alt="Foto de la actividad" className="h-full w-full object-cover" />
+            )}
             <button
               type="button"
               onClick={() => onChange(fotos.filter((x) => x.id !== f.id))}
-              aria-label="Quitar foto"
+              aria-label="Quitar archivo"
               className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/70 text-white opacity-0 transition-opacity focus:opacity-100 group-hover:opacity-100"
             >
               <VscClose className="h-3.5 w-3.5" />
@@ -79,10 +89,11 @@ export const FotosActividad: React.FC<Props> = ({ fotos, onChange, max = MAX_FOT
           </button>
         )}
       </div>
+      <p className="mt-1.5 text-[10px] text-body-color dark:text-body-color-dark">Formatos: JPG, PNG o PDF.</p>
       <input
         ref={input}
         type="file"
-        accept="image/*"
+        accept={ACEPTA_FOTO_O_PDF}
         multiple
         className="hidden"
         onChange={(e) => {

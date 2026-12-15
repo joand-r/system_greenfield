@@ -104,13 +104,13 @@ const act = (a: Partial<ActividadDetalle> & Pick<ActividadDetalle, 'id' | 'tipo'
 
 let idFoto = 100;
 /** Fotos de ejemplo con id propio: fotosDemo(['Frente', '#0b5a3c'], ['Lateral']) */
-const fotosDemo = (...fs: [string, string?][]) => fs.map(([t, c]) => ({ id: ++idFoto, url: fotoDemo(t, c), descripcion: null }));
+const fotosDemo = (...fs: [string, string?][]) => fs.map(([t, c]) => ({ id: ++idFoto, url: fotoDemo(t, c) }));
 
 const ACTIVIDADES: ActividadDetalle[] = [
   act({
     id: 1, tipo: 'PRESTAMO', estado: 'EN_CURSO', activo_id: 1, placa: '2845-KLM', vehiculo: 'Toyota Hilux 4x4', personal_id: 1, comercial: 'Carlos Rojas',
     kilometraje: 41250, motivo: 'Visita a clientes de la zona norte.', fecha_inicio: '2026-11-14', hora_inicio: '09:30', fecha_fin: null, hora_fin: null,
-    fotos: [{ id: 1, url: fotoDemo('Frente'), descripcion: null }, { id: 2, url: fotoDemo('Lateral', '#0b5a3c'), descripcion: null }, { id: 3, url: fotoDemo('Parte trasera', '#26352f'), descripcion: null }],
+    fotos: [{ id: 1, url: fotoDemo('Frente') }, { id: 2, url: fotoDemo('Lateral', '#0b5a3c') }, { id: 3, url: fotoDemo('Parte trasera', '#26352f') }],
   }),
   act({
     id: 2, tipo: 'MANTENIMIENTO', estado: 'EN_CURSO', activo_id: 3, placa: '3320-XYZ', vehiculo: 'Mitsubishi L200', personal_id: 2, comercial: 'Ana Pérez',
@@ -125,7 +125,7 @@ const ACTIVIDADES: ActividadDetalle[] = [
   act({
     id: 3, tipo: 'PRESTAMO', activo_id: 2, placa: '1987-BCD', vehiculo: 'Nissan Frontier', personal_id: 3, comercial: 'Luis Mendoza', kilometraje: 63400,
     motivo: 'Entrega de pedidos en Montero.', fecha_inicio: '2026-11-03', hora_inicio: '08:15', fecha_fin: '2026-11-05', hora_fin: '17:40', km_devolucion: 63810,
-    fotos: [{ id: 4, url: fotoDemo('Lateral derecho'), descripcion: null }],
+    fotos: [{ id: 4, url: fotoDemo('Lateral derecho') }],
   }),
   act({
     id: 4, tipo: 'TRASPASO', activo_id: 4, placa: '4410-PRT', vehiculo: 'Toyota Land Cruiser', personal_id: 5, comercial: 'Jorge Vargas', comercial_nuevo: 'María Salvatierra',
@@ -355,7 +355,7 @@ const catalogos: Record<string, ItemCatalogo[]> = { accesorios: copiar(ACCESORIO
 let siguienteId = 100;
 
 const resumen = (a: ActividadDetalle): ActividadResumen => {
-  const { fotos, km_devolucion, conductor_es_comercial, conductor_licencia, licencia_foto_url, danio_tercero, danio_tipo, danio_descripcion, terceros, accesorios, observacion, taller_id, taller_direccion, factura_url, factura_monto, validacion_nota, validado_at, validado_por_nombre, detalles, ...r } = a;
+  const { fotos, km_devolucion, conductor_es_comercial, conductor_licencia, licencia_foto_url, danio_tercero, danio_tipo, danio_descripcion, terceros, accesorios, observacion, taller_id, taller_direccion, factura_url, detalle_url, acta_firmada_url, detalle_revision, factura_monto, validacion_nota, validado_at, validado_por_nombre, detalles, ...r } = a;
   return { ...r, total_fotos: fotos.length };
 };
 
@@ -407,7 +407,7 @@ const baseActividad = (d: DatosBase, tipo: TipoActividad) => {
   return {
     id, codigo: `CV-${String(id).padStart(5, '0')}`, tipo, estado: 'EN_CURSO' as const, activo_id: d.activo_id, placa: v.placa, vehiculo: v.nombre,
     personal_id: personaDe(d), comercial: personaNombre(personaDe(d)), kilometraje: d.kilometraje, motivo: d.motivo || null,
-    fotos: (d.fotos || []).map((url, i) => ({ id: id * 100 + i, url, descripcion: null })), total_fotos: d.fotos?.length ?? 0, created_at: new Date().toISOString(),
+    fotos: (d.fotos || []).map((url, i) => ({ id: id * 100 + i, url })), total_fotos: d.fotos?.length ?? 0, created_at: new Date().toISOString(),
   };
 };
 
@@ -471,6 +471,15 @@ export const servidorDemo = {
     } as ActividadDetalle);
   },
 
+  /** Acta de entrega ya firmada (foto o PDF) */
+  subirActaFirmada: async (id: unknown, url: string) => {
+    const a = actividades.find((x) => String(x.id) === String(id));
+    if (!a || a.tipo !== 'ENTREGA') return fallar('Solo las actas de entrega llevan el acta firmada');
+    if (a.estado === 'ANULADA') return fallar('Esta acta está anulada');
+    Object.assign(a, { acta_firmada_url: url });
+    return espera(a);
+  },
+
   /** Baja: devuelve la camioneta y termina la asignación */
   crearBaja: async (d: CrearBaja) => {
     const v = vehiculoDe(d.activo_id);
@@ -520,8 +529,9 @@ export const servidorDemo = {
   crearRevision: async (d: CrearRevision) => {
     const err = validar(d, 'REVISION');
     if (err) return fallar(err);
+    if (!d.detalle?.trim()) return fallar('Escribe el detalle de la revisión');
     return guardar({
-      ...baseActividad(d, 'REVISION'), estado: 'FINALIZADA', fecha_inicio: d.fecha, hora_inicio: null,
+      ...baseActividad(d, 'REVISION'), estado: 'FINALIZADA', fecha_inicio: d.fecha, hora_inicio: null, detalle_revision: d.detalle.trim(),
       accesorios: d.accesorios.map((a) => ({ accesorio_id: a.accesorio_id, nombre: nombreCat('accesorios', a.accesorio_id), tiene: a.tiene })),
     } as ActividadDetalle);
   },
@@ -554,7 +564,7 @@ export const servidorDemo = {
       if (det) det.realizado = x.realizado;
     });
     Object.assign(a, {
-      validacion: d.resultado, validacion_nota: d.nota || null, factura_url: d.factura_url ?? a.factura_url ?? null,
+      validacion: d.resultado, validacion_nota: d.nota || null, factura_url: d.factura_url ?? a.factura_url ?? null, detalle_url: d.detalle_url ?? a.detalle_url ?? null,
       factura_monto: d.factura_monto ?? a.factura_monto ?? null, validado_at: new Date().toISOString(), validado_por_nombre: 'Tú',
     });
     return espera(a);
@@ -593,9 +603,4 @@ export const servidorDemo = {
     catalogos[cat] = catalogos[cat].filter((x) => String(x.id) !== String(id));
     return espera({ message: 'Eliminado' });
   },
-};
-
-export const _reiniciarDemo = () => {
-  vehiculos = copiar(VEHICULOS);
-  actividades = copiar(ACTIVIDADES);
 };

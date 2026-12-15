@@ -34,7 +34,7 @@ const fechaLarga = (iso: string) => {
   return t.charAt(0).toUpperCase() + t.slice(1);
 };
 
-export const generarSolicitudPdf = async (s: SolicitudMantenimiento): Promise<void> => {
+const construirSolicitudPdf = async (s: SolicitudMantenimiento): Promise<jsPDF> => {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const W = doc.internal.pageSize.getWidth();
   const M = 16;
@@ -159,5 +159,10 @@ export const generarSolicitudPdf = async (s: SolicitudMantenimiento): Promise<vo
   doc.setTextColor(...SUAVE);
   doc.text('____ / ____ / ________      ____ : ____', 100, y);
 
-  doc.save(`Solicitud de mantenimiento - ${s.placa}.pdf`);
+  return doc;
 };
+
+export const nombreSolicitudPdf = (s: SolicitudMantenimiento) => `Solicitud de mantenimiento - ${s.placa}.pdf`;
+
+/** La hoja en PDF como archivo en memoria, para la vista previa y la impresión */
+export const solicitudPdfBlob = async (s: SolicitudMantenimiento): Promise<Blob> => (await construirSolicitudPdf(s)).output('blob');

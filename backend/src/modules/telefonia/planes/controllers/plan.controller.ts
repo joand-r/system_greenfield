@@ -36,6 +36,7 @@ export class PlanController {
     return { success: true, data };
   }
 
+  @Modulo('lineas_registrar')
   @Post()
   async create(
     @Body() dto: CreatePlanDto,
@@ -46,6 +47,7 @@ export class PlanController {
     return { success: true, data };
   }
 
+  @Modulo('lineas_registrar')
   @Put(':id')
   async update(
     @Param('id', ParseIntPipe) id: number,
@@ -57,6 +59,7 @@ export class PlanController {
     return { success: true, data };
   }
 
+  @Modulo('lineas_registrar')
   @Delete(':id')
   async delete(
     @Param('id', ParseIntPipe) id: number,

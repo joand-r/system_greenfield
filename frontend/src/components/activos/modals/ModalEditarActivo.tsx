@@ -3,6 +3,7 @@ import {
   Activo,
   ClasificacionActivo,
   getNombreTipoActivo,
+  CLASIFICACIONES,
   esActivoSimple,
   requiereMarcaProveedor,
 } from '../../../services/activos/activo.service';
@@ -13,6 +14,8 @@ import { VscClose, VscLoading, VscCloudUpload, VscTrash } from 'react-icons/vsc'
 import { SkeletonFormulario } from '../../ui/Skeleton';
 
 export interface EditActivoFormData {
+  /** Solo Maquinaria: el código lo escriben ellos y se puede corregir */
+  codigo?: string;
   nombre: string;
   clasificacion: ClasificacionActivo;
   imagen: string;
@@ -235,6 +238,14 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
               <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/30 p-4">
                 <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">Información Básica</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                  {activo.tipo_activo === 'MAQUINARIA' && (
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-bold text-black dark:text-white mb-1.5">
+                        Código del equipo <span className="text-red-500">*</span>
+                      </label>
+                      <input type="text" name="codigo" value={formData.codigo ?? ''} onChange={handleInputChange} required maxLength={50} placeholder="Ej: MQ-014" className="campo uppercase" />
+                    </div>
+                  )}
                   <div>
                     <label className="block text-xs font-bold text-black dark:text-white mb-1.5">
                       Nombre <span className="text-red-500">*</span>
@@ -259,8 +270,9 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                       onChange={handleInputChange}
                       className="campo"
                     >
-                      <option value="FIJO">Activo Fijo</option>
-                      <option value="MENOR">Activo Menor</option>
+                      {CLASIFICACIONES.map((op) => (
+                        <option key={op.valor} value={op.valor}>{op.nombre}</option>
+                      ))}
                     </select>
                   </div>
                 </div>

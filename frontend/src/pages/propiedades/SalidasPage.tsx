@@ -1,0 +1,220 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { VscAdd, VscArrowUp } from 'react-icons/vsc';
+import { PaginaProp, Selector, PieModal, EditorLineas, lineasValidas, Dato, type LineaForm, FiltroDeposito } from '../../components/propiedades/comunes';
+import { ModalBase } from '../../components/ui/ModalBase';
+import { CampoFormulario } from '../../components/ui/CampoFormulario';
+import { Insignia } from '../../components/ui/Insignia';
+import { TablaDatos, type Columna } from '../../components/ui/TablaDatos';
+import { useToast } from '../../contexts/ToastContext';
+import { usePropiedades } from '../../services/propiedades/usePropiedades';
+import { cant, fechaCorta } from '../../components/propiedades/format';
+import { hoyISO } from '../../utils/fecha';
+import type { Salida } from '../../components/propiedades/types';
+import { etiquetaLote, ordenarLotes } from '../../components/propiedades/types';
+
+interface Form {
+  depositoId: string;
+  fecha: string;
+  responsableId: string;
+  equipoId: string;
+  loteId: string;
+  labor: string;
+  lineas: LineaForm[];
+  confirmaCompat: boolean;
+}
+
+/** Salidas: lo que se entrega del depósito (a una persona, un equipo o un lote) */
+export const SalidasPage: React.FC = () => {
+  const p = usePropiedades();
+  const toast = useToast();
+  const [form, setForm] = useState<Form | null>(null);
+  const [depF, setDepF] = useState('');
+  const [detalle, setDetalle] = useState<number | null>(null);
+  const [anulando, setAnulando] = useState('');
+  const [devol, setDevol] = useState<Record<number, string>>({});
+  useEffect(() => {
+    document.title = 'Salidas | Propiedades';
+  }, []);
+
+  const filas = useMemo(() => p.e.salidas.filter((x) => p.enVisibles(p.e.depositos.find((d) => d.id === x.depositoId)?.propiedadId)).filter((x) => !depF || x.depositoId === Number(depF)).sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id), [p.e.salidas, p.e.depositos, p.visibles, depF]);
+  const set = (parche: Partial<Form>) => setForm((f) => (f ? { ...f, ...parche } : f));
+  const depForm = form?.depositoId ? p.e.depositos.find((d) => d.id === Number(form.depositoId)) : undefined;
+  const items = p.e.items.filter((i) => i.activo).map((i) => ({ id: i.id, nombre: i.nombre, unidad: p.lista(i.unidadId).toLowerCase(), sublabel: p.lista(i.categoriaId) }));
+  /** Ítems específicos de otros equipos o clases que se están entregando a este equipo */
+  const incompatibles = (() => {
+    const eq = form?.equipoId ? p.e.equipos.find((q) => q.id === Number(form.equipoId)) : undefined;
+    if (!form || !eq) return [] as string[];
+    return lineasValidas(form.lineas)
+      .map((l) => p.e.items.find((i) => i.id === l.itemId))
+      .filter((i) => i?.compat && !i.compat.equipoIds.includes(eq.id) && !(eq.claseId != null && i.compat.claseIds.includes(eq.claseId)))
+      .map((i) => i!.nombre);
+  })();
+  const det = detalle != null ? p.e.salidas.find((x) => x.id === detalle) : null;
+
+  const guardar = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    if (!form) return;
+    if (!form.depositoId) return toast.warning('Falta el depósito', 'Elige de qué depósito sale');
+    const lineas = lineasValidas(form.lineas);
+    if (!lineas.length) return toast.warning('Faltan ítems', 'Agrega al menos un ítem con su cantidad');
+    if (incompatibles.length && !form.confirmaCompat) return toast.warning('Revisa la compatibilidad', 'Marca "Entregar de todos modos" para continuar');
+    const r = await p.a.registrarSalida({
+      depositoId: Number(form.depositoId),
+      fecha: form.fecha,
+      responsableId: form.responsableId ? Number(form.responsableId) : null,
+      equipoId: form.equipoId ? Number(form.equipoId) : null,
+      loteId: form.loteId ? Number(form.loteId) : null,
+      labor: form.labor.trim(),
+      pedidoId: null,
+      items: lineas.map((l) => ({ itemId: l.itemId, cantidad: l.cantidad, devuelto: 0 })),
+    });
+    if (!r.ok) return toast.error('No se pudo registrar', r.error);
+    toast.success('Salida registrada', 'El stock del depósito ya se actualizó');
+    setForm(null);
+  };
+
+  const destino = (s: Salida) => [s.equipoId ? p.e.equipos.find((q) => q.id === s.equipoId)?.nombre : null, s.loteId ? etiquetaLote(p.e.lotes.find((l) => l.id === s.loteId)) : null, s.labor || null].filter(Boolean).join(' · ') || '—';
+  const pendientes = (s: Salida) => s.items.filter((l) => p.e.items.find((i) => i.id === l.itemId)?.clase === 'herramienta' && l.devuelto < l.cantidad).length;
+
+  const columnas: Columna<Salida>[] = [
+    { titulo: 'Salida', render: (s) => <span className="font-bold text-primary dark:text-white">{s.numero}</span> },
+    { titulo: 'Fecha', render: (s) => fechaCorta(s.fecha) },
+    { titulo: 'Depósito', render: (s) => p.e.depositos.find((d) => d.id === s.depositoId)?.nombre ?? '—' },
+    { titulo: 'Entregado a', render: (s) => p.persona(s.responsableId) },
+    { titulo: 'Para', render: (s) => destino(s) },
+    {
+      titulo: 'Estado',
+      render: (s) =>
+        s.estado === 'anulada' ? <Insignia tono="error">Anulada</Insignia> : pendientes(s) ? <Insignia tono="aviso">Herramienta por devolver</Insignia> : <Insignia tono="ok">Emitida</Insignia>,
+    },
+  ];
+
+  return (
+    <PaginaProp
+      sinPropiedad
+      titulo="Salidas"
+      descripcion="Entregas del depósito: bajan el stock. Las herramientas se devuelven."
+      icono={VscArrowUp}
+      meta={`${filas.length} salida${filas.length === 1 ? '' : 's'}`}
+      acciones={
+        p.puede.registrar && (
+          <button
+            type="button"
+            onClick={() => setForm({ depositoId: p.depositosVisibles.length === 1 ? String(p.depositosVisibles[0].id) : '', fecha: hoyISO(), responsableId: '', equipoId: '', loteId: '', labor: '', lineas: [{ itemId: '', cantidad: '' }], confirmaCompat: false })}
+            className="btn btn-md btn-primary"
+          >
+            <VscAdd className="h-4 w-4" /> Nueva salida
+          </button>
+        )
+      }
+    >
+      <TablaDatos barra={<FiltroDeposito value={depF} onChange={setDepF} />} filas={filas} columnas={columnas} clave={(s) => s.id} onFila={(s) => { setDetalle(s.id); setAnulando(''); setDevol({}); }} busqueda={(s) => `${s.numero} ${p.persona(s.responsableId)} ${destino(s)}`} placeholder="Buscar por número, persona o destino..." nombre="salidas" vacio="Todavía no hay salidas." />
+
+      {form && (
+        <ModalBase isOpen titulo="Nueva salida" subtitulo="Registra lo que se entrega y a quién" icono={VscArrowUp} ancho="xl" onClose={() => setForm(null)} onSubmit={guardar} pie={<PieModal onCancelar={() => setForm(null)} texto="Registrar salida" />}>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <CampoFormulario etiqueta="Depósito" requerido>
+              <Selector value={form.depositoId} onChange={(v) => set({ depositoId: v, equipoId: '', loteId: '', responsableId: '' })} opciones={p.depositosVisibles.filter((d) => d.activo).map((d) => ({ id: d.id, label: d.nombre }))} />
+            </CampoFormulario>
+            <CampoFormulario etiqueta="Fecha" requerido>
+              <input type="date" value={form.fecha} max={hoyISO()} onChange={(e) => set({ fecha: e.target.value })} className="campo" />
+            </CampoFormulario>
+            <CampoFormulario etiqueta="Entregado a">
+              <Selector value={form.responsableId} onChange={(v) => set({ responsableId: v })} placeholder="Nadie en particular" opciones={p.e.personal.filter((x) => p.e.propiedades.find((q) => q.id === depForm?.propiedadId)?.personalIds.includes(x.id)).map((x) => ({ id: x.id, label: x.nombre }))} />
+            </CampoFormulario>
+            <CampoFormulario etiqueta="Equipo">
+              <Selector value={form.equipoId} onChange={(v) => set({ equipoId: v, confirmaCompat: false })} placeholder="Ninguno" opciones={p.e.equipos.filter((q) => q.propiedadId === depForm?.propiedadId && q.estado !== 'baja').map((q) => ({ id: q.id, label: q.nombre }))} />
+            </CampoFormulario>
+            <CampoFormulario etiqueta="Lote">
+              <Selector value={form.loteId} onChange={(v) => set({ loteId: v })} placeholder="Ninguno" opciones={ordenarLotes(p.e.lotes.filter((l) => l.propiedadId === depForm?.propiedadId && l.activo)).map((l) => ({ id: l.id, label: etiquetaLote(l) }))} />
+            </CampoFormulario>
+            <CampoFormulario etiqueta="Labor" ayuda="Elige una sugerida o escribe otra.">
+              <input type="text" list="labores" value={form.labor} maxLength={60} onChange={(e) => set({ labor: e.target.value })} className="campo" />
+              <datalist id="labores">
+                {p.valores('labor').map((l) => (
+                  <option key={l.id} value={l.nombre} />
+                ))}
+              </datalist>
+            </CampoFormulario>
+          </div>
+          <EditorLineas lineas={form.lineas} onChange={(l) => set({ lineas: l, confirmaCompat: false })} items={items} disponible={form.depositoId ? (id) => p.stockDe(Number(form.depositoId), id) : undefined} />
+          {incompatibles.length > 0 && (
+            <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300">
+              <p className="font-bold">Este equipo no está en la compatibilidad de: {incompatibles.join(', ')}.</p>
+              <label className="mt-1.5 flex cursor-pointer items-center gap-2 font-bold">
+                <input type="checkbox" checked={form.confirmaCompat} onChange={(e) => set({ confirmaCompat: e.target.checked })} className="h-4 w-4 accent-[#06402B]" />
+                Entregar de todos modos
+              </label>
+            </div>
+          )}
+        </ModalBase>
+      )}
+
+      {det && (
+        <ModalBase isOpen titulo={`Salida ${det.numero}`} subtitulo={`${fechaCorta(det.fecha)} · ${p.e.depositos.find((d) => d.id === det.depositoId)?.nombre ?? ''}`} icono={VscArrowUp} ancho="lg" onClose={() => setDetalle(null)}
+          pie={<button type="button" onClick={() => setDetalle(null)} className="btn btn-md btn-secondary">Cerrar</button>}
+        >
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Dato etiqueta="Entregado a">{p.persona(det.responsableId)}</Dato>
+            <Dato etiqueta="Para">{destino(det)}</Dato>
+            <Dato etiqueta="Estado">{det.estado === 'anulada' ? 'Anulada' : 'Emitida'}</Dato>
+          </div>
+          {det.estado === 'anulada' && <p className="rounded-xl bg-red-500/10 p-3 text-xs text-red-700 dark:text-red-300">Motivo de la anulación: {det.motivoAnulacion}</p>}
+          <ul className="divide-y divide-stroke text-xs dark:divide-stroke-dark">
+            {det.items.map((l) => {
+              const it = p.e.items.find((i) => i.id === l.itemId);
+              const resta = l.cantidad - l.devuelto;
+              return (
+                <li key={l.itemId} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                  <span>
+                    <b className="text-black dark:text-white">{it?.nombre}</b>
+                    <span className="ml-2 text-body-color dark:text-body-color-dark">{cant(l.cantidad)} {it ? p.lista(it.unidadId).toLowerCase() : ''}</span>
+                    {l.devuelto > 0 && <span className="ml-2 text-primary dark:text-white">· devuelto {cant(l.devuelto)}</span>}
+                  </span>
+                  {det.estado === 'emitida' && resta > 0 && p.puede.registrar && (
+                    <span className="flex items-center gap-1.5">
+                      <input type="number" min="0" step="any" max={resta} placeholder={String(resta)} value={devol[l.itemId] ?? ''} onChange={(e) => setDevol({ ...devol, [l.itemId]: e.target.value })} className="campo campo-sm w-20" aria-label={`Cantidad a devolver de ${it?.nombre}`} />
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-soft"
+                        onClick={async () => {
+                          const r = await p.a.devolverItem(det.id, l.itemId, Number(devol[l.itemId] || resta));
+                          if (!r.ok) return toast.error('No se pudo devolver', r.error);
+                          toast.success('Devolución registrada');
+                          setDevol({ ...devol, [l.itemId]: '' });
+                        }}
+                      >
+                        Devolver
+                      </button>
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {det.estado === 'emitida' && p.puede.registrar && (
+            <div className="space-y-2 rounded-2xl border border-stroke p-3 dark:border-stroke-dark">
+              <CampoFormulario etiqueta="Anular esta salida" ayuda="El stock vuelve al depósito. Queda el registro con el motivo.">
+                <input type="text" value={anulando} onChange={(e) => setAnulando(e.target.value)} placeholder="Motivo de la anulación" className="campo" />
+              </CampoFormulario>
+              <button
+                type="button"
+                className="btn btn-sm btn-danger"
+                onClick={async () => {
+                  const r = await p.a.anularSalida(det.id, anulando);
+                  if (!r.ok) return toast.warning('Falta el motivo', r.error);
+                  toast.success('Salida anulada');
+                  setAnulando('');
+                }}
+              >
+                Anular salida
+              </button>
+            </div>
+          )}
+        </ModalBase>
+      )}
+    </PaginaProp>
+  );
+};
+
+export default SalidasPage;

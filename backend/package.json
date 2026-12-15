@@ -19,6 +19,8 @@
     "db:trials-lotes": "node scripts/db/trials-lotes-center.mjs",
     "db:nueva-migracion": "node scripts/db/crear-migracion.mjs",
     "push:claves": "node scripts/push/generar-claves.mjs",
+    "db:demo-propiedades": "node scripts/db/cargar-demo-propiedades.mjs",
+    "db:importar-mantenimientos": "node scripts/db/importar-solicitudes-mantenimiento.mjs",
     "db:seed": "node scripts/db/crear-superadmin.mjs",
     "db:setup": "npm run db:create && npm run db:migrate && npm run db:seed",
     "img:uso": "node scripts/cloudinary/uso.mjs",

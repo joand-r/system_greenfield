@@ -8,6 +8,7 @@ import { ActivoImagenUploader } from "./ActivoImagenUploader";
 
 interface InformacionBasicaSectionProps {
   formData: {
+    codigo?: string;
     nombre: string;
     serie: string;
     imagen: string;
@@ -28,6 +29,8 @@ interface InformacionBasicaSectionProps {
   lugares: Lugar[];
   marcas: Marca[];
   proveedores: Proveedor[];
+  /** Maquinaria: el código lo escriben ellos (es su identificador) en vez de generarse solo */
+  codigoManual?: boolean;
   codigoProximo: string;
   cargandoCodigo: boolean;
   onReloadSelects: () => Promise<void>;
@@ -47,6 +50,7 @@ export const InformacionBasicaSection: React.FC<InformacionBasicaSectionProps> =
   lugares,
   marcas,
   proveedores,
+  codigoManual = false,
   codigoProximo,
   cargandoCodigo,
   onReloadSelects,
@@ -63,6 +67,25 @@ export const InformacionBasicaSection: React.FC<InformacionBasicaSectionProps> =
       </h3>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {codigoManual && (
+          <div className="md:col-span-2">
+            <label htmlFor="codigo" className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
+              Código del equipo <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              name="codigo"
+              id="codigo"
+              value={formData.codigo ?? ''}
+              onChange={onChange}
+              placeholder="Ej: MQ-014"
+              maxLength={50}
+              required
+              className="campo uppercase"
+            />
+            <p className="mt-1 text-[11px] text-body-color dark:text-body-color-dark">El código que ya usan para este equipo. Es su identificador y no se puede repetir.</p>
+          </div>
+        )}
         <div>
           <label
             htmlFor="nombre"
@@ -120,7 +143,7 @@ export const InformacionBasicaSection: React.FC<InformacionBasicaSectionProps> =
             onCreated={onReloadSelects}
           />
 
-          {codigoProximo && (
+          {!codigoManual && codigoProximo && (
             <div className="mt-3 rounded-xl bg-blue-50 dark:bg-blue-900/20 p-3 border border-blue-200 dark:border-blue-800">
               <p className="text-xs text-blue-800 dark:text-blue-300">
                 <strong>Código que se asignará:</strong> {codigoProximo}
@@ -128,7 +151,7 @@ export const InformacionBasicaSection: React.FC<InformacionBasicaSectionProps> =
             </div>
           )}
 
-          {cargandoCodigo && (
+          {!codigoManual && cargandoCodigo && (
             <div className="mt-3">
               <p className="text-xs text-gray-400">
                 Cargando código...

@@ -4,14 +4,14 @@ import { LiaTruckPickupSolid } from 'react-icons/lia';
 import { VscArrowRight } from 'react-icons/vsc';
 import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina';
 import { useAuth } from '../../contexts/AuthContext';
-import { claveDeRuta } from '../../config/accesos';
+import { tieneAcceso } from '../../config/accesos';
 import { modules } from '../../config/menu';
 
 /** "Vehículos": elige entre sus submódulos (solo los que el usuario puede ver) */
 export const VehiculosHubPage: React.FC = () => {
   const { tienePermiso } = useAuth();
   const modulo = modules.find((m) => m.key === 'vehiculos')!;
-  const submodulos = (modulo.children || []).filter((c) => tienePermiso(claveDeRuta(c.path) || ''));
+  const submodulos = modulo.secciones.filter((s) => tieneAcceso(tienePermiso, s.clave));
 
   useEffect(() => {
     document.title = 'Vehículos | Panel General';

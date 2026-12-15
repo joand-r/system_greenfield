@@ -1,29 +1,53 @@
-import { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import {
-  VscShield,
   VscSignOut,
   VscSignIn,
   VscColorMode,
   VscAccount,
+  VscArrowRight,
   VscChevronDown,
+  VscChevronLeft,
   VscChevronRight,
+  VscChevronUp,
   VscGripper,
-  VscGraph,
 } from 'react-icons/vsc';
-import { modules, type Dock, type ModuleItem } from '../../config/menu';
-import { claveDeRuta, tieneAcceso } from '../../config/accesos';
-import { DASHBOARDS } from '../../config/dashboards';
+import type { Dock } from '../../config/menu';
+import { useNavegacion, type ModuloVisible } from './useNavegacion';
+import { useSolicitudesPendientes } from './useSolicitudesPendientes';
+
+/** Pantalla del menú que lleva la insignia roja con las solicitudes de mantenimiento por atender */
+const RUTA_SOLICITUDES = '/admin/panel/vehiculos/control/solicitudes';
+
+const Insignia: React.FC<{ n: number; activa: boolean }> = ({ n, activa }) =>
+  n > 0 ? (
+    <span aria-label={`${n} por atender`} className={`ml-auto shrink-0 rounded-full px-1.5 text-[10px] font-bold ${activa ? 'bg-white text-red-600' : 'bg-red-500 text-white'}`}>
+      {n > 99 ? '99+' : n}
+    </span>
+  ) : null;
 
 export type { Dock };
+
+/** Tamaño real (px) que ocupa el conjunto de menús; el layout lo usa para dejarle ese espacio al contenido */
+export interface MedidaMenu {
+  ancho: number;
+  alto: number;
+}
 
 interface SidebarProps {
   dock: Dock;
   onDockChange: (dock: Dock) => void;
   /** false en pantallas chicas: el menú queda siempre arriba */
   canDock: boolean;
+  /** Menú principal reducido: en vertical solo íconos; arriba, sin textos */
+  colapsado: boolean;
+  onToggleColapsado: () => void;
+  /** Menú secundario (las opciones del módulo) reducido */
+  secundarioColapsado: boolean;
+  onToggleSecundario: () => void;
+  onMedida: (m: MedidaMenu) => void;
 }
 
 // Zona de acople según dónde se suelta el menú al arrastrarlo
@@ -32,65 +56,37 @@ const zoneAt = (x: number, y: number): Dock => {
   return x < window.innerWidth / 2 ? 'left' : 'right';
 };
 
-export const Sidebar = ({ dock, onDockChange, canDock }: SidebarProps) => {
-  const { user, isSuperAdmin, tienePermiso, logout } = useAuth();
+export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColapsado, secundarioColapsado, onToggleSecundario, onMedida }: SidebarProps) => {
+  const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { modulos, activo, seccionActiva } = useNavegacion();
+  const pendientes = useSolicitudesPendientes(modulos.some((m) => m.secciones.some((s) => s.path === RUTA_SOLICITUDES)));
 
-  const [open, setOpen] = useState(false);
-  const [expandido, setExpandido] = useState<string | null>(null);
   const [dragZone, setDragZone] = useState<Dock | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const { pathname } = useLocation();
 
   const vertical = dock !== 'top';
+  const hayPanel = !!activo && activo.secciones.length > 0;
 
-  const isPath = (path: string) => pathname === path || pathname.startsWith(path + '/');
-  // Solo se muestran los módulos permitidos; "Gestión" aparece si queda algún CRUD permitido
-  const visibles = modules
-    .map((m) => (m.children ? { ...m, children: m.children.filter((c) => tienePermiso(claveDeRuta(c.path) || '')) } : m))
-    .filter((m) => (m.children ? m.children.length > 0 : tieneAcceso(tienePermiso, m.key === 'gestion' ? 'gestion_grupo' : m.key)));
-  // El módulo activo es el que coincide con la ruta más específica (así "Panel" no se marca dentro de "Vehículos")
-  const moduloActivoKey = (() => {
-    let mejor: { key: string; largo: number } | null = null;
-    for (const m of visibles) {
-      for (const p of [m.path, ...(m.children?.map((c) => c.path) ?? [])]) {
-        if (p && isPath(p) && (!mejor || p.length > mejor.largo)) mejor = { key: m.key, largo: p.length };
-      }
-    }
-    return mejor?.key ?? null;
-  })();
-  const isModuleActive = (m: ModuleItem) => m.key === moduloActivoKey;
-  const anyActive = moduloActivoKey !== null || isPath('/admin/superadmin');
-
-  // Al abrir el menú se expande el módulo donde estás
+  // Avisar al layout cuánto espacio ocupan los menús (cambia al contraer, al cambiar de módulo o de posición)
   useEffect(() => {
-    if (open) setExpandido(visibles.find((m) => isModuleActive(m))?.key ?? visibles.find((m) => m.children)?.key ?? null);
-  }, [open]);
-
-  // En el menú lateral, al navegar se abre el módulo donde estás
-  useEffect(() => {
-    const activo = visibles.find((m) => m.key === moduloActivoKey);
-    if (activo?.children) setExpandido(activo.key);
-  }, [pathname, moduloActivoKey]);
-
-  // Cerrar el menú al navegar o al cambiar de posición
-  useEffect(() => setOpen(false), [pathname, dock]);
-
-  // Cerrar con Escape o al hacer clic fuera
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    const onDown = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+    const el = rootRef.current;
+    if (!el) return;
+    let ultimo = '';
+    const medir = () => {
+      const r = el.getBoundingClientRect();
+      const clave = `${Math.round(r.width)}x${Math.round(r.height)}`;
+      if (clave === ultimo) return;
+      ultimo = clave;
+      onMedida({ ancho: Math.round(r.width), alto: Math.round(r.height) });
     };
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('mousedown', onDown);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.removeEventListener('mousedown', onDown);
-    };
-  }, [open]);
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [dock, onMedida]);
 
   const handleSession = () => {
     if (user) {
@@ -104,7 +100,6 @@ export const Sidebar = ({ dock, onDockChange, canDock }: SidebarProps) => {
   // Arrastrar el menú para acoplarlo a otro lado
   const startDrag = (e: React.PointerEvent) => {
     e.preventDefault();
-    setOpen(false);
     setDragZone(dock);
 
     const move = (ev: PointerEvent) => setDragZone(zoneAt(ev.clientX, ev.clientY));
@@ -123,301 +118,331 @@ export const Sidebar = ({ dock, onDockChange, canDock }: SidebarProps) => {
     window.addEventListener('pointercancel', cancel);
   };
 
-  // ---------- Posición del contenedor y del panel desplegable ----------
-  const rootPos =
-    dock === 'top'
-      ? 'inset-x-2 top-2 sm:inset-x-auto sm:left-1/2 sm:top-4 sm:-translate-x-1/2'
-      : dock === 'left'
-        ? 'left-4 top-4 bottom-4'
-        : 'right-4 top-4 bottom-4';
+  // Elegir un módulo te lleva a su pantalla principal; ahí aparece su menú secundario
+  const irAlModulo = (m: ModuloVisible) => {
+    if (activo?.key === m.key) {
+      if (secundarioColapsado) onToggleSecundario();
+      else if (pathname !== m.entrada) navigate(m.entrada);
+      return;
+    }
+    navigate(m.entrada);
+  };
 
-  const panelPos =
-    dock === 'top'
-      ? 'left-1/2 top-full mt-3 -translate-x-1/2'
-      : dock === 'left'
-        ? 'left-full top-0 ml-3'
-        : 'right-full top-0 mr-3';
-
-  const surface =
-    'border border-black/5 bg-white/90 shadow-two backdrop-blur-xl dark:border-white/10 dark:bg-dark/90';
+  // ---------- Estilos compartidos ----------
+  const surface = 'border border-black/5 bg-white/90 shadow-two backdrop-blur-xl dark:border-white/10 dark:bg-dark/90';
+  const surfaceSolida = 'border border-black/5 bg-white shadow-two dark:border-white/10 dark:bg-dark';
 
   const logo = (size: string) => (
     <Link to="/admin/panel" className={`${size} shrink-0`}>
-      <img
-        src="/images/logo/greenfield-negro.png"
-        alt="Logo"
-        className="h-full w-full object-contain dark:hidden"
-      />
-      <img
-        src="/images/logo/greenfield-blanco.png"
-        alt="Logo"
-        className="hidden h-full w-full object-contain dark:block"
-      />
+      <img src="/images/logo/greenfield-negro.png" alt="Logo" className="h-full w-full object-contain dark:hidden" />
+      <img src="/images/logo/greenfield-blanco.png" alt="Logo" className="hidden h-full w-full object-contain dark:block" />
     </Link>
   );
 
-  // La flecha apunta hacia donde se abre el panel
-  const arrowFlipped = (dock === 'right') !== open;
-
-  // Dashboard: solo aparece si la persona tiene permiso a alguno (va primero, antes de "Módulos")
-  const verDashboard = DASHBOARDS.some((d) => tienePermiso(d.clave));
-  const dashboardActivo = isPath('/admin/dashboard');
-  const dashboardButton = verDashboard && (
-    <Link
-      to="/admin/dashboard"
-      aria-label="Dashboard"
-      title="Dashboard"
-      aria-current={dashboardActivo ? 'page' : undefined}
-      className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors ${
-        vertical ? 'w-full' : ''
-      } ${
-        dashboardActivo
-          ? 'bg-gray-light text-black dark:bg-white/10 dark:text-white'
-          : 'text-body-color hover:bg-gray-light hover:text-black dark:text-body-color-dark dark:hover:bg-white/10 dark:hover:text-white'
-      }`}
-    >
-      <VscGraph className="h-4 w-4 shrink-0" />
-      <span className={vertical ? '' : 'hidden md:inline'}>Dashboard</span>
-    </Link>
-  );
-
-  const modulesButton = (
-    <button
-      type="button"
-      onClick={() => setOpen((v) => !v)}
-      aria-haspopup="true"
-      aria-expanded={open}
-      className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors ${
-        vertical ? 'w-full justify-between' : ''
-      } ${
-        open || anyActive
-          ? 'bg-gray-light text-black dark:bg-white/10 dark:text-white'
-          : 'text-body-color hover:bg-gray-light hover:text-black dark:text-body-color-dark dark:hover:bg-white/10 dark:hover:text-white'
-      }`}
-    >
-      <span>Módulos</span>
-      {vertical ? (
-        <VscChevronRight className={`h-4 w-4 transition-transform ${arrowFlipped ? 'rotate-180' : ''}`} />
-      ) : (
-        <VscChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />
-      )}
-    </button>
-  );
-
-  const userBlock = (
-    <div
-      className={`flex items-center gap-2.5 ${
-        vertical ? 'rounded-xl bg-gray-light p-2.5 dark:bg-white/5' : 'pr-1'
-      }`}
-    >
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary dark:bg-primary/50 dark:text-white">
-        <VscAccount className="h-4 w-4" />
-      </div>
-      <div className={`min-w-0 ${vertical ? 'flex-1' : 'hidden sm:block'}`}>
-        <p className="max-w-[10rem] truncate text-xs font-bold text-black dark:text-white">
-          {user?.nombre || 'Invitado'}
-        </p>
-        <p className="max-w-[10rem] truncate text-[11px] text-body-color dark:text-body-color-dark">
-          {user?.rol || 'Sin sesión'}
-        </p>
-      </div>
-    </div>
-  );
-
-  const themeButton = (
-    <button
-      type="button"
-      onClick={toggleTheme}
-      title={theme === 'dark' ? 'Tema claro' : 'Tema oscuro'}
-      className="flex h-8 w-8 items-center justify-center rounded-xl text-body-color transition-colors hover:bg-gray-light hover:text-black dark:text-body-color-dark dark:hover:bg-white/10 dark:hover:text-white"
-    >
-      <VscColorMode className="h-4 w-4" />
-    </button>
-  );
-
-  const sessionButton = (
-    <button
-      type="button"
-      onClick={handleSession}
-      aria-label={user ? 'Cerrar sesión' : 'Iniciar sesión'}
-      className={`flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-3 py-2 sm:px-4 text-sm font-bold text-white shadow-btn transition-colors hover:bg-primary/90 ${
-        vertical ? 'w-full' : ''
-      }`}
-    >
-      {user ? <VscSignOut className="h-4 w-4" /> : <VscSignIn className="h-4 w-4" />}
-      <span className={vertical ? '' : 'hidden sm:inline'}>{user ? 'Cerrar sesión' : 'Iniciar sesión'}</span>
-    </button>
-  );
-
-  // ---------- Panel desplegable: módulos en lista; los que tienen submódulos se expanden al elegirlos ----------
   const iconBox = (active: boolean) =>
     `flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
       active ? 'bg-primary text-white' : 'bg-primary/10 text-primary dark:bg-primary/50 dark:text-white'
     }`;
-  const filaBase =
-    'flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-sm font-semibold transition-colors';
-  const filaClase = (active: boolean) =>
-    `${filaBase} ${
-      active
-        ? 'bg-gray-light text-black dark:bg-white/10 dark:text-white'
-        : 'text-black hover:bg-gray-light/80 dark:text-white dark:hover:bg-white/5'
-    }`;
 
-  // ---------- Lista de módulos del menú lateral (izquierda / derecha): siempre visible ----------
-  const filaModulo = (m: ModuleItem) => {
-    const Icon = m.icon;
-    const activo = isModuleActive(m);
-    const abierto = expandido === m.key;
-    const clase = `${filaBase} ${
-      activo
-        ? 'bg-gray-light text-black dark:bg-white/10 dark:text-white'
-        : 'text-body-color hover:bg-gray-light hover:text-black dark:text-body-color-dark dark:hover:bg-white/10 dark:hover:text-white'
-    }`;
-    const cuerpo = (
-      <>
-        <span className={iconBox(activo)}>
-          <Icon className="h-4 w-4" />
-        </span>
-        <span className="min-w-0 flex-1 truncate">{m.title}</span>
-        {m.children && <VscChevronDown className={`h-4 w-4 shrink-0 transition-transform ${abierto ? 'rotate-180' : ''}`} />}
-      </>
-    );
-    if (!m.children) {
-      return (
-        <li key={m.key}>
-          <Link to={m.path!} aria-current={activo ? 'page' : undefined} className={clase}>
-            {cuerpo}
-          </Link>
-        </li>
-      );
-    }
-    return (
-      <li key={m.key}>
-        <button type="button" aria-expanded={abierto} onClick={() => setExpandido(abierto ? null : m.key)} className={clase}>
-          {cuerpo}
-        </button>
-        {abierto && (
-          <ul className="ml-[1.35rem] mt-0.5 space-y-0.5 border-l border-black/10 pl-3 dark:border-white/10">
-            {m.children.map((c) => {
-              const CIcon = c.icon;
-              // con rutas anidadas (/trials y /trials/configuracion) solo se marca la más específica
-              const cActive = isPath(c.path) && !m.children!.some((o) => o.path.length > c.path.length && isPath(o.path));
-              return (
-                <li key={c.path}>
-                  <Link
-                    to={c.path}
-                    aria-current={cActive ? 'page' : undefined}
-                    className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold transition-colors ${
-                      cActive
-                        ? 'bg-primary text-white'
-                        : 'text-body-color hover:bg-gray-light hover:text-black dark:text-body-color-dark dark:hover:bg-white/10 dark:hover:text-white'
-                    }`}
-                  >
-                    <CIcon className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">{c.title}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </li>
-    );
-  };
+  const botonIcono =
+    'flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-body-color transition-colors hover:bg-gray-light hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:text-body-color-dark dark:hover:bg-white/10 dark:hover:text-white';
 
-  // Módulo que se muestra a la derecha: el que tocas o pasas con el mouse
-  const moduloSel = visibles.find((m) => m.key === expandido) ?? visibles.find((m) => m.children) ?? visibles[0];
+  // Flecha que apunta hacia donde se esconde el menú (o hacia donde se abre si está contraído)
+  const flechaLado = (contraido: boolean) =>
+    (dock === 'left') !== contraido ? <VscChevronLeft className="h-4 w-4" /> : <VscChevronRight className="h-4 w-4" />;
 
-  const panel = !vertical && open && moduloSel && (
-    <div
-      className={`absolute ${panelPos} z-50 flex max-h-[calc(100vh-6rem)] w-[44rem] max-w-[calc(100vw-2rem)] animate-scaleIn flex-col overflow-hidden rounded-2xl border border-black/5 bg-white shadow-two dark:border-white/10 dark:bg-dark sm:flex-row`}
-      role="menu"
+  const toggleBoton = (
+    <button
+      type="button"
+      onClick={onToggleColapsado}
+      aria-expanded={!colapsado}
+      aria-label={colapsado ? 'Expandir el menú' : 'Contraer el menú'}
+      title={colapsado ? 'Expandir el menú' : 'Contraer el menú'}
+      className={botonIcono}
     >
-      {/* Izquierda: los módulos */}
-      <div className="flex shrink-0 flex-col border-b border-black/5 dark:border-white/10 sm:w-56 sm:border-b-0 sm:border-r">
-        <ul className="flex-1 space-y-0.5 overflow-y-auto p-2">
-          {visibles.map((m) => {
+      {vertical ? flechaLado(colapsado) : colapsado ? <VscChevronDown className="h-4 w-4" /> : <VscChevronUp className="h-4 w-4" />}
+    </button>
+  );
+
+  const grip = (clase: string) =>
+    canDock && (
+      <button
+        type="button"
+        onPointerDown={startDrag}
+        title="Arrastra para mover el menú"
+        aria-label="Arrastrar para mover el menú"
+        className={`cursor-grab touch-none items-center justify-center rounded-md text-body-color/60 hover:bg-gray-light hover:text-body-color active:cursor-grabbing dark:hover:bg-white/10 ${clase}`}
+      >
+        <VscGripper className={vertical ? 'h-4 w-4 rotate-90' : 'h-4 w-4'} />
+      </button>
+    );
+
+  const userBlock = (compacto: boolean) => (
+    <div
+      className={`flex items-center gap-2.5 ${vertical && !compacto ? 'rounded-xl bg-gray-light p-2.5 dark:bg-white/5' : vertical ? 'justify-center' : ''}`}
+      title={user ? `${user.nombre} · ${user.rol}` : 'Sin sesión'}
+    >
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary dark:bg-primary/50 dark:text-white">
+        <VscAccount className="h-4 w-4" />
+      </div>
+      {!compacto && (
+        <div className={`min-w-0 ${vertical ? 'flex-1' : 'hidden lg:block'}`}>
+          <p className="max-w-[10rem] truncate text-xs font-bold text-black dark:text-white">{user?.nombre || 'Invitado'}</p>
+          <p className="max-w-[10rem] truncate text-[11px] text-body-color dark:text-body-color-dark">{user?.rol || 'Sin sesión'}</p>
+        </div>
+      )}
+    </div>
+  );
+
+  const themeButton = (
+    <button type="button" onClick={toggleTheme} title={theme === 'dark' ? 'Tema claro' : 'Tema oscuro'} aria-label={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'} className={botonIcono}>
+      <VscColorMode className="h-4 w-4" />
+    </button>
+  );
+
+  const sessionButton = (compacto: boolean) => (
+    <button
+      type="button"
+      onClick={handleSession}
+      title={user ? 'Cerrar sesión' : 'Iniciar sesión'}
+      aria-label={user ? 'Cerrar sesión' : 'Iniciar sesión'}
+      className={`flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary text-sm font-bold text-white shadow-btn transition-colors hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
+        compacto ? 'h-9 w-9 shrink-0' : `px-3 py-2 ${vertical ? 'w-full' : 'h-9 sm:px-4'}`
+      }`}
+    >
+      {user ? <VscSignOut className="h-4 w-4" /> : <VscSignIn className="h-4 w-4" />}
+      {!compacto && <span className={vertical ? '' : 'hidden sm:inline'}>{user ? 'Cerrar sesión' : 'Iniciar sesión'}</span>}
+    </button>
+  );
+
+  // ---------- Menú principal ----------
+  const principalVertical = (
+    <aside
+      className={`flex flex-col gap-3 self-stretch rounded-3xl p-3 transition-[width] duration-300 ease-out motion-reduce:transition-none ${colapsado ? 'w-[4.5rem]' : 'w-60'} ${surface}`}
+      aria-label="Menú principal"
+    >
+      <div className={`flex items-center gap-1 ${colapsado ? 'flex-col' : ''}`}>
+        {grip('flex h-5 min-w-0 flex-1')}
+        {toggleBoton}
+      </div>
+      <div className="flex justify-center">{logo(colapsado ? 'h-10 w-10' : 'h-16 w-16')}</div>
+
+      <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Módulos">
+        {!colapsado && <p className="px-3.5 pb-1 pt-1 text-[11px] font-bold uppercase tracking-wider text-body-color/70 dark:text-body-color-dark/70">Módulos</p>}
+        <ul className="space-y-0.5">
+          {modulos.map((m) => {
             const Icon = m.icon;
-            const active = isModuleActive(m);
-            const elegido = moduloSel.key === m.key;
-            const contenido = (
-              <>
-                <span className={iconBox(active)}>
-                  <Icon className="h-4 w-4" />
-                </span>
-                <span className="flex-1">{m.title}</span>
-                {m.children && <VscChevronRight className="h-4 w-4 text-body-color" />}
-              </>
-            );
-            const clase = `${filaBase} ${elegido ? 'bg-gray-light text-black dark:bg-white/10 dark:text-white' : 'text-black hover:bg-gray-light/80 dark:text-white dark:hover:bg-white/5'}`;
+            const esActivo = activo?.key === m.key;
             return (
               <li key={m.key}>
-                {m.children ? (
-                  <button type="button" role="menuitem" aria-haspopup="true" aria-expanded={elegido} className={clase} onMouseEnter={() => setExpandido(m.key)} onFocus={() => setExpandido(m.key)} onClick={() => setExpandido(m.key)}>
-                    {contenido}
-                  </button>
-                ) : (
-                  <Link to={m.path!} role="menuitem" className={clase} onMouseEnter={() => setExpandido(m.key)} onFocus={() => setExpandido(m.key)}>
-                    {contenido}
-                  </Link>
-                )}
+                <button
+                  type="button"
+                  onClick={() => irAlModulo(m)}
+                  title={m.title}
+                  aria-label={m.title}
+                  aria-current={esActivo ? 'page' : undefined}
+                  className={`flex w-full items-center gap-3 rounded-xl py-2 text-left text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
+                    colapsado ? 'justify-center px-0' : 'px-2.5'
+                  } ${
+                    esActivo
+                      ? 'bg-gray-light text-black dark:bg-white/10 dark:text-white'
+                      : 'text-body-color hover:bg-gray-light hover:text-black dark:text-body-color-dark dark:hover:bg-white/10 dark:hover:text-white'
+                  }`}
+                >
+                  <span className={iconBox(esActivo)}>
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  {!colapsado && <span className="min-w-0 flex-1 truncate">{m.corto}</span>}
+                </button>
               </li>
             );
           })}
         </ul>
-        {isSuperAdmin && (
-          <div className="border-t border-black/5 p-2 dark:border-white/10">
-            <Link to="/admin/superadmin" role="menuitem" className={filaClase(isPath('/admin/superadmin'))}>
-              <span className={iconBox(isPath('/admin/superadmin'))}>
-                <VscShield className="h-4 w-4" />
-              </span>
-              <span className="flex-1">Superadmin</span>
-            </Link>
-          </div>
+      </nav>
+
+      <div className="flex flex-col items-center gap-3">
+        <div className="w-full">{userBlock(colapsado)}</div>
+        {!colapsado ? (
+          <>
+            <div className="flex w-full items-center justify-between rounded-xl bg-gray-light px-3 py-1 dark:bg-white/5">
+              <span className="text-xs font-semibold text-body-color dark:text-body-color-dark">{theme === 'dark' ? 'Tema oscuro' : 'Tema claro'}</span>
+              {themeButton}
+            </div>
+            <div className="w-full">{sessionButton(false)}</div>
+          </>
+        ) : (
+          <>
+            {themeButton}
+            {sessionButton(true)}
+          </>
         )}
       </div>
+    </aside>
+  );
 
-      {/* Derecha: lo que trae el módulo elegido */}
-      <div className="min-w-0 flex-1 overflow-y-auto bg-gray-light/40 p-4 dark:bg-white/[0.03]">
-        <div className="mb-3">
-          <p className="font-titulo text-base font-bold text-black dark:text-white">{moduloSel.title}</p>
-          {moduloSel.description && <p className="text-xs text-body-color dark:text-body-color-dark">{moduloSel.description}</p>}
+  // Arriba: una barra con los módulos en fila (se desliza en celular)
+  const principalArriba = (
+    <header className={`flex flex-wrap items-center gap-x-1.5 gap-y-1.5 rounded-2xl p-2 sm:max-w-[calc(100vw-2rem)] sm:flex-nowrap sm:gap-2 sm:self-center ${surface}`} aria-label="Menú principal">
+      {grip('hidden h-9 w-5 sm:flex')}
+      {logo('h-10 w-10')}
+      <nav
+        className={`flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+          colapsado ? 'order-none flex-1' : 'order-3 basis-full sm:order-none sm:basis-auto sm:flex-1'
+        }`}
+        aria-label="Módulos"
+      >
+        {modulos.map((m) => {
+          const Icon = m.icon;
+          const esActivo = activo?.key === m.key;
+          return (
+            <button
+              key={m.key}
+              type="button"
+              onClick={() => irAlModulo(m)}
+              title={m.title}
+              aria-label={m.title}
+              aria-current={esActivo ? 'page' : undefined}
+              className={`flex shrink-0 items-center gap-2 rounded-xl py-1.5 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
+                colapsado ? 'px-1.5' : 'pl-1.5 pr-3'
+              } ${
+                esActivo
+                  ? 'bg-gray-light text-black dark:bg-white/10 dark:text-white'
+                  : 'text-body-color hover:bg-gray-light hover:text-black dark:text-body-color-dark dark:hover:bg-white/10 dark:hover:text-white'
+              }`}
+            >
+              <span className={iconBox(esActivo)}>
+                <Icon className="h-4 w-4" />
+              </span>
+              {!colapsado && <span>{m.corto}</span>}
+            </button>
+          );
+        })}
+      </nav>
+      {!colapsado && (
+        <div className="order-2 ml-auto flex items-center gap-1.5 sm:order-none sm:ml-2 sm:gap-2">
+          {userBlock(false)}
+          {themeButton}
+          {sessionButton(false)}
         </div>
-        {moduloSel.children ? (
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {moduloSel.children.map((c) => {
-              const CIcon = c.icon;
-              // con rutas anidadas (/trials y /trials/configuracion) solo se marca la más específica
-              const cActive = isPath(c.path) && !moduloSel.children!.some((o) => o.path.length > c.path.length && isPath(o.path));
+      )}
+      <div className="order-2 sm:order-none">{toggleBoton}</div>
+    </header>
+  );
+
+  // ---------- Menú secundario: las opciones del módulo, separado y a la medida ----------
+  const secundarioVertical =
+    hayPanel && activo ? (
+      secundarioColapsado ? (
+        <nav aria-label={`Menú de ${activo.title}`} className={`flex max-h-full shrink-0 animate-fadeIn flex-col items-center gap-2 self-start rounded-3xl p-2 ${surfaceSolida}`}>
+          <button
+            type="button"
+            onClick={onToggleSecundario}
+            aria-expanded={false}
+            aria-label={`Mostrar el menú de ${activo.title}`}
+            title={`Mostrar el menú de ${activo.title}`}
+            className={botonIcono}
+          >
+            {flechaLado(true)}
+          </button>
+          <span className={iconBox(true)} title={activo.title}>
+            <activo.icon className="h-4 w-4" />
+          </span>
+        </nav>
+      ) : (
+        <nav
+          aria-label={`Menú de ${activo.title}`}
+          className={`flex max-h-full min-w-[13rem] max-w-[17rem] shrink-0 animate-fadeIn flex-col self-start rounded-3xl p-3 ${surfaceSolida}`}
+        >
+          <div className="mb-2 flex items-center gap-2.5">
+            <span className={iconBox(true)}>
+              <activo.icon className="h-4 w-4" />
+            </span>
+            <p className="min-w-0 flex-1 truncate font-titulo text-base font-bold text-black dark:text-white">{activo.title}</p>
+            <button type="button" onClick={onToggleSecundario} aria-expanded aria-label={`Contraer el menú de ${activo.title}`} title="Contraer" className={botonIcono}>
+              {flechaLado(false)}
+            </button>
+          </div>
+          <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-0.5 [scrollbar-width:thin]" aria-label={`Secciones de ${activo.title}`}>
+            {activo.secciones.map((s, i) => {
+              const SIcon = s.icon;
+              const esActiva = seccionActiva === s.path;
+              const cabecera = s.grupo && s.grupo !== activo.secciones[i - 1]?.grupo ? s.grupo : null;
               return (
-                <li key={c.path}>
+                <li key={s.path} className={s.atajo ? 'mt-2 border-t border-black/10 pt-2 dark:border-white/10' : undefined}>
+                  {cabecera && (
+                    <p className="px-2.5 pb-1 pt-3 text-[10px] font-bold uppercase tracking-wider text-body-color/80 dark:text-body-color-dark/80">{cabecera}</p>
+                  )}
                   <Link
-                    to={c.path}
-                    role="menuitem"
-                    className={`flex h-full items-start gap-2.5 rounded-xl p-3 transition-colors ${
-                      cActive ? 'bg-primary text-white' : 'bg-white text-black shadow-sm hover:bg-primary/10 dark:bg-white/5 dark:text-white dark:hover:bg-white/10'
+                    to={s.path}
+                    aria-current={esActiva ? 'page' : undefined}
+                    className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
+                      esActiva ? 'bg-primary text-white shadow-btn' : 'text-black hover:bg-gray-light dark:text-white dark:hover:bg-white/10'
                     }`}
                   >
-                    <span className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${cActive ? 'bg-white/20' : 'bg-primary/10 text-primary dark:bg-primary/50 dark:text-white'}`}>
-                      <CIcon className="h-4 w-4" />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-[13px] font-bold leading-tight">{c.title}</span>
-                      {c.description && <span className={`mt-0.5 block text-[11px] leading-snug ${cActive ? 'text-white/80' : 'text-body-color dark:text-body-color-dark'}`}>{c.description}</span>}
-                    </span>
+                    <SIcon className="h-4 w-4 shrink-0" />
+                    <span className="min-w-0 truncate">{s.title}</span>
+                    {s.path === RUTA_SOLICITUDES && <Insignia n={pendientes} activa={esActiva} />}
+                    {s.atajo && <VscArrowRight aria-hidden className="ml-auto h-3.5 w-3.5 shrink-0 opacity-60" />}
                   </Link>
                 </li>
               );
             })}
           </ul>
-        ) : (
-          <Link to={moduloSel.path!} role="menuitem" className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white hover:bg-primary/90">
-            Abrir {moduloSel.title} <VscChevronRight className="h-4 w-4" />
-          </Link>
+        </nav>
+      )
+    ) : null;
+
+  // Arriba: otra barra debajo, con las opciones en fila (se desliza en celular)
+  const secundarioArriba =
+    hayPanel && activo ? (
+      <nav
+        aria-label={`Menú de ${activo.title}`}
+        className={`flex min-w-0 animate-fadeIn items-center gap-1.5 rounded-2xl p-2 sm:max-w-[calc(100vw-2rem)] sm:self-center ${surfaceSolida}`}
+      >
+        <span className={iconBox(true)} title={activo.title}>
+          <activo.icon className="h-4 w-4" />
+        </span>
+        {!secundarioColapsado && (
+          <>
+            <span className="hidden shrink-0 pr-1 font-titulo text-sm font-bold text-black dark:text-white sm:block">{activo.title}</span>
+            <ul className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label={`Secciones de ${activo.title}`}>
+              {activo.secciones.map((s, i) => {
+                const SIcon = s.icon;
+                const esActiva = seccionActiva === s.path;
+                const cambioGrupo = (i > 0 && s.grupo !== activo.secciones[i - 1]?.grupo) || !!s.atajo;
+                return (
+                  <li key={s.path} className="flex shrink-0 items-center gap-1">
+                    {cambioGrupo && <span aria-hidden className="mx-1 h-5 w-px bg-black/10 dark:bg-white/15" />}
+                    <Link
+                      to={s.path}
+                      aria-current={esActiva ? 'page' : undefined}
+                      className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-3 py-1.5 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
+                        esActiva ? 'bg-primary text-white shadow-btn' : 'text-black hover:bg-gray-light dark:text-white dark:hover:bg-white/10'
+                      }`}
+                    >
+                      <SIcon className="h-4 w-4 shrink-0" />
+                      {s.title}
+                      {s.path === RUTA_SOLICITUDES && <Insignia n={pendientes} activa={esActiva} />}
+                      {s.atajo && <VscArrowRight aria-hidden className="h-3.5 w-3.5 shrink-0 opacity-60" />}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
         )}
-      </div>
-    </div>
-  );
+        <button
+          type="button"
+          onClick={onToggleSecundario}
+          aria-expanded={!secundarioColapsado}
+          aria-label={secundarioColapsado ? `Mostrar el menú de ${activo.title}` : `Contraer el menú de ${activo.title}`}
+          title={secundarioColapsado ? 'Mostrar' : 'Contraer'}
+          className={`${botonIcono} ml-auto`}
+        >
+          {secundarioColapsado ? <VscChevronDown className="h-4 w-4" /> : <VscChevronUp className="h-4 w-4" />}
+        </button>
+      </nav>
+    ) : null;
 
   // ---------- Zonas de acople visibles mientras se arrastra ----------
   const zone = (z: Dock, className: string, label: string) => (
@@ -432,6 +457,13 @@ export const Sidebar = ({ dock, onDockChange, canDock }: SidebarProps) => {
     </div>
   );
 
+  const rootPos =
+    dock === 'top'
+      ? 'inset-x-2 top-2 flex-col gap-3 sm:inset-x-0 sm:top-4 sm:items-center sm:px-4'
+      : dock === 'left'
+        ? 'left-4 top-4 bottom-4 items-start gap-3'
+        : 'right-4 top-4 bottom-4 flex-row-reverse items-start gap-3';
+
   return (
     <>
       {dragZone && (
@@ -442,87 +474,10 @@ export const Sidebar = ({ dock, onDockChange, canDock }: SidebarProps) => {
         </div>
       )}
 
-      <div ref={rootRef} className={`fixed ${rootPos} z-50 font-fruitela`}>
-        {vertical ? (
-          <aside
-            className={`flex h-full w-60 flex-col gap-3 rounded-3xl p-3 ${surface}`}
-            aria-label="Menú principal"
-          >
-            <div className="flex flex-col items-center gap-2">
-              {canDock && (
-                <button
-                  type="button"
-                  onPointerDown={startDrag}
-                  title="Arrastra para mover el menú"
-                  className="flex h-5 w-full cursor-grab touch-none items-center justify-center rounded-md text-body-color/60 hover:bg-gray-light hover:text-body-color active:cursor-grabbing dark:hover:bg-white/10"
-                >
-                  <VscGripper className="h-4 w-4 rotate-90" />
-                </button>
-              )}
-              {logo('h-16 w-16')}
-            </div>
-
-            <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-0.5" aria-label="Módulos">
-              {dashboardButton}
-              <p className="px-3.5 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wider text-body-color/70 dark:text-body-color-dark/70">
-                Módulos
-              </p>
-              <ul className="space-y-0.5">{visibles.map(filaModulo)}</ul>
-              {isSuperAdmin && (
-                <>
-                  <p className="px-3.5 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wider text-body-color/70 dark:text-body-color-dark/70">
-                    Administración
-                  </p>
-                  <Link to="/admin/superadmin" aria-current={isPath('/admin/superadmin') ? 'page' : undefined} className={filaClase(isPath('/admin/superadmin'))}>
-                    <span className={iconBox(isPath('/admin/superadmin'))}>
-                      <VscShield className="h-4 w-4" />
-                    </span>
-                    <span className="flex-1">Superadmin</span>
-                  </Link>
-                </>
-              )}
-            </nav>
-
-            <div className="flex flex-col gap-3">
-              {userBlock}
-              <div className="flex items-center justify-between rounded-xl bg-gray-light px-3 py-1 dark:bg-white/5">
-                <span className="text-xs font-semibold text-body-color dark:text-body-color-dark">
-                  {theme === 'dark' ? 'Tema oscuro' : 'Tema claro'}
-                </span>
-                {themeButton}
-              </div>
-              {sessionButton}
-            </div>
-          </aside>
-        ) : (
-          <header
-            className={`flex w-full items-center gap-1.5 rounded-2xl p-2 sm:w-auto sm:gap-2 ${surface}`}
-            aria-label="Menú principal"
-          >
-            {canDock && (
-              <button
-                type="button"
-                onPointerDown={startDrag}
-                title="Arrastra para mover el menú"
-                className="flex h-9 w-5 cursor-grab touch-none items-center justify-center rounded-md text-body-color/60 hover:bg-gray-light hover:text-body-color active:cursor-grabbing dark:hover:bg-white/10"
-              >
-                <VscGripper className="h-4 w-4" />
-              </button>
-            )}
-            {logo('h-10 w-10')}
-            <nav className="flex items-center gap-1">
-              {dashboardButton}
-              {modulesButton}
-            </nav>
-            <div className="ml-auto flex items-center gap-1.5 sm:ml-6 sm:gap-2">
-              {userBlock}
-              {themeButton}
-              {sessionButton}
-            </div>
-          </header>
-        )}
-
-        {panel}
+      {/* En vertical, el menú secundario queda al lado del principal pero separado; arriba, debajo */}
+      <div ref={rootRef} className={`pointer-events-none fixed z-50 flex font-fruitela [&>*]:pointer-events-auto ${rootPos}`}>
+        {vertical ? principalVertical : principalArriba}
+        {vertical ? secundarioVertical : secundarioArriba}
       </div>
     </>
   );

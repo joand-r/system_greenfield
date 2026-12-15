@@ -5,17 +5,22 @@ import { descargarActaEntregaPdf } from '../../components/vehiculos/acta';
 import { BotonRegresar } from '@/components/ui/BotonRegresar';
 import { SkeletonFormulario } from '../../components/ui/Skeleton';
 import ConfirmModal from '../../components/ui/ConfirmModal';
-import { DatosActividad, ModalCerrarActividad, PanelValidacion } from '../../components/vehiculos/detalle';
+import { DatosActividad, ModalCerrarActividad, PanelActaFirmada, PanelValidacion } from '../../components/vehiculos/detalle';
 import { getTipoActividad } from '../../components/vehiculos';
 import type { ActividadDetalle, CerrarActividad, ValidarMantenimiento } from '../../components/vehiculos';
 import { vehiculoService } from '../../services/vehiculos/vehiculos.service';
 import { useLoading } from '../../contexts/LoadingContext';
 import { useToast } from '../../contexts/ToastContext';
+import { useAuth } from '../../contexts/AuthContext';
 
 /** Detalle de una actividad: datos, devolución/retorno, validación del mantenimiento y anulación */
 export const ActividadVehicularDetallePage: React.FC = () => {
   const { id } = useParams();
   const toast = useToast();
+  const { tienePermiso } = useAuth();
+  const puedeRegistrar = tienePermiso('vehiculos_registrar');
+  const puedeValidar = tienePermiso('vehiculos_validar');
+  const puedeAnular = tienePermiso('vehiculos_anular');
   const { showLoading, hideLoading } = useLoading();
   const [a, setA] = useState<ActividadDetalle | null>(null);
   const [error, setError] = useState('');
@@ -53,6 +58,8 @@ export const ActividadVehicularDetallePage: React.FC = () => {
   };
   const validar = (d: ValidarMantenimiento) =>
     ejecutar('Guardando validación', () => vehiculoService.validarMantenimiento(id!, d), d.resultado === 'VALIDADO' ? 'Mantenimiento validado' : 'Mantenimiento observado');
+  const guardarActaFirmada = (url: string) =>
+    ejecutar('Guardando acta firmada', () => vehiculoService.subirActaFirmada(id!, url), 'Acta firmada guardada');
   const anular = () => {
     setAnulando(false);
     ejecutar('Anulando', () => vehiculoService.anular(id!), 'Actividad anulada');
@@ -100,18 +107,22 @@ export const ActividadVehicularDetallePage: React.FC = () => {
                     )}
                   </>
                 )}
-                {abierta && (
+                {abierta && puedeRegistrar && (
                   <button type="button" onClick={() => setCerrando(true)} className="btn btn-md btn-primary"><VscCheck className="h-4 w-4" />{etiquetaCierre}</button>
                 )}
-                <button type="button" onClick={() => setAnulando(true)} className="btn btn-md btn-secondary"><VscCircleSlash className="h-4 w-4" />Anular</button>
+                {puedeAnular && <button type="button" onClick={() => setAnulando(true)} className="btn btn-md btn-secondary"><VscCircleSlash className="h-4 w-4" />Anular</button>}
               </div>
             )}
           </div>
 
           <section className="tarjeta p-5 sm:p-6"><DatosActividad a={a} /></section>
 
+          {a.tipo === 'ENTREGA' && a.origen !== 'CARGA_INICIAL' && (
+            <PanelActaFirmada key={`${a.acta_firmada_url}-${a.estado}`} actividad={a} onDescargar={descargarActa} onGuardar={guardarActaFirmada} soloLectura={!puedeRegistrar} />
+          )}
+
           {a.tipo === 'MANTENIMIENTO' && a.estado !== 'ANULADA' && (
-            <PanelValidacion key={`${a.validacion}-${a.fecha_fin}`} actividad={a} puedeValidar={!!a.fecha_fin} onValidar={validar} />
+            <PanelValidacion key={`${a.validacion}-${a.fecha_fin}`} actividad={a} puedeValidar={!!a.fecha_fin} sinPermiso={!puedeValidar} onValidar={validar} />
           )}
 
           <ModalCerrarActividad key={String(cerrando)} actividad={a} isOpen={cerrando} onClose={() => setCerrando(false)} onConfirm={cerrar} />

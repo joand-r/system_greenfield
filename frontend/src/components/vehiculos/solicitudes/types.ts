@@ -20,10 +20,15 @@ export interface UltimoMantenimiento {
   tipos_ids?: (string | number)[];
 }
 
+/** Quién la inició: la persona del vehículo (comercial) o el encargado de Control Vehicular */
+export type OrigenSolicitud = 'COMERCIAL' | 'ENCARGADO';
+
 export interface SolicitudMantenimiento {
   id: Id;
   codigo: string;
   estado: EstadoSolicitud;
+  origen?: OrigenSolicitud;
+  creada_por_nombre?: string | null;
   activo_id: Id;
   placa: string;
   vehiculo: string;
@@ -55,6 +60,9 @@ export interface SolicitudMantenimiento {
 
 export interface MiVehiculoDatos {
   vehiculos: VehiculoControl[];
+  /** Las que siguen en trámite, de todos sus vehículos (puede tener más de uno) */
+  solicitudes_activas?: SolicitudMantenimiento[];
+  /** @deprecated una persona puede tener varias; usa `solicitudes_activas` o filtra `solicitudes` por vehículo */
   solicitud_activa: SolicitudMantenimiento | null;
   solicitudes: SolicitudMantenimiento[];
 }

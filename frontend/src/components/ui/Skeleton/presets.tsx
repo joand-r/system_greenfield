@@ -10,15 +10,6 @@ const Carga: React.FC<{ className?: string; children: React.ReactNode }> = ({ cl
 
 const ANCHOS = ['w-3/4', 'w-1/2', 'w-2/3', 'w-5/6', 'w-1/3', 'w-3/5'];
 
-/** Varias líneas de texto */
-export const SkeletonTexto: React.FC<{ lineas?: number; className?: string }> = ({ lineas = 3, className = '' }) => (
-  <Carga className={`space-y-2 ${className}`}>
-    {Array.from({ length: lineas }, (_, i) => (
-      <Skeleton key={i} className={`h-3 ${i === lineas - 1 ? 'w-2/3' : 'w-full'}`} />
-    ))}
-  </Carga>
-);
-
 /** Tabla de datos: encabezado + filas (para todos los listados) */
 export const SkeletonTabla: React.FC<{ filas?: number; columnas?: number; className?: string; /** true si ya va dentro de un contenedor con borde */ sinMarco?: boolean }> = ({ filas = 8, columnas = 5, className = '', sinMarco = false }) => (
   <Carga className={`overflow-hidden ${sinMarco ? '' : 'rounded-xl border border-stroke bg-white dark:border-stroke-dark dark:bg-dark'} ${className}`}>
@@ -95,22 +86,6 @@ export const SkeletonTimeline: React.FC<{ items?: number; className?: string; to
   </Carga>
 );
 
-/** Lista simple (filas con avatar): personal, comentarios, usuarios */
-export const SkeletonLista: React.FC<{ filas?: number; className?: string }> = ({ filas = 5, className = '' }) => (
-  <Carga className={`space-y-3 ${className}`}>
-    {Array.from({ length: filas }, (_, i) => (
-      <div key={i} className="flex items-center gap-3 rounded-xl border border-stroke bg-white p-3 dark:border-stroke-dark dark:bg-dark">
-        <Skeleton circulo className="h-10 w-10 shrink-0" />
-        <div className="flex-1 space-y-2">
-          <Skeleton className="h-3.5 w-1/3" />
-          <Skeleton className="h-3 w-1/2" />
-        </div>
-        <Skeleton className="h-6 w-16 rounded-full" />
-      </div>
-    ))}
-  </Carga>
-);
-
 /** Listado típico: barra de búsqueda + tabla (lo más usado en el sistema) */
 export const SkeletonListado: React.FC<{ filas?: number; columnas?: number; conStats?: boolean }> = ({ filas = 8, columnas = 5, conStats = false }) => (
   <div className="space-y-5">
@@ -155,6 +130,3 @@ export const SkeletonAplicacion: React.FC = () => (
     </div>
   </div>
 );
-
-/** Contenido de un modal con varios campos */
-export const SkeletonModal: React.FC<{ campos?: number }> = ({ campos = 4 }) => <SkeletonFormulario campos={campos} columnas={1} />;

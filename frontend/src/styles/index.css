@@ -1,5 +1,22 @@
 @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap');
 
+/* Futura (la del talonario de recibos): Light para los rótulos y DemiBold para los títulos y datos del recibo */
+@font-face {
+  font-family: 'Futura TS';
+  src: url('/fonts/FuturaTS-Light.ttf') format('truetype');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Futura TS';
+  src: url('/fonts/FuturaTS-DemiBold.ttf') format('truetype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
 @font-face {
   font-family: 'Twentieth Century Pro';
   src: local('Twentieth Century Pro Medium'), local('TwentiethCenturyPro-Medium'), url('/fonts/twentieth-century-pro-500.woff2') format('woff2');
@@ -170,6 +187,27 @@
 
   .animate-scaleIn {
     animation: scaleIn 0.2s ease-out;
+  }
+
+  /* Cajón del menú de celular: entra desde la izquierda */
+  @keyframes cajonEntra {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  .animate-cajonEntra {
+    animation: cajonEntra 0.25s ease-out;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-cajonEntra,
+    .animate-fadeIn {
+      animation: none;
+    }
   }
 
   /* Scrollbar personalizado */

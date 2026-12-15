@@ -131,6 +131,12 @@ export class CrearRevisionDto extends ActividadBaseDto {
   @IsDateString({}, { message: 'Fecha inválida' })
   fecha: string;
 
+  /** Detalle de la revisión: la conclusión a la que se llegó (obligatorio) */
+  @IsString({ message: 'Escribe el detalle de la revisión' })
+  @IsNotEmpty({ message: 'Escribe el detalle de la revisión' })
+  @MaxLength(2000, { message: 'El detalle de la revisión es muy largo (máx. 2000 caracteres)' })
+  detalle: string;
+
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => AccesorioRevisionDto)
@@ -198,6 +204,11 @@ export class ValidarMantenimientoDto {
   @IsString()
   factura_url?: string;
 
+  /** Detalle del mantenimiento que entrega el taller (foto o PDF, URL ya subida) */
+  @IsOptional()
+  @IsString()
+  detalle_url?: string;
+
   @IsOptional()
   @IsNumber({}, { message: 'El monto de la factura debe ser un número' })
   @Min(0)
@@ -210,10 +221,12 @@ export class ValidarMantenimientoDto {
   detalles: ValidarDetalleDto[];
 }
 
-export class FiltroActividadesDto {
-  @IsOptional() activo_id?: string;
-  @IsOptional() tipo?: string;
-  @IsOptional() estado?: string;
+/** Acta de entrega firmada: la URL de la foto o PDF ya subido */
+export class ActaFirmadaDto {
+  @IsString({ message: 'Sube la foto o PDF del acta firmada' })
+  @IsNotEmpty({ message: 'Sube la foto o PDF del acta firmada' })
+  @MaxLength(500)
+  url: string;
 }
 
 /** Un accesorio del checklist de una entrega o una baja */

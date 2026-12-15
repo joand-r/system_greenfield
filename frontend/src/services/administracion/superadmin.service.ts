@@ -104,33 +104,12 @@ export const superadminService = {
     return response.data?.data || response.data;
   },
 
-  obtenerBitacora: async (filtros?: {
-    tabla?: string;
-    accion?: string;
-    usuario_id?: number;
-    limit?: number;
-    offset?: number;
-  }) => {
-    const response = await api.get('/superadmin/bitacora', { params: filtros });
-    return response.data?.data || response.data;
-  },
-
   getBitacoraStats: async (): Promise<BitacoraStats> => {
     const response = await api.get('/superadmin/bitacora/stats');
     return response.data?.data || response.data;
   },
 
-  obtenerStats: async () => {
-    const response = await api.get('/superadmin/bitacora/stats');
-    return response.data?.data || response.data;
-  },
-
   getBitacoraTables: async (): Promise<string[]> => {
-    const response = await api.get('/superadmin/bitacora/tablas');
-    return response.data?.data || response.data;
-  },
-
-  obtenerTablas: async () => {
     const response = await api.get('/superadmin/bitacora/tablas');
     return response.data?.data || response.data;
   },
@@ -141,11 +120,6 @@ export const superadminService = {
   },
 
   getUsuarios: async (): Promise<UsuarioAdmin[]> => {
-    const response = await api.get('/superadmin/usuarios');
-    return response.data?.data || response.data;
-  },
-
-  obtenerUsuarios: async () => {
     const response = await api.get('/superadmin/usuarios');
     return response.data?.data || response.data;
   },
@@ -171,11 +145,6 @@ export const superadminService = {
   },
 
   getRoles: async (): Promise<any[]> => {
-    const response = await api.get('/superadmin/roles');
-    return response.data?.data || response.data;
-  },
-
-  obtenerRoles: async () => {
     const response = await api.get('/superadmin/roles');
     return response.data?.data || response.data;
   },

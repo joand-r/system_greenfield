@@ -23,6 +23,8 @@ export class SolicitudService {
 
   /** Push al comercial: su mantenimiento ya quedó aprobado y con fecha */
   private async avisarProgramada(s: any) {
+    // Si el encargado la registró sin responsable asignado, la "persona" es él mismo: no se le avisa
+    if (s.origen === 'ENCARGADO' && Number(s.comercial_id) === Number(s.creada_por)) return;
     const hora = s.hora_agenda_inicio ? `a las ${String(s.hora_agenda_inicio).slice(0, 5)}` : '';
     await this.notificaciones.notificar(s.comercial_id, {
       tipo: 'MANTENIMIENTO_PROGRAMADO',
@@ -33,6 +35,7 @@ export class SolicitudService {
   }
 
   private async avisarRechazada(s: any) {
+    if (s.origen === 'ENCARGADO' && Number(s.comercial_id) === Number(s.creada_por)) return;
     await this.notificaciones.notificar(s.comercial_id, {
       tipo: 'MANTENIMIENTO_RECHAZADO',
       titulo: 'Solicitud de mantenimiento rechazada',
@@ -46,7 +49,7 @@ export class SolicitudService {
     try {
       return await fn();
     } catch (e: any) {
-      if (e.code === '23505') throw new BadRequestException('Ya tienes una solicitud en trámite. Espera a que se complete o cancélala.');
+      if (e.code === '23505') throw new BadRequestException('Este vehículo ya tiene una solicitud en trámite. Espera a que se complete o cancélala.');
       if (e.code === 'P0001') throw new BadRequestException(e.message);
       if (e.code === '23503') throw new BadRequestException('Alguno de los datos elegidos (taller, servicio…) ya no existe');
       if (e.code === '23514') throw new BadRequestException('Revisa los datos: algún valor no es válido');
@@ -71,6 +74,8 @@ export class SolicitudService {
     ]);
     return {
       vehiculos: await this.vehicular.conAlertas(vehiculos),
+      // Una persona puede tener varios vehículos: la solicitud en trámite se mira vehículo por vehículo
+      solicitudes_activas: solicitudes.filter((s) => EN_TRAMITE.includes(s.estado)),
       solicitud_activa: solicitudes.find((s) => EN_TRAMITE.includes(s.estado)) ?? null,
       solicitudes,
     };
@@ -91,6 +96,8 @@ export class SolicitudService {
     if (dto.kilometraje < vehiculo.kilometraje_actual) {
       throw new BadRequestException(`El kilometraje no puede ser menor al último registrado (${vehiculo.kilometraje_actual} km)`);
     }
+    const abierta = (await this.repo.listar({ activo_id: activoId })).find((s) => EN_TRAMITE.includes(s.estado));
+    if (abierta) throw new BadRequestException(`El vehículo ${vehiculo.placa} ya tiene la solicitud ${abierta.codigo} en trámite. Espera a que se complete o cancélala.`);
     const id = await this.conReglas(() => this.repo.crear(dto, usuarioId, activoId, ip));
     return this.obtener(id);
   }
@@ -105,6 +112,37 @@ export class SolicitudService {
   }
 
   // ───────────── Operador (Control Vehicular) ─────────────
+
+  async cantidadPorAtender() {
+    return { cantidad: await this.repo.contarPorAtender() };
+  }
+
+  /** Datos con los que se prellena el formulario cuando lo llena el encargado: cualquier vehículo y su último mantenimiento */
+  async prepararOperador(activoId: number) {
+    return { vehiculo: await this.vehicular.obtenerVehiculo(activoId), ultima: await this.repo.ultimoMantenimiento(activoId) };
+  }
+
+  /**
+   * El encargado registra un mantenimiento: sigue el mismo camino que la solicitud de un comercial
+   * (hoja en PDF → firma → validar y agendar → ingreso al taller → retorno → validación de la factura).
+   * La persona de la hoja es a quien está asignado el vehículo; si no tiene a nadie, el propio encargado.
+   */
+  async crearComoEncargado(usuarioId: number, activoId: number, dto: CrearSolicitudDto, ip?: string) {
+    const vehiculo = await this.repo.vehiculo(activoId);
+    if (!vehiculo) throw new NotFoundException('Vehículo no encontrado');
+    if (!dto.es_rutinario && !dto.es_reparacion) throw new BadRequestException('Elige qué servicio requiere: rutinario, reparación o ambos');
+    if (dto.kilometraje < vehiculo.kilometraje_actual) {
+      throw new BadRequestException(`El kilometraje no puede ser menor al último registrado (${vehiculo.kilometraje_actual} km)`);
+    }
+    if (vehiculo.situacion === 'EN_TALLER') throw new BadRequestException(`El vehículo ${vehiculo.placa} ya está en el taller`);
+    const abierta = (await this.repo.listar({ activo_id: activoId })).find((s) => EN_TRAMITE.includes(s.estado));
+    if (abierta) throw new BadRequestException(`El vehículo ${vehiculo.placa} ya tiene la solicitud ${abierta.codigo} en trámite`);
+    const comercialId = Number(vehiculo.comercial_actual_id) || usuarioId;
+    const id = await this.conReglas(() =>
+      this.repo.crear(dto, comercialId, activoId, ip, { origen: 'ENCARGADO', creada_por: usuarioId, colaborador_nombre: vehiculo.comercial_actual ?? null }),
+    );
+    return this.obtener(id);
+  }
 
   listar(f: { estado?: string; activo_id?: string }) {
     return this.repo.listar({ estado: f.estado || undefined, activo_id: f.activo_id ? Number(f.activo_id) : undefined });

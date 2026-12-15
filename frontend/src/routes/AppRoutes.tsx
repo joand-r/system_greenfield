@@ -1,6 +1,6 @@
 import { BotonRegresar } from '@/components/ui/BotonRegresar';
 import React from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { LoginPage } from '../pages/auth/LoginPage';
 import { HomePage } from '../pages/inicio/HomePage';
 import { AdminLayout } from '../layouts/AdminLayout';
@@ -17,10 +17,11 @@ import { VehiculoControlPage } from '../pages/vehiculos/VehiculoControlPage';
 import { RegistrarEntregaPage } from '../pages/vehiculos/RegistrarEntregaPage';
 import { RegistrarBajaPage } from '../pages/activos/RegistrarBajaPage';
 import { PoliticasVehiculosPage } from '../pages/vehiculos/PoliticasVehiculosPage';
-import { VehiculosHubPage } from '../pages/vehiculos/VehiculosHubPage';
+import { VehiculosInicioPage } from '../pages/vehiculos/VehiculosInicioPage';
 import { InformacionVehicularPage } from '../pages/vehiculos/InformacionVehicularPage';
 import { VehiculoInformacionPage } from '../pages/vehiculos/VehiculoInformacionPage';
 import { RegistrarActividadVehicularPage } from '../pages/vehiculos/RegistrarActividadVehicularPage';
+import { NuevoMantenimientoPage } from '../pages/vehiculos/NuevoMantenimientoPage';
 import { ActividadVehicularDetallePage } from '../pages/vehiculos/ActividadVehicularDetallePage';
 import { ActivosPage } from '../pages/activos/ActivosPage';
 import { RegistrarActivoPage } from '../pages/activos/RegistrarActivoPage';
@@ -38,10 +39,28 @@ import { SolicitudDetallePage } from '../pages/vehiculos/SolicitudDetallePage';
 import { MiVehiculoPage } from '../pages/vehiculos/MiVehiculoPage';
 import { MiVehiculoDetallePage } from '../pages/vehiculos/MiVehiculoDetallePage';
 import { SolicitudMantenimientoPage } from '../pages/vehiculos/SolicitudMantenimientoPage';
-import { DashboardPage } from '../pages/inicio/DashboardPage';
-import { DashboardVehiculosPage } from '../pages/vehiculos/DashboardVehiculosPage';
 import { SuperadminPage } from '../pages/administracion/SuperadminPage';
 import { GestionPage } from '../pages/administracion/GestionPage';
+import { CajaChicaHubPage } from '../pages/cajaChica/CajaChicaHubPage';
+import { RegistrarGastoPage } from '../pages/cajaChica/RegistrarGastoPage';
+import { VerCajaChicaPage } from '../pages/cajaChica/VerCajaChicaPage';
+import { ReposicionPage } from '../pages/cajaChica/ReposicionPage';
+import { AlertasCajaPage } from '../pages/cajaChica/AlertasCajaPage';
+import { CajasConfigPage } from '../pages/cajaChica/CajasConfigPage';
+import { PropiedadesHubPage } from '../pages/propiedades/PropiedadesHubPage';
+import { InventarioPage } from '../pages/propiedades/InventarioPage';
+import { ItemsPage } from '../pages/propiedades/ItemsPage';
+import { DepositosPage } from '../pages/propiedades/DepositosPage';
+import { EntradasPage } from '../pages/propiedades/EntradasPage';
+import { SalidasPage } from '../pages/propiedades/SalidasPage';
+import { TraspasosPage } from '../pages/propiedades/TraspasosPage';
+import { AjustesPage } from '../pages/propiedades/AjustesPage';
+import { PedidosPage } from '../pages/propiedades/PedidosPage';
+import { EquiposPage } from '../pages/propiedades/EquiposPage';
+import { EquipoDetallePage } from '../pages/propiedades/EquipoDetallePage';
+import { MantenimientoPage } from '../pages/propiedades/MantenimientoPage';
+import { CombustiblePage } from '../pages/propiedades/CombustiblePage';
+import { LotesPage } from '../pages/propiedades/LotesPage';
 
 export const AppRoutes: React.FC = () => {
   return (
@@ -64,12 +83,14 @@ export const AppRoutes: React.FC = () => {
         {/* Cada módulo exige su permiso de la matriz (ver config/accesos.ts) */}
         <Route element={<ModuloRoute />}>
           <Route index element={<InicioAdmin />} />
-          <Route path="dashboard" element={<DashboardPage />} />
-          <Route path="dashboard/vehiculos" element={<DashboardVehiculosPage />} />
+          {/* El dashboard de Vehículos ahora es el Inicio de Vehículos */}
+          <Route path="dashboard" element={<Navigate to="/admin/panel" replace />} />
+          <Route path="dashboard/vehiculos" element={<Navigate to="/admin/panel/vehiculos" replace />} />
           <Route path="panel" element={<PanelPage />} />
-          <Route path="panel/vehiculos" element={<VehiculosHubPage />} />
+          <Route path="panel/vehiculos" element={<VehiculosInicioPage />} />
           <Route path="panel/vehiculos/control" element={<ControlVehicularPage />} />
           <Route path="panel/vehiculos/control/registrar" element={<RegistrarActividadVehicularPage />} />
+          <Route path="panel/vehiculos/control/mantenimiento/nuevo" element={<NuevoMantenimientoPage />} />
           <Route path="panel/vehiculos/control/entrega" element={<RegistrarEntregaPage />} />
           <Route path="panel/vehiculos/control/baja" element={<RegistrarBajaPage />} />
           <Route path="panel/vehiculos/control/incidencia" element={<RegistrarIncidenciaPage />} />
@@ -102,6 +123,33 @@ export const AppRoutes: React.FC = () => {
           <Route path="trials" element={<TrialsInicioPage />} />
           <Route path="trials/configuracion" element={<TrialsConfiguracionPage />} />
 
+          {/* Caja chica: mini dashboard, registrar gastos, ver la caja (con PDF) y reposición mensual */}
+          <Route path="caja-chica" element={<CajaChicaHubPage />} />
+          <Route path="caja-chica/registrar" element={<RegistrarGastoPage />} />
+          <Route path="caja-chica/ver" element={<VerCajaChicaPage />} />
+          <Route path="caja-chica/reposicion" element={<ReposicionPage />} />
+          <Route path="caja-chica/alertas" element={<AlertasCajaPage />} />
+          <Route path="caja-chica/cajas" element={<CajasConfigPage />} />
+
+          {/* Propiedades: inventario, equipos, combustible y lotes (con submódulos) */}
+          <Route path="propiedades" element={<PropiedadesHubPage />} />
+          <Route path="propiedades/inventario" element={<InventarioPage />} />
+          <Route path="propiedades/items" element={<ItemsPage />} />
+          <Route path="propiedades/depositos" element={<DepositosPage />} />
+          <Route path="propiedades/entradas" element={<EntradasPage />} />
+          <Route path="propiedades/salidas" element={<SalidasPage />} />
+          <Route path="propiedades/traspasos" element={<TraspasosPage />} />
+          <Route path="propiedades/ajustes" element={<AjustesPage />} />
+          <Route path="propiedades/pedidos" element={<PedidosPage />} />
+          <Route path="propiedades/equipos" element={<EquiposPage />} />
+          <Route path="propiedades/equipos/:id" element={<EquipoDetallePage />} />
+          <Route path="propiedades/mantenimiento" element={<MantenimientoPage />} />
+          <Route path="propiedades/combustible" element={<CombustiblePage />} />
+          <Route path="propiedades/lotes" element={<LotesPage />} />
+          {/* La configuración de Propiedades ahora vive en Gestión */}
+          <Route path="propiedades/configuracion" element={<Navigate to="/admin/gestion/listas-propiedades" replace />} />
+          <Route path="propiedades/configuracion/personal" element={<Navigate to="/admin/gestion/personal-propiedades" replace />} />
+
           {/* Gestión: los CRUDs básicos de todos los módulos en una sola página */}
           <Route path="gestion" element={<GestionPage />} />
           <Route path="gestion/:seccion" element={<GestionPage />} />
@@ -120,10 +168,13 @@ export const AppRoutes: React.FC = () => {
           path="superadmin"
           element={
             <ProtectedRoute adminOnly>
-              <SuperadminPage />
+              <Outlet />
             </ProtectedRoute>
           }
-        />
+        >
+          <Route index element={<Navigate to="usuarios" replace />} />
+          <Route path=":tab" element={<SuperadminPage />} />
+        </Route>
       </Route>
 
       {/* Fallback 404 */}

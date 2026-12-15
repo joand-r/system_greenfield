@@ -15,6 +15,10 @@ interface Props {
   enviando?: boolean;
   onEnviar: (d: CrearSolicitud) => void;
   onCancelar: () => void;
+  /** Texto del botón de envío */
+  textoEnviar?: string;
+  /** Aviso al pie del formulario (quién define la fecha del servicio) */
+  notaAgenda?: string;
 }
 
 const Fijo: React.FC<{ etiqueta: string; valor: string }> = ({ etiqueta, valor }) => (
@@ -25,7 +29,7 @@ const Fijo: React.FC<{ etiqueta: string; valor: string }> = ({ etiqueta, valor }
 );
 
 /** "Solicitud de Mantenimiento y Reparación de vehículo": colaborador, placa y última solicitud ya vienen puestos */
-export const FormularioSolicitud: React.FC<Props> = ({ vehiculo, comercial, ultima, opciones, enviando, onEnviar, onCancelar }) => {
+export const FormularioSolicitud: React.FC<Props> = ({ vehiculo, comercial, ultima, opciones, enviando, onEnviar, onCancelar, textoEnviar = 'Enviar solicitud', notaAgenda = 'La fecha y hora del servicio las define el operador al reservar con el taller.' }) => {
   const [km, setKm] = useState(String(vehiculo.kilometraje_actual));
   const [rutinario, setRutinario] = useState(false);
   const [reparacion, setReparacion] = useState(false);
@@ -123,7 +127,7 @@ export const FormularioSolicitud: React.FC<Props> = ({ vehiculo, comercial, ulti
         {repetidos.length > 0 && ultima && (
           <div role="status" className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
             <VscWarning className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{repetidos.join(', ')} ya se hizo en el mantenimiento anterior ({ultima.kilometraje.toLocaleString('es-BO')} km, {formatFecha(ultima.fecha + 'T12:00:00')}). Puedes pedirlo, pero el operador verá este aviso.</span>
+            <span>{repetidos.join(', ')} ya se hizo en el mantenimiento anterior ({ultima.kilometraje.toLocaleString('es-BO')} km, {formatFecha(ultima.fecha + 'T12:00:00')}). Puedes pedirlo, pero quedará el aviso en la solicitud.</span>
           </div>
         )}
         {seleccionados.length > 0 && (
@@ -149,11 +153,11 @@ export const FormularioSolicitud: React.FC<Props> = ({ vehiculo, comercial, ulti
         </p>
       </div>
 
-      <p className="text-[11px] text-body-color dark:text-body-color-dark">La fecha y hora del servicio las define el operador al reservar con el taller.</p>
+      <p className="text-[11px] text-body-color dark:text-body-color-dark">{notaAgenda}</p>
 
       <div className="flex items-center justify-between">
         <button type="button" onClick={onCancelar} className="btn btn-md btn-secondary">Cancelar</button>
-        <button type="submit" disabled={enviando} className="btn btn-md btn-primary"><VscCheck className="h-4 w-4" />Enviar solicitud</button>
+        <button type="submit" disabled={enviando} className="btn btn-md btn-primary"><VscCheck className="h-4 w-4" />{textoEnviar}</button>
       </div>
     </form>
   );

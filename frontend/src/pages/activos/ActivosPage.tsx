@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina';
 import { useLoading } from '../../contexts/LoadingContext';
 import { useToast } from '../../contexts/ToastContext';
+import { useAuth } from '../../contexts/AuthContext';
 import {
   activoService,
   Activo,
@@ -14,6 +15,7 @@ import {
   getNombreTipoActivo,
   getNombreEstadoActivo,
   getNombreClasificacion,
+  CLASIFICACIONES,
   getColorClasificacion,
 } from '../../services/activos/activo.service';
 import { lugarService, Lugar } from '../../services/activos/lugar.service';
@@ -35,10 +37,13 @@ import {
   VscTag,
   VscClose,
 } from 'react-icons/vsc';
+import { usePaginada } from '../../hooks/usePaginada';
 
 export const ActivosPage: React.FC = () => {
   const { showLoading, hideLoading } = useLoading();
   const toast = useToast();
+  const { tienePermiso } = useAuth();
+  const puedeRegistrar = tienePermiso('activos_registrar');
 
   const [activos, setActivos] = useState<Activo[]>([]);
   const [busqueda, setBusqueda] = useState('');
@@ -127,15 +132,25 @@ export const ActivosPage: React.FC = () => {
     setActivoSeleccionado(null);
     setImagenFullscreen(false);
     setModoEditar(false);
+    setEditImagenPreview('');
   };
 
-  const iniciarEdicion = async () => {
-    if (!activoSeleccionado) return;
+  /**
+   * Recibe el activo a editar: no se puede leer de `activoSeleccionado` porque, al hacer clic en el lápiz de una fila,
+   * ese estado todavía tiene el activo ANTERIOR (React lo actualiza después) y el formulario se llenaba con datos ajenos.
+   */
+  const iniciarEdicion = async (objetivo: Activo | null) => {
+    if (!objetivo) return;
+    setActivoSeleccionado(objetivo);
+    // Sin restos del activo editado antes: el formulario arranca limpio mientras carga
+    setEditFormData((prev) => ({ ...prev, imagen: '' }));
+    setEditImagenPreview('');
     setCargandoEdit(true);
     setModoEditar(true);
     try {
-      const activo = await activoService.getById(activoSeleccionado.id);
+      const activo = await activoService.getById(objetivo.id);
       setEditFormData({
+        codigo: activo.codigo || '',
         nombre: activo.nombre || '',
         clasificacion: (activo.clasificacion || 'FIJO') as ClasificacionActivo,
         imagen: activo.imagen || '',
@@ -288,6 +303,7 @@ export const ActivosPage: React.FC = () => {
       }
 
       await activoService.update(activoSeleccionado.id, {
+        codigo: tipo === 'MAQUINARIA' ? (editFormData.codigo ?? '').trim() : undefined,
         nombre: editFormData.nombre,
         clasificacion: editFormData.clasificacion,
         imagen: editFormData.imagen || undefined,
@@ -356,6 +372,8 @@ export const ActivosPage: React.FC = () => {
     return cumpleBusqueda && cumpleTipo && cumpleClasificacion;
   });
 
+  const pag = usePaginada(activosFiltrados, 10, 'activos');
+
   return (
     <div className="space-y-6 font-fruitela">
       <EncabezadoPagina
@@ -364,7 +382,7 @@ export const ActivosPage: React.FC = () => {
         descripcion="Gestiona el inventario de activos de la empresa"
         regresarA="/admin/panel"
         meta={<>Total registrados: {activosFiltrados.length}</>}
-        acciones={
+        acciones={puedeRegistrar ?
             <Link
               to="/admin/activos/registrar"
               className="btn btn-md btn-primary"
@@ -372,6 +390,7 @@ export const ActivosPage: React.FC = () => {
               <VscAdd className="h-4 w-4" />
               <span>Registrar Nuevo Activo</span>
             </Link>
+            : undefined
         }
       />
 
@@ -425,8 +444,9 @@ export const ActivosPage: React.FC = () => {
             className="campo campo-sm"
           >
             <option value="">Todas las clasificaciones</option>
-            <option value="FIJO">Activo Fijo</option>
-            <option value="MENOR">Activo Menor</option>
+            {CLASIFICACIONES.map((op) => (
+              <option key={op.valor} value={op.valor}>{op.nombre}</option>
+            ))}
           </select>
         </div>
       </div>
@@ -441,6 +461,7 @@ export const ActivosPage: React.FC = () => {
             <p className="text-sm font-semibold">No se encontraron activos para los criterios seleccionados</p>
           </div>
         ) : (
+          <>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-stroke bg-gray-light/50 font-bold uppercase tracking-wider text-body-color dark:border-stroke-dark dark:bg-gray-dark/50 dark:text-body-color-dark">
@@ -457,7 +478,7 @@ export const ActivosPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-stroke dark:divide-stroke-dark">
-                {activosFiltrados.map((activo) => (
+                {pag.visibles.map((activo) => (
                   <tr
                     key={activo.id}
                     className="transition-colors hover:bg-gray-light/30 dark:hover:bg-gray-dark/30"
@@ -520,23 +541,20 @@ export const ActivosPage: React.FC = () => {
                         >
                           <VscEye className="h-4 w-4" />
                         </button>
-                        <button
-                          onClick={() => {
-                            setActivoSeleccionado(activo);
-                            iniciarEdicion();
-                          }}
+                        {puedeRegistrar && <button
+                          onClick={() => iniciarEdicion(activo)}
                           className="rounded-lg p-1.5 text-amber-500 hover:bg-amber-500/10 transition-colors cursor-pointer"
                           title="Editar Activo"
                         >
                           <VscEdit className="h-4 w-4" />
-                        </button>
-                        <button
+                        </button>}
+                        {puedeRegistrar && <button
                           onClick={() => setModalInfo(true)}
                           className="rounded-lg p-1.5 text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
                           title="Eliminar Activo"
                         >
                           <VscTrash className="h-4 w-4" />
-                        </button>
+                        </button>}
                       </div>
                     </td>
                   </tr>
@@ -544,6 +562,8 @@ export const ActivosPage: React.FC = () => {
               </tbody>
             </table>
           </div>
+          {pag.pie}
+          </>
         )}
       </div>
 
@@ -552,7 +572,7 @@ export const ActivosPage: React.FC = () => {
         isOpen={modalAbierto && !modoEditar}
         onClose={cerrarModal}
         activo={activoSeleccionado}
-        onEditar={iniciarEdicion}
+        onEditar={puedeRegistrar ? () => iniciarEdicion(activoSeleccionado) : undefined}
         onVerImagenFullscreen={() => setImagenFullscreen(true)}
       />
 

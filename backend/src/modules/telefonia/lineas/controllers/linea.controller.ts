@@ -36,18 +36,21 @@ export class LineaController {
     return { success: true, data };
   }
 
+  @Modulo('celulares', 'lineas')
   @Get('celulares')
   async getCelulares(@Query() filters: any) {
     const data = await this.lineaService.getCelulares(filters);
     return { success: true, data };
   }
 
+  @Modulo('celulares', 'lineas')
   @Get('celulares/:id')
   async getCelularById(@Param('id', ParseIntPipe) id: number) {
     const data = await this.lineaService.getCelularById(id);
     return { success: true, data };
   }
 
+  @Modulo('celulares_registrar')
   @Put('celulares/:id/estado')
   async actualizarEstadoCelular(
     @Param('id', ParseIntPipe) id: number,
@@ -59,6 +62,7 @@ export class LineaController {
     return { success: true, data, message: 'Estado del celular actualizado exitosamente' };
   }
 
+  @Modulo('celulares_registrar')
   @Post('celulares/:id/dar-baja')
   async darDeBajaCelular(
     @Param('id', ParseIntPipe) id: number,
@@ -82,6 +86,7 @@ export class LineaController {
     return { success: true, data: { eventos_linea: eventos } };
   }
 
+  @Modulo('lineas_registrar')
   @Post()
   async create(
     @Body() createLineaDto: CreateLineaDto,
@@ -92,6 +97,7 @@ export class LineaController {
     return { success: true, data };
   }
 
+  @Modulo('lineas_registrar')
   @Put(':id')
   async update(
     @Param('id', ParseIntPipe) id: number,
@@ -103,6 +109,7 @@ export class LineaController {
     return { success: true, data };
   }
 
+  @Modulo('lineas_registrar')
   @Post(':id/transferir')
   async transferir(
     @Param('id', ParseIntPipe) id: number,
@@ -114,6 +121,7 @@ export class LineaController {
     return { success: true, data, message: 'Línea transferida exitosamente' };
   }
 
+  @Modulo('lineas_registrar')
   @Post(':id/cambiar-plan')
   async cambiarPlan(
     @Param('id', ParseIntPipe) id: number,
@@ -125,6 +133,7 @@ export class LineaController {
     return { success: true, data, message: 'Plan de la línea actualizado exitosamente' };
   }
 
+  @Modulo('lineas_registrar')
   @Post(':id/cambiar-equipo')
   async cambiarEquipo(
     @Param('id', ParseIntPipe) id: number,
@@ -136,6 +145,7 @@ export class LineaController {
     return { success: true, data, message: 'Equipo celular actualizado exitosamente' };
   }
 
+  @Modulo('lineas_registrar')
   @Post(':id/dar-baja')
   async darDeBaja(
     @Param('id', ParseIntPipe) id: number,
@@ -147,6 +157,7 @@ export class LineaController {
     return { success: true, data, message: 'Línea dada de baja exitosamente' };
   }
 
+  @Modulo('lineas_registrar')
   @Delete(':id')
   async delete(
     @Param('id', ParseIntPipe) id: number,

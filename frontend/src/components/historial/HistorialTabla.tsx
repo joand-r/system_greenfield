@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { VscChevronDown, VscChevronRight } from 'react-icons/vsc';
+import { VscArrowRight, VscChevronDown, VscChevronRight } from 'react-icons/vsc';
 import type { HistorialItem } from './HistorialTimeline';
+import { usePaginada } from '../../hooks/usePaginada';
 
 /** Fecha corta arriba y hora abajo, para ahorrar ancho */
 const FechaDosLineas: React.FC<{ valor?: string | Date | null }> = ({ valor }) => {
@@ -18,11 +19,13 @@ interface Props {
   items: HistorialItem[];
 }
 
-/** Historial en tabla: atributos clave y un botón "Detalles" a la derecha que despliega el detalle completo */
+/** Historial en tabla: atributos clave y un botón "Detalles" a la derecha: despliega el detalle o, si el evento tiene su propia pantalla, lleva directo a ella */
 export const HistorialTabla: React.FC<Props> = ({ items }) => {
   const [abierto, setAbierto] = useState<string | number | null>(null);
+  const pag = usePaginada(items, 10, 'eventos');
 
   return (
+    <>
     <div className="overflow-x-auto rounded-xl border border-stroke dark:border-stroke-dark">
       <table className="w-full text-left text-xs">
         <thead className="bg-gray-light/70 text-[10px] font-bold uppercase tracking-wider text-body-color dark:bg-white/5 dark:text-body-color-dark">
@@ -37,7 +40,7 @@ export const HistorialTabla: React.FC<Props> = ({ items }) => {
           </tr>
         </thead>
         <tbody className="divide-y divide-stroke dark:divide-stroke-dark">
-          {items.map((it) => {
+          {pag.visibles.map((it) => {
             const abre = abierto === it.id;
             return (
               <React.Fragment key={it.id}>
@@ -54,7 +57,16 @@ export const HistorialTabla: React.FC<Props> = ({ items }) => {
                   <td className="px-3 py-3 align-top text-body-color dark:text-body-color-dark">{it.resumen ?? it.descripcion ?? '—'}</td>
                   <td className="px-3 py-3 align-top text-body-color dark:text-body-color-dark">{it.usuario || '—'}</td>
                   <td className="px-3 py-3 text-right align-top">
-                    {it.detalle ? (
+                    {it.onDetalle ? (
+                      <button
+                        type="button"
+                        onClick={it.onDetalle}
+                        className="inline-flex items-center gap-1 rounded-lg border border-primary/30 px-3 py-1.5 text-[11px] font-bold text-primary transition-colors hover:bg-primary hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-white/20 dark:text-white dark:hover:bg-white dark:hover:text-black"
+                      >
+                        Detalles
+                        <VscArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    ) : it.detalle ? (
                       <button
                         type="button"
                         onClick={() => setAbierto(abre ? null : it.id)}
@@ -82,5 +94,7 @@ export const HistorialTabla: React.FC<Props> = ({ items }) => {
         </tbody>
       </table>
     </div>
+    {pag.pie}
+    </>
   );
 };

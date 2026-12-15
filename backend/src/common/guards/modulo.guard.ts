@@ -12,18 +12,20 @@ export class ModuloGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const clave = this.reflector.getAllAndOverride<string>(MODULO_KEY, [
+    const metadata = this.reflector.getAllAndOverride<string | string[]>(MODULO_KEY, [
       context.getHandler(),
       context.getClass(),
     ]);
-    if (!clave) return true;
+    const claves = ([] as string[]).concat(metadata ?? []);
+    if (claves.length === 0) return true;
 
     const { user } = context.switchToHttp().getRequest();
     if (!user) throw new ForbiddenException('Usuario no autenticado');
 
-    if (!(await this.permisos.tieneAcceso(user.id, clave))) {
-      throw new ForbiddenException('No tienes permiso para ingresar a este módulo');
+    // Basta con tener uno de los permisos pedidos
+    for (const clave of claves) {
+      if (await this.permisos.tieneAcceso(user.id, clave)) return true;
     }
-    return true;
+    throw new ForbiddenException('No tienes permiso para ingresar a este módulo');
   }
 }

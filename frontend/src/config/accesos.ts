@@ -1,23 +1,55 @@
-import { DASHBOARDS } from './dashboards';
-import { SECCIONES_GESTION } from './gestion';
+import { GRUPOS_GESTION, SECCIONES_GESTION } from './gestion';
 
 /** Relación entre rutas del sistema y la clave de módulo de la matriz de permisos (tabla `modulo`). */
 export const RUTA_MODULO: { prefijo: string; clave: string }[] = [
-  { prefijo: '/admin/dashboard/vehiculos', clave: 'dashboard_vehiculos' },
-  // La pantalla "Dashboard" (elige entre los dashboards) se abre con cualquiera de los permisos dashboard_*
-  { prefijo: '/admin/dashboard', clave: 'dashboard_grupo' },
   // La pantalla "Gestión" se abre con el permiso de cualquiera de sus catálogos (cada sección se revisa dentro)
   { prefijo: '/admin/gestion', clave: 'gestion_grupo' },
+  // Caja chica: registrar y ver son de cada responsable; la reposición es de un usuario exclusivo (Caja);
+  // la pantalla de entrada (el mini dashboard) se abre con cualquiera de los dos permisos
+  { prefijo: '/admin/caja-chica/reposicion', clave: 'caja_reposicion' },
+  { prefijo: '/admin/caja-chica/alertas', clave: 'caja_alertas' },
+  // Crear cajas chicas (lugar, responsable, fondo y aprobadores): permiso de configuración
+  { prefijo: '/admin/caja-chica/cajas', clave: 'caja_config' },
+  { prefijo: '/admin/caja-chica/registrar', clave: 'caja_chica' },
+  // Ver Caja Chica: la abre quien registra (sus cajas) o quien tiene "Ver cajas chicas" (todas, solo lectura)
+  { prefijo: '/admin/caja-chica/ver', clave: 'caja_ver_grupo' },
+  { prefijo: '/admin/caja-chica', clave: 'caja_grupo' },
+  // Propiedades: cada pantalla se abre con el permiso de "ver" de su submódulo (registrar/aprobar se revisan dentro)
+  { prefijo: '/admin/propiedades/configuracion', clave: 'prop_config' },
+  { prefijo: '/admin/propiedades/lotes', clave: 'prop_lotes' },
+  { prefijo: '/admin/propiedades/combustible', clave: 'prop_combustible' },
+  { prefijo: '/admin/propiedades/equipos', clave: 'prop_equipos' },
+  { prefijo: '/admin/propiedades/mantenimiento', clave: 'prop_equipos' },
+  { prefijo: '/admin/propiedades/pedidos', clave: 'prop_pedidos' },
+  { prefijo: '/admin/propiedades/inventario', clave: 'prop_inventario' },
+  { prefijo: '/admin/propiedades/items', clave: 'prop_inventario' },
+  { prefijo: '/admin/propiedades/depositos', clave: 'prop_inventario' },
+  { prefijo: '/admin/propiedades/entradas', clave: 'prop_inventario' },
+  { prefijo: '/admin/propiedades/salidas', clave: 'prop_inventario' },
+  { prefijo: '/admin/propiedades/traspasos', clave: 'prop_inventario' },
+  { prefijo: '/admin/propiedades/ajustes', clave: 'prop_inventario' },
+  { prefijo: '/admin/propiedades', clave: 'prop_grupo' },
   { prefijo: '/admin/panel/mi-vehiculo', clave: 'mi_vehiculo' },
   { prefijo: '/admin/panel/vehiculos/info', clave: 'vehiculos_info' },
+  // Control Vehicular: ver es 'vehiculos'; registrar y dar de baja tienen su propio permiso
+  { prefijo: '/admin/panel/vehiculos/control/baja', clave: 'vehiculos_anular' },
+  { prefijo: '/admin/panel/vehiculos/control/entrega', clave: 'vehiculos_registrar' },
+  { prefijo: '/admin/panel/vehiculos/control/registrar', clave: 'vehiculos_registrar' },
+  { prefijo: '/admin/panel/vehiculos/control/incidencia', clave: 'vehiculos_registrar' },
+  { prefijo: '/admin/panel/vehiculos/control/mantenimiento/nuevo', clave: 'vehiculos_registrar' },
   { prefijo: '/admin/panel/vehiculos/control', clave: 'vehiculos' },
   // La pantalla "Vehículos" (elige entre Control e Información) se abre con cualquiera de los dos permisos
   { prefijo: '/admin/panel/vehiculos', clave: 'vehiculos_grupo' },
   { prefijo: '/admin/panel/activos', clave: 'activos' },
   { prefijo: '/admin/panel/lineas', clave: 'lineas' },
   { prefijo: '/admin/panel', clave: 'panel' },
+  // Activos, movimientos, líneas y celulares: ver es el permiso principal; registrar tiene el suyo
+  { prefijo: '/admin/activos/registrar', clave: 'activos_registrar' },
   { prefijo: '/admin/activos', clave: 'activos' },
+  { prefijo: '/admin/lineas/registrar', clave: 'lineas_registrar' },
+  { prefijo: '/admin/lineas/celulares', clave: 'celulares' },
   { prefijo: '/admin/lineas', clave: 'lineas' },
+  { prefijo: '/admin/movimientos/registrar', clave: 'movimientos_registrar' },
   { prefijo: '/admin/movimientos', clave: 'movimientos' },
   { prefijo: '/admin/marcas', clave: 'marcas' },
   { prefijo: '/admin/accesorios', clave: 'accesorios' },
@@ -40,6 +72,7 @@ export const RUTAS_INICIO: { clave: string; ruta: string }[] = [
   { clave: 'panel', ruta: '/admin/panel' },
   { clave: 'activos', ruta: '/admin/activos' },
   { clave: 'lineas', ruta: '/admin/lineas' },
+  { clave: 'celulares', ruta: '/admin/lineas/celulares' },
   { clave: 'movimientos', ruta: '/admin/movimientos' },
   { clave: 'vehiculos', ruta: '/admin/panel/vehiculos/control' },
   { clave: 'vehiculos_info', ruta: '/admin/panel/vehiculos/info' },
@@ -50,20 +83,40 @@ export const RUTAS_INICIO: { clave: string; ruta: string }[] = [
   { clave: 'accesorios', ruta: '/admin/accesorios' },
   { clave: 'tipos_mantenimiento', ruta: '/admin/tipos-mantenimiento' },
   { clave: 'talleres', ruta: '/admin/talleres' },
-  { clave: 'dashboard_vehiculos', ruta: '/admin/dashboard/vehiculos' },
+  { clave: 'dashboard_vehiculos', ruta: '/admin/panel/vehiculos' },
   { clave: 'trials', ruta: '/admin/trials' },
   { clave: 'usuarios_comerciales', ruta: '/admin/usuarios-comerciales' },
+  { clave: 'caja_chica', ruta: '/admin/caja-chica' },
+  { clave: 'caja_ver', ruta: '/admin/caja-chica' },
+  { clave: 'caja_reposicion', ruta: '/admin/caja-chica' },
+  { clave: 'caja_alertas', ruta: '/admin/caja-chica' },
+  { clave: 'caja_config', ruta: '/admin/caja-chica' },
+  { clave: 'prop_inventario', ruta: '/admin/propiedades' },
+  { clave: 'prop_pedidos', ruta: '/admin/propiedades' },
+  { clave: 'prop_equipos', ruta: '/admin/propiedades' },
+  { clave: 'prop_combustible', ruta: '/admin/propiedades' },
+  { clave: 'prop_lotes', ruta: '/admin/propiedades' },
+  { clave: 'prop_config', ruta: '/admin/propiedades' },
 ];
+
+/** Permisos de "ver" de los submódulos de Propiedades (con cualquiera se entra al inicio del módulo) */
+const CLAVES_PROPIEDADES = ['prop_inventario', 'prop_pedidos', 'prop_equipos', 'prop_combustible', 'prop_lotes', 'prop_config'];
 
 /** ¿Tiene acceso a esa clave? ("vehiculos_grupo" se cumple con Control o con Información) */
 export const tieneAcceso = (tiene: (clave: string) => boolean, clave: string): boolean =>
   clave === 'vehiculos_grupo'
-    ? tiene('vehiculos') || tiene('vehiculos_info')
-    : clave === 'dashboard_grupo'
-      ? DASHBOARDS.some((d) => tiene(d.clave))
-      : clave === 'gestion_grupo'
+    ? tiene('vehiculos') || tiene('vehiculos_info') || tiene('dashboard_vehiculos')
+    : clave === 'gestion_grupo'
         ? SECCIONES_GESTION.some((g) => tiene(g.permiso))
-        : tiene(clave);
+        : clave.startsWith('gestion_grupo:')
+          ? (GRUPOS_GESTION.find((g) => g.clave === clave.slice('gestion_grupo:'.length))?.secciones ?? []).some((g) => tiene(g.permiso))
+        : clave === 'prop_grupo'
+          ? CLAVES_PROPIEDADES.some((c) => tiene(c))
+          : clave === 'caja_grupo'
+          ? tiene('caja_chica') || tiene('caja_ver') || tiene('caja_reposicion') || tiene('caja_alertas') || tiene('caja_config')
+          : clave === 'caja_ver_grupo'
+            ? tiene('caja_chica') || tiene('caja_ver')
+            : tiene(clave);
 
 export const claveDeRuta = (pathname: string): string | null => {
   const p = pathname.replace(/\/+$/, '');

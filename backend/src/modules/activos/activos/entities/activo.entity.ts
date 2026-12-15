@@ -26,7 +26,7 @@ export type EstadoActivo =
   | 'ASIGNADO'
   | 'DESUSO';
 
-export type ClasificacionActivo = 'FIJO' | 'MENOR';
+export type ClasificacionActivo = 'FIJO' | 'MENOR' | 'DIVERSO';
 
 export interface ActivoEntity {
   id: number;

@@ -61,26 +61,49 @@ export class SolicitudesOperadorController {
     return this.servicio.listar({ estado, activo_id });
   }
 
+  /** Para la insignia roja del menú "Solicitudes" */
+  @Get('pendientes/cantidad')
+  cantidad() {
+    return this.servicio.cantidadPorAtender();
+  }
+
+  /** El encargado registra un mantenimiento: vehículo y último mantenimiento para armar la hoja */
+  @Get('vehiculos/:id/preparar')
+  preparar(@Param('id', ParseIntPipe) id: number) {
+    return this.servicio.prepararOperador(id);
+  }
+
+  @Modulo('vehiculos_registrar')
+  @Post('vehiculos/:id')
+  @HttpCode(HttpStatus.CREATED)
+  crearComoEncargado(@Param('id', ParseIntPipe) id: number, @Body() dto: CrearSolicitudDto, @CurrentUser() u: any, @Req() req: any) {
+    return this.servicio.crearComoEncargado(u.id, id, dto, req.ip);
+  }
+
   @Get(':id')
   obtener(@Param('id', ParseIntPipe) id: number) {
     return this.servicio.obtener(id);
   }
 
+  @Modulo('vehiculos_validar')
   @Put(':id/reservar')
   reservar(@Param('id', ParseIntPipe) id: number, @Body() dto: ReservarSolicitudDto, @CurrentUser() u: any, @Req() req: any) {
     return this.servicio.reservar(id, dto, u?.id, req.ip);
   }
 
+  @Modulo('vehiculos_validar')
   @Put(':id/agendar')
   agendar(@Param('id', ParseIntPipe) id: number, @Body() dto: AgendarSolicitudDto, @CurrentUser() u: any, @Req() req: any) {
     return this.servicio.agendar(id, dto, u?.id, req.ip);
   }
 
+  @Modulo('vehiculos_validar')
   @Put(':id/rechazar')
   rechazar(@Param('id', ParseIntPipe) id: number, @Body() dto: RechazarSolicitudDto, @CurrentUser() u: any, @Req() req: any) {
     return this.servicio.rechazar(id, dto, u?.id, req.ip);
   }
 
+  @Modulo('vehiculos_validar')
   @Post(':id/convertir')
   @HttpCode(HttpStatus.CREATED)
   convertir(@Param('id', ParseIntPipe) id: number, @CurrentUser() u: any, @Req() req: any) {

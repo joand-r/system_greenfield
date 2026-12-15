@@ -32,5 +32,3 @@ export class CreatePersonalDto {
   @IsIn(['ACTIVO', 'INACTIVO'], { message: 'Estado inválido' })
   estado?: string;
 }
-
-export class UpdatePersonalDto extends CreatePersonalDto {}

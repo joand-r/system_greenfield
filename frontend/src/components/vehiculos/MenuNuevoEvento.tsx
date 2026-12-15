@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { VscAdd, VscChevronDown } from 'react-icons/vsc';
 import { TIPOS_NUEVO_EVENTO } from './tipos';
+import { useAuth } from '../../contexts/AuthContext';
 
 interface Props {
   /** Si hay un vehículo elegido, el formulario ya viene con él */
@@ -10,6 +11,7 @@ interface Props {
 
 /** Botón "Nuevo evento": entrega (acta), baja, préstamo, revisión, mantenimiento y siniestro */
 export const MenuNuevoEvento: React.FC<Props> = ({ vehiculoId }) => {
+  const { tienePermiso } = useAuth();
   const [abierto, setAbierto] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -25,6 +27,10 @@ export const MenuNuevoEvento: React.FC<Props> = ({ vehiculoId }) => {
     };
   }, [abierto]);
 
+  // La baja pide el permiso de anular; todo lo demás, el de registrar
+  const tipos = TIPOS_NUEVO_EVENTO.filter((t) => tienePermiso(t.value === 'BAJA' ? 'vehiculos_anular' : 'vehiculos_registrar'));
+  if (tipos.length === 0) return null;
+
   return (
     <div ref={ref} className="relative">
       <button type="button" aria-haspopup="menu" aria-expanded={abierto} onClick={() => setAbierto((a) => !a)} className="btn btn-md btn-primary">
@@ -34,7 +40,7 @@ export const MenuNuevoEvento: React.FC<Props> = ({ vehiculoId }) => {
       </button>
       {abierto && (
         <div role="menu" className="absolute right-0 z-30 mt-2 w-64 overflow-hidden rounded-2xl border border-stroke bg-white p-1.5 shadow-two dark:border-stroke-dark dark:bg-dark">
-          {TIPOS_NUEVO_EVENTO.map((t) => {
+          {tipos.map((t) => {
             const Icono = t.icono;
             return (
               <Link

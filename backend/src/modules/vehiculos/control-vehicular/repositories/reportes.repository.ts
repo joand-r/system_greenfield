@@ -24,7 +24,7 @@ const FILAS_DETALLE = `
 
     UNION ALL
 
-    SELECT 'MANTENIMIENTO'::TEXT, sol.id, m.actividad_id, av.activo_id, mo.placa, uc.nombre,
+    SELECT 'MANTENIMIENTO'::TEXT, sol.id, m.actividad_id, av.activo_id, mo.placa, pc.nombre,
            'En taller', 'EN_TALLER',
            COALESCE((SELECT json_agg(tm.nombre || COALESCE(': ' || d.nota, '') ORDER BY d.id)
                        FROM mantenimiento_detalle d JOIN tipo_mantenimiento tm ON tm.id = d.tipo_mantenimiento_id
@@ -37,7 +37,7 @@ const FILAS_DETALLE = `
       FROM actividad_mantenimiento m
       JOIN actividad_vehicular av ON av.id = m.actividad_id
       JOIN motorizados mo         ON mo.activo_id = av.activo_id
-      LEFT JOIN usuario uc        ON uc.id = av.comercial_id
+      LEFT JOIN personal pc       ON pc.id = av.personal_id
       JOIN taller tl              ON tl.id = m.taller_id
       LEFT JOIN solicitud_mantenimiento sol ON sol.actividad_id = m.actividad_id
       LEFT JOIN LATERAL (

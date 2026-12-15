@@ -1,4 +1,4 @@
-import { HistorialLinea, HistorialAsignacionCelular, HistorialMovimientoCelular } from '../../services/telefonia/linea.service';
+import { HistorialLinea } from '../../services/telefonia/linea.service';
 import { Movimiento } from '../../services/activos/movimiento.service';
 import { HistorialItem } from './HistorialTimeline';
 import { DetalleEventoLinea } from './DetalleEventoLinea';
@@ -66,27 +66,6 @@ export const eventoLineaToItem = (h: HistorialLinea): HistorialItem => ({
   usuario: h.usuario_nombre,
   estado: h.tipo_evento === 'BAJA' ? 'error' : undefined,
   detalle: <DetalleEventoLinea evento={h} />,
-});
-
-export const asignacionCelularToItem = (a: HistorialAsignacionCelular): HistorialItem => ({
-  id: `asig-${a.id}`,
-  titulo: `Línea ${a.linea_numero}`,
-  badge: a.tipo_evento,
-  badgeClase: claseBadgeEvento(a.tipo_evento),
-  fecha: a.fecha,
-  usuario: a.usuario_nombre,
-  resumen: a.personal_nombre ? `Responsable: ${a.personal_nombre}` : a.motivo,
-  descripcion: a.personal_nombre ? `Responsable: ${a.personal_nombre}` : undefined,
-  detalle: a.motivo ? <p className="text-xs text-body-color dark:text-body-color-dark">{a.motivo}</p> : undefined,
-});
-
-export const movimientoCelularToItem = (m: HistorialMovimientoCelular): HistorialItem => ({
-  id: `mov-${m.id}`,
-  titulo: 'Movimiento',
-  fecha: m.fecha_movimiento,
-  usuario: m.responsable,
-  descripcion: `${m.lugar_origen_nombre || 'Origen'} ➜ ${m.lugar_destino_nombre || 'Destino'}`,
-  detalle: m.observaciones ? <p className="text-xs text-body-color dark:text-body-color-dark">{m.observaciones}</p> : undefined,
 });
 
 export const movimientoToItem = (m: Movimiento): HistorialItem => {

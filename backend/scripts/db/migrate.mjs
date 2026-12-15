@@ -4,6 +4,26 @@ import { pathToFileURL } from 'url';
 import { RAIZ_BACKEND, crearPool } from '../lib/entorno.mjs';
 
 const MIGRACIONES = path.join(RAIZ_BACKEND, 'database', 'migrations');
+
+// Migraciones antiguas que ya se unieron por módulo (015_usuarios_y_permisos, 016_control_vehicular, 017_caja_chica,
+// 018_control_vehicular, 019_activos_y_lineas, 020_propiedades y 021_limpieza_vistas).
+// Si alguna sigue como archivo se correría dos veces (con otro nombre), así que se detiene antes de tocar la base.
+const MIGRACIONES_UNIDAS = [
+  '013_catalogos_clientes', '015_usuarios_comerciales', '016_clave_temporal', '017_asignacion_inicial',
+  '018_caja_chica', '019_caja_alertas', '020_caja_recibo_serie', '021_caja_recibo_pago', '022_caja_ver', '023_caja_rendicion',
+  '024_solicitud_origen', '025_mantenimiento_detalle_url', '026_solicitud_una_por_vehiculo', '027_entrega_acta_firmada_revision_detalle',
+  // 018..026 de la primera versión por módulo (unidas el 2026-12-15 en 018_control_vehicular, 019_activos_y_lineas, 020_propiedades y 021_limpieza_vistas)
+  '018_control_vehicular_columnas', '019_control_vehicular_permisos', '020_permisos_por_modulo', '021_permisos_activos_y_lineas',
+  '022_activos_diversos', '023_propiedades', '024_propiedades_permisos_orden', '025_propiedades_lotes_sublotes', '026_limpieza_vistas_sin_uso',
+];
+function verificarArchivos() {
+  const sobrantes = MIGRACIONES_UNIDAS.filter((v) => fs.existsSync(path.join(MIGRACIONES, `${v}.mjs`)));
+  if (sobrantes.length) {
+    throw new Error(
+      `Estas migraciones ya se unieron en las nuevas por módulo; borra los archivos de database/migrations antes de migrar:\n   - ${sobrantes.join('.mjs\n   - ')}.mjs`,
+    );
+  }
+}
 const pool = crearPool();
 
 /**
@@ -22,13 +42,15 @@ async function createMigrationsTable(client) {
       executed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
   `);
-  // Las antiguas migraciones 001..016 se unieron en la 001_esquema_base, la 003 y la 014.
-  // Se borran del historial las que ya no existen como archivo (así las migraciones vigentes nunca se tocan).
+  // Las migraciones antiguas se unieron por módulo (001 base, 003 organización, 014 trials, 015 usuarios y permisos,
+  // 016 control vehicular, 017 caja chica). Se borran del historial las de la serie 000..027 que ya no existen como archivo:
+  // las vigentes nunca se tocan y las nuevas se ejecutan una sola vez (son idempotentes: no pierden ni duplican datos).
   const existentes = fs.readdirSync(MIGRACIONES).filter((f) => f.endsWith('.mjs')).map((f) => f.replace(/\.mjs$/, ''));
-  await client.query(
-    `DELETE FROM schema_migrations WHERE version ~ '^0(0[1-9]|1[0-6])_' AND NOT (version = ANY($1::text[]))`,
+  const { rowCount } = await client.query(
+    `DELETE FROM schema_migrations WHERE version ~ '^0([01][0-9]|2[0-7])_' AND NOT (version = ANY($1::text[]))`,
     [existentes],
   );
+  if (rowCount) console.log(`🧹 Historial: ${rowCount} migración(es) antigua(s) unidas en las nuevas por módulo.\n`);
 }
 
 // Obtener migraciones ya ejecutadas
@@ -55,6 +77,7 @@ async function removeMigration(client, version) {
 
 // Revertir última migración
 async function rollbackMigration() {
+  verificarArchivos();
   const client = await pool.connect();
   
   try {
@@ -137,6 +160,7 @@ async function getPendingMigrations(executedMigrations) {
 
 // Ejecutar migraciones pendientes
 async function runMigrations() {
+  verificarArchivos();
   const client = await pool.connect();
   
   try {

@@ -33,7 +33,7 @@ export class PermisosService {
 
   async listarModulos(): Promise<ModuloInfo[]> {
     const r = await this.db.query(
-      'SELECT id, clave, nombre, descripcion, ruta, grupo, orden FROM modulo WHERE activo ORDER BY orden',
+      'SELECT id, clave, nombre, descripcion, ruta, grupo, orden FROM modulo WHERE activo ORDER BY orden, id',
     );
     return r.rows;
   }

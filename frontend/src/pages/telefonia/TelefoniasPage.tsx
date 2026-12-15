@@ -5,15 +5,19 @@ import { useLoading } from "@/contexts/LoadingContext";
 import { lineaService, Telefonia } from "@/services/telefonia/linea.service";
 import InfoModal from "@/components/ui/InfoModal";
 import { useToast } from "@/contexts/ToastContext";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   ModalCrearEditarTelefonia,
 } from "@/components/telefonia/modals";
 import { VscAdd, VscEdit, VscBroadcast } from "react-icons/vsc";
 import { SkeletonTabla } from '../../components/ui/Skeleton';
+import { usePaginada } from '../../hooks/usePaginada';
 
 export const TelefoniasPage: React.FC = () => {
   const { showLoading, hideLoading } = useLoading();
   const toast = useToast();
+  const { tienePermiso } = useAuth();
+  const puedeRegistrar = tienePermiso('lineas_registrar');
   
   const [telefonias, setTelefonias] = useState<Telefonia[]>([]);
   const [busqueda, setBusqueda] = useState("");
@@ -121,9 +125,11 @@ export const TelefoniasPage: React.FC = () => {
     return (telefonias || []).filter((t) => t.nombre?.toLowerCase().includes(q));
   }, [telefonias, busqueda]);
 
+  const pag = usePaginada(telefoniasFiltradas, 10, 'telefonías');
+
   return (
     <div className="space-y-6 font-fruitela">
-      <EncabezadoPagina icono={VscBroadcast} titulo="Telefonías" descripcion="Gestión de empresas operadoras telefónicas (Tigo, Entel, Viva)" regresarA="/admin/lineas" acciones={<button onClick={abrirModalRegistro} className="btn btn-md btn-primary"><VscAdd className="h-4 w-4" />Nueva Telefonía</button>} />
+      <EncabezadoPagina icono={VscBroadcast} titulo="Telefonías" descripcion="Gestión de empresas operadoras telefónicas (Tigo, Entel, Viva)" regresarA="/admin/lineas" acciones={puedeRegistrar ? <button onClick={abrirModalRegistro} className="btn btn-md btn-primary"><VscAdd className="h-4 w-4" />Nueva Telefonía</button> : undefined} />
 
       <div className="space-y-6">
           {error && (
@@ -140,6 +146,7 @@ export const TelefoniasPage: React.FC = () => {
             {cargando ? (
               <SkeletonTabla sinMarco filas={8} columnas={4} />
             ) : (
+              <>
               <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead className="border-b border-stroke bg-gray-light/50 font-bold uppercase tracking-wider text-body-color dark:border-stroke-dark dark:bg-gray-dark/50 dark:text-body-color-dark">
@@ -157,7 +164,7 @@ export const TelefoniasPage: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-stroke dark:divide-stroke-dark">
                   {telefoniasFiltradas.length > 0 ? (
-                    telefoniasFiltradas.map((telefonia) => (
+                    pag.visibles.map((telefonia) => (
                       <tr
                         key={telefonia.id}
                         className="hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
@@ -170,13 +177,13 @@ export const TelefoniasPage: React.FC = () => {
                         </td>
                         <td className="px-6 py-4">
                           <div className="flex items-center justify-center gap-3">
-                            <button
+                            {puedeRegistrar && <button
                               onClick={() => abrirModalEdicion(telefonia)}
                               className="group relative inline-flex items-center justify-center w-8 h-8 rounded-xl bg-amber-500 hover:bg-amber-600 dark:bg-amber-600 dark:hover:bg-amber-700 transition-all text-white shadow-sm hover:shadow-md cursor-pointer"
                               title="Editar"
                             >
                               <VscEdit className="w-4 h-4 text-white" />
-                            </button>
+                            </button>}
                           </div>
                         </td>
                       </tr>
@@ -191,6 +198,8 @@ export const TelefoniasPage: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            {pag.pie}
+            </>
             )}
           </div>
         </div>

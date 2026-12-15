@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { DatabaseService } from '@/database/database.service';
 import { AuditoriaService } from '@/database/auditoria.service';
 import { ActivoEntity } from '../entities/activo.entity';
@@ -131,10 +131,30 @@ export class ActivoRepository {
     };
   }
 
-  async findByCodigo(codigo: string): Promise<ActivoEntity | null> {
-    const query = `SELECT * FROM activo WHERE codigo = $1 LIMIT 1`;
-    const result = await this.db.query<ActivoEntity>(query, [codigo]);
-    return result.rows[0] || null;
+  /** URL de la imagen guardada del activo (null si no tiene o no existe) */
+  async imagenDe(id: number): Promise<string | null> {
+    const r = await this.db.query('SELECT imagen FROM activo WHERE id = $1', [id]);
+    return r.rows[0]?.imagen || null;
+  }
+
+  /** ¿Otro activo usa esta misma imagen? (así nunca se borra una foto que alguien más está usando) */
+  async imagenEnUso(url: string, exceptoId: number): Promise<boolean> {
+    const r = await this.db.query('SELECT 1 FROM activo WHERE imagen = $1 AND id <> $2 LIMIT 1', [url, exceptoId]);
+    return r.rows.length > 0;
+  }
+
+  /** Código escrito a mano: mayúsculas, sin espacios sobrantes, obligatorio */
+  private normalizarCodigoManual(v: unknown): string {
+    const c = typeof v === 'string' ? v.trim().toUpperCase().replace(/\s+/g, ' ') : '';
+    if (!c) throw new BadRequestException('El código del equipo es obligatorio');
+    if (c.length > 50) throw new BadRequestException('El código del equipo es demasiado largo (máximo 50 caracteres)');
+    if (!/^[A-Z0-9][A-Z0-9 ._/-]*$/.test(c)) throw new BadRequestException('El código solo puede tener letras, números y los signos - _ . /');
+    return c;
+  }
+
+  private async verificarCodigoLibre(client: { query: (sql: string, p?: any[]) => Promise<any> }, codigo: string, exceptoId?: number): Promise<void> {
+    const r = await client.query('SELECT nombre FROM activo WHERE codigo = $1 AND ($2::bigint IS NULL OR id <> $2) LIMIT 1', [codigo, exceptoId ?? null]);
+    if (r.rows.length) throw new BadRequestException(`Ya existe un activo con el código ${codigo} (${r.rows[0].nombre})`);
   }
 
   async getNextCodigo(lugarId: number): Promise<string> {
@@ -147,8 +167,15 @@ export class ActivoRepository {
     try {
       await client.query('BEGIN');
 
-      const codigoResult = await client.query('SELECT generar_codigo_activo($1) as codigo', [dto.lugar_id]);
-      const codigo = codigoResult.rows[0]?.codigo;
+      // Maquinaria: el código lo escriben ellos (es el identificador que ya usan); el resto se genera solo
+      let codigo: string;
+      if (dto.tipo_activo === 'MAQUINARIA') {
+        codigo = this.normalizarCodigoManual(dto.codigo);
+        await this.verificarCodigoLibre(client, codigo);
+      } else {
+        const codigoResult = await client.query('SELECT generar_codigo_activo($1) as codigo', [dto.lugar_id]);
+        codigo = codigoResult.rows[0]?.codigo;
+      }
 
       const activoResult = await client.query(
         `INSERT INTO activo (
@@ -314,6 +341,15 @@ export class ActivoRepository {
 
       const datosAnteriores = anteriorResult.rows[0];
       const tipo_activo = datosAnteriores.tipo_activo;
+
+      // Maquinaria: el código se puede corregir (es el que usan ellos); no se repite
+      if (tipo_activo === 'MAQUINARIA' && dto.codigo !== undefined && dto.codigo !== datosAnteriores.codigo) {
+        const nuevoCodigo = this.normalizarCodigoManual(dto.codigo);
+        if (nuevoCodigo !== datosAnteriores.codigo) {
+          await this.verificarCodigoLibre(client, nuevoCodigo, id);
+          await client.query('UPDATE activo SET codigo = $1 WHERE id = $2', [nuevoCodigo, id]);
+        }
+      }
 
       const activoResult = await client.query(
         `UPDATE activo SET

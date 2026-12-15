@@ -40,16 +40,64 @@ const Interruptor: React.FC<{ activo: boolean; bloqueado?: boolean; onChange?: (
   </button>
 );
 
-/** Agrupa los módulos por su grupo conservando el orden */
+/** Permisos de acción: cuelgan de otro y no sirven sin él (activarlos activa también el principal) */
+const DEPENDE_DE: Record<string, string> = {
+  vehiculos_registrar: 'vehiculos',
+  vehiculos_validar: 'vehiculos',
+  vehiculos_anular: 'vehiculos',
+  activos_registrar: 'activos',
+  movimientos_registrar: 'movimientos',
+  lineas_registrar: 'lineas',
+  celulares_registrar: 'celulares',
+  prop_inventario_registrar: 'prop_inventario',
+  prop_pedidos_aprobar: 'prop_pedidos',
+  prop_equipos_registrar: 'prop_equipos',
+  prop_combustible_registrar: 'prop_combustible',
+  prop_lotes_registrar: 'prop_lotes',
+};
+
+/** Permisos delicados: se marcan en la matriz para que se den con cuidado */
+const SENSIBLES = new Set(['prop_costos']);
+
+type ItemPermiso = ModuloPermiso & { hijo: boolean };
+
+/** Agrupa los permisos por su grupo conservando el orden; cada permiso de acción va justo debajo del principal */
 const agrupar = (modulos: ModuloPermiso[]) => {
-  const grupos: { grupo: string; items: ModuloPermiso[] }[] = [];
+  const grupos: { grupo: string; items: ItemPermiso[] }[] = [];
   modulos.forEach((m) => {
-    const g = grupos.find((x) => x.grupo === m.grupo);
-    if (g) g.items.push(m);
-    else grupos.push({ grupo: m.grupo, items: [m] });
+    if (DEPENDE_DE[m.clave]) return;
+    let g = grupos.find((x) => x.grupo === m.grupo);
+    if (!g) grupos.push((g = { grupo: m.grupo, items: [] }));
+    g.items.push({ ...m, hijo: false });
+    modulos.filter((h) => DEPENDE_DE[h.clave] === m.clave).forEach((h) => g!.items.push({ ...h, hijo: true }));
   });
   return grupos;
 };
+
+/** Qué permisos hay que cambiar al tocar uno: al activar una acción se activa el principal; al quitar el principal se quitan sus acciones */
+const cadena = (clave: string, nuevo: boolean, tiene: (c: string) => boolean): [string, boolean][] => {
+  const padre = DEPENDE_DE[clave];
+  if (nuevo && padre && !tiene(padre)) return [[padre, true], [clave, true]];
+  if (!nuevo) {
+    const hijos = Object.keys(DEPENDE_DE).filter((h) => DEPENDE_DE[h] === clave && tiene(h));
+    return [[clave, false], ...hijos.map((h): [string, boolean] => [h, false])];
+  }
+  return [[clave, nuevo]];
+};
+
+/** Nombre y descripción de un permiso; las acciones se ven con sangría y un conector bajo su permiso principal */
+const NombrePermiso: React.FC<{ m: ItemPermiso }> = ({ m }) => (
+  <div className={`flex items-start gap-2 ${m.hijo ? 'pl-6' : ''}`}>
+    {m.hijo && <span aria-hidden className="mt-0.5 select-none text-base leading-none text-primary/40 dark:text-white/30">└</span>}
+    <div>
+      <p className={`text-black dark:text-white ${m.hijo ? 'text-[13px] font-semibold' : 'font-semibold'}`}>
+        {m.nombre}
+        {SENSIBLES.has(m.clave) && <span className="ml-2 rounded-full bg-amber-500/15 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">Sensible</span>}
+      </p>
+      <p className="text-xs text-body-color dark:text-body-color-dark">{m.descripcion}</p>
+    </div>
+  </div>
+);
 
 export const MatrizPermisos: React.FC = () => {
   const toast = useToast();
@@ -122,11 +170,13 @@ export const MatrizPermisos: React.FC = () => {
     }
   };
 
+  /** Cambia un permiso del rol (y los que dependen de él) y lo guarda de uno en uno */
   const cambiarRol = async (rol: RolPermisos, clave: string) => {
-    const nuevo = !rol.permisos[clave];
-    setRoles((rs) => rs.map((r) => (r.id === rol.id ? { ...r, permisos: { ...r.permisos, [clave]: nuevo } } : r)));
+    const lista = cadena(clave, !rol.permisos[clave], (c) => !!rol.permisos[c]);
+    setRoles((rs) => rs.map((r) => (r.id === rol.id ? { ...r, permisos: { ...r.permisos, ...Object.fromEntries(lista) } } : r)));
+    avisarCadena(lista, clave);
     try {
-      await superadminService.setPermisoRol(rol.id, clave, nuevo);
+      for (const [c, v] of lista) await superadminService.setPermisoRol(rol.id, c, v);
       // si hay un usuario abierto y hereda de este rol, se refresca
       if (usuario) superadminService.getMatrizUsuario(usuario.id).then((r) => setUsuario(r.usuario)).catch(() => {});
     } catch (e: any) {
@@ -135,9 +185,20 @@ export const MatrizPermisos: React.FC = () => {
     }
   };
 
+  /** Explica en una línea cuando un cambio arrastró a otros permisos */
+  const avisarCadena = (lista: [string, boolean][], clave: string) => {
+    if (lista.length < 2) return;
+    const nombre = (c: string) => modulos.find((m) => m.clave === c)?.nombre || c;
+    const otros = lista.filter(([c]) => c !== clave).map(([c]) => nombre(c));
+    if (lista[0][1]) toast.info('Se activó también', `"${otros[0]}": hace falta para poder ${nombre(clave).toLowerCase()}.`);
+    else toast.info('Se quitaron también', otros.join(', '));
+  };
+
   const cambiarUsuario = async (u: UsuarioPermisos, clave: string, valor: boolean | null) => {
     try {
-      await superadminService.setPermisoUsuario(u.id, clave, valor);
+      const lista = valor === null ? [[clave, null] as [string, boolean | null]] : cadena(clave, valor, (c) => !!u.permisos[c]?.acceso);
+      if (valor !== null) avisarCadena(lista as [string, boolean][], clave);
+      for (const [c, v] of lista) await superadminService.setPermisoUsuario(u.id, c, v);
       setUsuario((await superadminService.getMatrizUsuario(u.id)).usuario);
     } catch (e: any) {
       toast.error('No se pudo guardar', e.message || 'Intenta de nuevo');
@@ -179,9 +240,6 @@ export const MatrizPermisos: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-black dark:text-white">Matriz de permisos</h2>
-          <p className="text-xs text-body-color dark:text-body-color-dark">
-            Define a qué módulos puede <b>ingresar</b> cada rol y, si hace falta, cada usuario. El Administrador siempre entra a todo.
-          </p>
         </div>
         <div className="flex gap-1 rounded-xl border border-stroke bg-white p-1 dark:border-stroke-dark dark:bg-dark">
           {([['roles', 'Por rol'], ['usuarios', 'Por usuario']] as const).map(([id, label]) => (
@@ -244,10 +302,9 @@ export const MatrizPermisos: React.FC = () => {
                       </td>
                     </tr>
                     {g.items.map((m) => (
-                      <tr key={m.clave} className="border-b border-stroke last:border-0 dark:border-stroke-dark">
+                      <tr key={m.clave} className={`border-b border-stroke last:border-0 dark:border-stroke-dark ${m.hijo ? 'bg-gray-light/30 dark:bg-white/[0.02]' : ''}`}>
                         <td className="px-5 py-3">
-                          <p className="font-semibold text-black dark:text-white">{m.nombre}</p>
-                          <p className="text-xs text-body-color dark:text-body-color-dark">{m.descripcion}</p>
+                          <NombrePermiso m={m} />
                         </td>
                         {roles.map((r) => (
                           <td key={r.id} className="px-4 py-3 text-center">
@@ -329,11 +386,8 @@ export const MatrizPermisos: React.FC = () => {
                     const p = usuario.permisos[m.clave];
                     const esAdmin = usuario.rol === 'Administrador';
                     return (
-                      <div key={m.clave} className="flex items-center justify-between gap-4 border-b border-stroke px-5 py-3 last:border-0 dark:border-stroke-dark">
-                        <div>
-                          <p className="font-semibold text-black dark:text-white">{m.nombre}</p>
-                          <p className="text-xs text-body-color dark:text-body-color-dark">{m.descripcion}</p>
-                        </div>
+                      <div key={m.clave} className={`flex items-center justify-between gap-4 border-b border-stroke px-5 py-3 last:border-0 dark:border-stroke-dark ${m.hijo ? 'bg-gray-light/30 dark:bg-white/[0.02]' : ''}`}>
+                        <NombrePermiso m={m} />
                         <div className="flex items-center gap-3">
                           {p?.origen === 'usuario' ? (
                             <button

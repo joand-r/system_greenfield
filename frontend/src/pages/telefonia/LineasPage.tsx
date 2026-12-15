@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { EncabezadoPagina } from '@/components/ui/EncabezadoPagina';
 import { useLoading } from '../../contexts/LoadingContext';
 import { useToast } from '../../contexts/ToastContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { useDebounce } from '../../hooks/useDebounce';
 import {
   lineaService,
@@ -51,6 +52,8 @@ import {
 export const LineasPage: React.FC = () => {
   const { showLoading, hideLoading } = useLoading();
   const toast = useToast();
+  const { tienePermiso } = useAuth();
+  const puedeRegistrar = tienePermiso('lineas_registrar');
 
   // Estados de datos principales
   const [lineas, setLineas] = useState<Linea[]>([]);
@@ -553,7 +556,7 @@ export const LineasPage: React.FC = () => {
 
   return (
     <div className="space-y-6 font-fruitela">
-      <EncabezadoPagina icono={VscDeviceMobile} titulo="Líneas y Telefonía Móvil" descripcion="Gestión integral de líneas celulares, planes corporativos y asignación de colaboradores" regresarA="/admin/panel" acciones={<Link to="/admin/lineas/registrar" className="btn btn-md btn-primary"><VscAdd className="h-4 w-4" /><span>Nueva Línea</span></Link>} />
+      <EncabezadoPagina icono={VscDeviceMobile} titulo="Líneas y Telefonía Móvil" descripcion="Gestión integral de líneas celulares, planes corporativos y asignación de colaboradores" regresarA="/admin/panel" acciones={puedeRegistrar ? <Link to="/admin/lineas/registrar" className="btn btn-md btn-primary"><VscAdd className="h-4 w-4" /><span>Nueva Línea</span></Link> : undefined} />
 
       {error && (
         <div className="rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-xs text-red-600 dark:text-red-400">
@@ -567,6 +570,7 @@ export const LineasPage: React.FC = () => {
       {/* Accesos rápidos */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2">
+          {tienePermiso('celulares') && (
           <Link
             to="/admin/lineas/celulares"
             className="btn btn-sm btn-secondary"
@@ -574,6 +578,7 @@ export const LineasPage: React.FC = () => {
             <VscDeviceMobile className="w-4 h-4 text-primary" />
             <span>Celulares</span>
           </Link>
+          )}
           <Link
             to="/admin/lineas/planes"
             className="btn btn-sm btn-secondary"
@@ -632,12 +637,12 @@ export const LineasPage: React.FC = () => {
         <LineasTable
           lineas={lineasFiltradas}
           onDetalle={abrirModalDetalle}
-          onTransferir={abrirModalTransferir}
-          onCambiarPlan={abrirModalCambiarPlan}
-          onCambiarEquipo={abrirModalCambiarEquipo}
-          onBaja={abrirModalBaja}
+          onTransferir={puedeRegistrar ? abrirModalTransferir : undefined}
+          onCambiarPlan={puedeRegistrar ? abrirModalCambiarPlan : undefined}
+          onCambiarEquipo={puedeRegistrar ? abrirModalCambiarEquipo : undefined}
+          onBaja={puedeRegistrar ? abrirModalBaja : undefined}
           onHistorial={abrirModalHistorial}
-          onEdicion={abrirModalEdicion}
+          onEdicion={puedeRegistrar ? abrirModalEdicion : undefined}
         />
       )}
 

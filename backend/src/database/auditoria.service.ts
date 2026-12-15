@@ -59,21 +59,4 @@ export class AuditoriaService {
       // No relanzar para no romper la transacción principal
     }
   }
-
-  async obtenerHistorial(tabla: string, registroId: number) {
-    try {
-      const result = await this.db.query(
-        `SELECT ba.*, u.nombre as usuario_nombre, COALESCE(u.email, u.usuario) as usuario_email
-         FROM bitacora_auditoria ba
-         LEFT JOIN usuario u ON ba.usuario_id = u.id
-         WHERE ba.tabla_afectada = $1 AND ba.registro_id = $2
-         ORDER BY ba.fecha DESC`,
-        [tabla, registroId]
-      );
-      return result.rows;
-    } catch (error) {
-      this.logger.error('Error al obtener historial de auditoría:', error);
-      throw error;
-    }
-  }
 }

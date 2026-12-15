@@ -46,20 +46,7 @@ export const movimientoService = {
   create: async (datos: RegistrarMovimientoDTO): Promise<Movimiento> => {
     const response = await api.post('/movimientos', datos);
     return response.data;
-  },
-
-  // Alias en español
-  obtenerMovimientos: async (activoId?: number): Promise<Movimiento[]> => {
-    return movimientoService.getAll(activoId ? { activo_id: activoId } : undefined);
-  },
-
-  obtenerPorId: async (id: number): Promise<Movimiento> => {
-    return movimientoService.getById(id);
-  },
-
-  registrarMovimiento: async (datos: RegistrarMovimientoDTO): Promise<Movimiento> => {
-    return movimientoService.create(datos);
-  },
+  }
 };
 
 export default movimientoService;

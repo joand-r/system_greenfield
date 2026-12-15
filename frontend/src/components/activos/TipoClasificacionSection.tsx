@@ -2,6 +2,7 @@ import React from "react";
 import {
   TipoActivo,
   ClasificacionActivo,
+  CLASIFICACIONES,
   getNombreTipoActivo,
 } from "@/services/activos/activo.service";
 
@@ -62,42 +63,27 @@ export const TipoClasificacionSection: React.FC<TipoClasificacionSectionProps> =
           <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
             Clasificación del Activo <span className="text-red-500">*</span>
           </label>
-          <div className="grid grid-cols-2 gap-3">
-            <label
-              className={`flex items-center justify-center py-2.5 px-4 rounded-xl border cursor-pointer transition-all ${
-                clasificacion === "FIJO"
-                  ? "border-primary bg-primary/10 text-primary shadow-sm font-bold"
-                  : "border-black/10 dark:border-white/10 bg-gray-50/50 dark:bg-gray-dark/50 text-dark dark:text-white opacity-80 hover:opacity-100 font-medium"
-              }`}
-            >
-              <input
-                type="radio"
-                name="clasificacion"
-                value="FIJO"
-                checked={clasificacion === "FIJO"}
-                onChange={() => onClasificacionChange("FIJO")}
-                className="w-3.5 h-3.5 text-primary mr-2"
-              />
-              <span className="text-xs">Activo Fijo</span>
-            </label>
-
-            <label
-              className={`flex items-center justify-center py-2.5 px-4 rounded-xl border cursor-pointer transition-all ${
-                clasificacion === "MENOR"
-                  ? "border-primary bg-primary/10 text-primary shadow-sm font-bold"
-                  : "border-black/10 dark:border-white/10 bg-gray-50/50 dark:bg-gray-dark/50 text-dark dark:text-white opacity-80 hover:opacity-100 font-medium"
-              }`}
-            >
-              <input
-                type="radio"
-                name="clasificacion"
-                value="MENOR"
-                checked={clasificacion === "MENOR"}
-                onChange={() => onClasificacionChange("MENOR")}
-                className="w-3.5 h-3.5 text-primary mr-2"
-              />
-              <span className="text-xs">Activo Menor</span>
-            </label>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {CLASIFICACIONES.map((op) => (
+              <label
+                key={op.valor}
+                className={`flex items-center justify-center py-2.5 px-4 rounded-xl border cursor-pointer transition-all ${
+                  clasificacion === op.valor
+                    ? "border-primary bg-primary/10 text-primary shadow-sm font-bold"
+                    : "border-black/10 dark:border-white/10 bg-gray-50/50 dark:bg-gray-dark/50 text-dark dark:text-white opacity-80 hover:opacity-100 font-medium"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="clasificacion"
+                  value={op.valor}
+                  checked={clasificacion === op.valor}
+                  onChange={() => onClasificacionChange(op.valor)}
+                  className="w-3.5 h-3.5 text-primary mr-2"
+                />
+                <span className="text-xs">{op.nombre}</span>
+              </label>
+            ))}
           </div>
         </div>
       </div>
