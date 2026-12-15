@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { BotonRegresar } from '@/components/ui/BotonRegresar';
 import { SkeletonFormulario } from '../../components/ui/Skeleton';
-import { FormularioSolicitud } from '../../components/vehiculos/solicitudes';
+import { EN_TRAMITE, FormularioSolicitud } from '../../components/vehiculos/solicitudes';
 import type { OpcionesSolicitud, PrepararSolicitud } from '../../components/vehiculos/solicitudes';
 import { solicitudService } from '../../services/vehiculos/solicitudes.service';
 import { useAuth } from '../../contexts/AuthContext';
@@ -26,8 +26,9 @@ export const SolicitudMantenimientoPage: React.FC = () => {
     document.title = 'Solicitud de mantenimiento | Mi Vehículo';
     Promise.all([solicitudService.preparar(id!), solicitudService.opciones(), solicitudService.miVehiculo()])
       .then(([b, o, mi]) => {
-        if (mi.solicitud_activa) {
-          toast.warning('Ya tienes una solicitud en trámite');
+        // Solo cuenta la de ESTE vehículo: con otro vehículo la persona puede pedir normalmente
+        if (mi.solicitudes.some((s) => String(s.activo_id) === String(id) && EN_TRAMITE.includes(s.estado))) {
+          toast.warning('Este vehículo ya tiene una solicitud en trámite');
           navigate(volver, { replace: true });
           return;
         }

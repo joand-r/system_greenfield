@@ -12,6 +12,7 @@ import {
 } from "@/services/telefonia/linea.service";
 import InfoModal from "@/components/ui/InfoModal";
 import { useToast } from "@/contexts/ToastContext";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   ModalCrearEditarPlan,
 } from "@/components/telefonia/modals";
@@ -23,6 +24,8 @@ import { SkeletonTabla } from '../../components/ui/Skeleton';
 export const PlanesPage: React.FC = () => {
   const { showLoading, hideLoading } = useLoading();
   const toast = useToast();
+  const { tienePermiso } = useAuth();
+  const puedeRegistrar = tienePermiso('lineas_registrar');
 
   const [planes, setPlanes] = useState<PlanTelefonia[]>([]);
   const [telefonias, setTelefonias] = useState<Telefonia[]>([]);
@@ -183,7 +186,7 @@ export const PlanesPage: React.FC = () => {
 
   return (
     <div className="space-y-6 font-fruitela">
-      <EncabezadoPagina icono={VscChecklist} titulo="Planes Telefónicos" descripcion="Administración de planes mensuales por telefonía, control de tarifas y estado de disponibilidad" regresarA="/admin/lineas" acciones={<button onClick={abrirModalRegistro} className="btn btn-md btn-primary"><VscAdd className="h-4 w-4" />Nuevo Plan</button>} />
+      <EncabezadoPagina icono={VscChecklist} titulo="Planes Telefónicos" descripcion="Administración de planes mensuales por telefonía, control de tarifas y estado de disponibilidad" regresarA="/admin/lineas" acciones={puedeRegistrar ? <button onClick={abrirModalRegistro} className="btn btn-md btn-primary"><VscAdd className="h-4 w-4" />Nuevo Plan</button> : undefined} />
 
       <div className="space-y-6">
           {error && (
@@ -325,13 +328,13 @@ export const PlanesPage: React.FC = () => {
                         </td>
                         <td className="px-6 py-4">
                           <div className="flex items-center justify-center gap-3">
-                            <button
+                            {puedeRegistrar && <button
                               onClick={() => abrirModalEdicion(plan)}
                               className="group relative inline-flex items-center justify-center w-8 h-8 rounded-xl bg-amber-500 hover:bg-amber-600 dark:bg-amber-600 dark:hover:bg-amber-700 transition-all text-white shadow-sm hover:shadow-md cursor-pointer"
                               title="Editar Plan"
                             >
                               <VscEdit className="w-4 h-4 text-white" />
-                            </button>
+                            </button>}
                           </div>
                         </td>
                       </tr>

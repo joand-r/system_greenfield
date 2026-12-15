@@ -18,6 +18,8 @@ export interface ResumenDatos {
   taller?: string;
   trabajos?: string[];
   observacion?: string;
+  /** Revisión: la conclusión */
+  detalleRevision?: string;
   accesoriosTiene?: number;
   accesoriosFaltan?: string[];
   fotos: number;
@@ -78,6 +80,13 @@ export const ResumenActividad: React.FC<{ d: ResumenDatos }> = ({ d }) => {
             <p className={`text-2xl font-bold ${d.accesoriosFaltan?.length ? 'text-red-600' : 'text-emerald-600'}`}>{d.accesoriosFaltan?.length ?? 0}</p>
             <p className="text-[11px] font-semibold text-body-color dark:text-body-color-dark">{d.accesoriosFaltan?.length ? `Faltan: ${d.accesoriosFaltan.join(', ')}` : 'No falta ninguno'}</p>
           </div>
+        </div>
+      )}
+
+      {d.tipo === 'REVISION' && (
+        <div className="rounded-xl border border-stroke bg-white p-4 dark:border-stroke-dark dark:bg-dark">
+          <p className="text-[10px] font-bold uppercase text-gray-400">Detalle de la revisión</p>
+          <p className="mt-0.5 whitespace-pre-line text-sm leading-relaxed text-black dark:text-white">{d.detalleRevision || '—'}</p>
         </div>
       )}
 

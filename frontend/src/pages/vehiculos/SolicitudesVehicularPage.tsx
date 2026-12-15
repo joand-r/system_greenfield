@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { VscArrowRight } from 'react-icons/vsc';
+import { usePaginada } from '../../hooks/usePaginada';
 import { BotonRegresar } from '@/components/ui/BotonRegresar';
 import { CampoBusqueda } from '../../components/ui/CampoBusqueda';
 import { SkeletonTabla } from '../../components/ui/Skeleton';
@@ -17,7 +18,7 @@ const FILTROS = [
   { v: '', t: 'Todas' },
 ] as const;
 
-/** Bandeja del operador: todas las solicitudes de mantenimiento de los comerciales */
+/** Bandeja del operador: todas las solicitudes de mantenimiento (de los comerciales y del encargado) */
 export const SolicitudesVehicularPage: React.FC = () => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -41,12 +42,14 @@ export const SolicitudesVehicularPage: React.FC = () => {
     return filtro ? l.filter((s) => s.estado === filtro) : l;
   }, [todas, filtro, busqueda]);
 
+  const pag = usePaginada(visibles, 10, 'solicitudes');
+
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 font-fruitela">
       <BotonRegresar a="/admin/panel/vehiculos/control" destino="Control Vehicular" />
       <div>
         <h1 className="font-titulo text-2xl font-bold text-black dark:text-white">Solicitudes de mantenimiento</h1>
-        <p className="text-xs text-body-color dark:text-body-color-dark">Las que piden los comerciales: descarga el PDF, consigue la firma y reserva con el taller.</p>
+        <p className="text-xs text-body-color dark:text-body-color-dark">Las que piden los comerciales y las que registra el encargado: imprime la hoja, consigue la firma y agenda con el taller.</p>
       </div>
 
       <CampoBusqueda tamano="grande" value={busqueda} onChange={setBusqueda} placeholder="Buscar por placa o taller..." />
@@ -74,14 +77,15 @@ export const SolicitudesVehicularPage: React.FC = () => {
         ) : visibles.length === 0 ? (
           <p className="py-10 text-center text-sm font-semibold text-body-color dark:text-body-color-dark">No hay solicitudes en esta vista.</p>
         ) : (
+          <>
           <ul className="divide-y divide-stroke dark:divide-stroke-dark">
-            {visibles.map((s) => (
+            {pag.visibles.map((s) => (
               <li key={s.id}>
                 <button type="button" onClick={() => navigate(`/admin/panel/vehiculos/control/solicitud/${s.id}`)} className="flex w-full flex-wrap items-center justify-between gap-3 py-3.5 text-left transition-colors hover:bg-gray-light/40 dark:hover:bg-white/[0.03]">
                   <span className="flex min-w-0 items-center gap-3">
                     <span className="rounded-md bg-black px-2 py-0.5 font-mono text-xs font-bold tracking-wider text-white dark:bg-white dark:text-black">{s.placa}</span>
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-bold text-black dark:text-white">{s.comercial}</span>
+                      <span className="block truncate text-sm font-bold text-black dark:text-white">{s.comercial}{s.origen === 'ENCARGADO' && <span className="ml-2 rounded-md bg-gray-light px-1.5 py-0.5 text-[10px] font-bold text-body-color dark:bg-white/10 dark:text-body-color-dark">Registrada por el encargado</span>}</span>
                       <span className="block text-[11px] text-body-color dark:text-body-color-dark">{formatFecha(s.created_at)} · {[s.es_rutinario && 'Rutinario', s.es_reparacion && 'Reparación'].filter(Boolean).join(' y ')}</span>
                     </span>
                   </span>
@@ -90,6 +94,8 @@ export const SolicitudesVehicularPage: React.FC = () => {
               </li>
             ))}
           </ul>
+          {pag.pie}
+          </>
         )}
       </section>
     </div>

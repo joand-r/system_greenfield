@@ -5,7 +5,7 @@ import { BotonRegresar } from '@/components/ui/BotonRegresar';
 import { SkeletonFormulario } from '../../components/ui/Skeleton';
 import ConfirmModal from '../../components/ui/ConfirmModal';
 import { SITUACION_VEHICULO } from '../../components/vehiculos';
-import { DatosSolicitud, ESTADO_SOLICITUD, InsigniaEstadoSolicitud } from '../../components/vehiculos/solicitudes';
+import { DatosSolicitud, EN_TRAMITE, ESTADO_SOLICITUD, InsigniaEstadoSolicitud } from '../../components/vehiculos/solicitudes';
 import type { MiVehiculoDatos, SolicitudMantenimiento } from '../../components/vehiculos/solicitudes';
 import { solicitudService } from '../../services/vehiculos/solicitudes.service';
 import { useLoading } from '../../contexts/LoadingContext';
@@ -46,7 +46,8 @@ export const MiVehiculoDetallePage: React.FC = () => {
   };
 
   const v = datos?.vehiculos.find((x) => String(x.id) === id);
-  const activa = datos?.solicitud_activa && String(datos.solicitud_activa.activo_id) === id ? datos.solicitud_activa : null;
+  // Cada vehículo tiene su propia solicitud en trámite: una persona puede tener varios
+  const activa = datos?.solicitudes.find((s) => String(s.activo_id) === id && EN_TRAMITE.includes(s.estado)) ?? null;
   const historial = (datos?.solicitudes || []).filter((s) => String(s.activo_id) === id);
 
   return (
@@ -83,7 +84,7 @@ export const MiVehiculoDetallePage: React.FC = () => {
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-bold text-black dark:text-white">Solicitud de mantenimiento</span>
                 <span className="block text-xs text-body-color dark:text-body-color-dark">
-                  {activa ? 'Ya tienes una solicitud en trámite; espera a que se complete.' : 'Pide un mantenimiento o reparación para tu vehículo.'}
+                  {activa ? 'Este vehículo ya tiene una solicitud en trámite; espera a que se complete.' : 'Pide un mantenimiento o reparación para tu vehículo.'}
                 </span>
               </span>
               {!activa && <VscArrowRight className="h-5 w-5 shrink-0 text-body-color" />}

@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { VscChevronRight, VscEye, VscEyeClosed, VscSettingsGear } from 'react-icons/vsc';
 import { BotonRegresar } from '../../components/ui/BotonRegresar';
 import { useAuth } from '../../contexts/AuthContext';
-import { ALTO_MENU_ARRIBA_REM, ESPACIO_MENU_REM, useLayout } from '../../layouts/LayoutContext';
+import { useLayout } from '../../layouts/LayoutContext';
 import { Campania, CenterTrials, Lote, MapaCenter, trialsService } from '../../services/trials/trials.service';
 import { VisorMapa, VisorMapaRef, ControlesZoom } from '../../components/trials/VisorMapa';
 import { CapaLotes, CapaMapa, EtiquetasMapa } from '../../components/trials/CapasMapa';
@@ -86,12 +86,13 @@ export const TrialsInicioPage: React.FC = () => {
   const lote: Lote | null = useMemo(() => mapa?.lotes.find((l) => l.id === loteId) ?? null, [mapa, loteId]);
 
   // Pantalla completa: el mapa llena todo y el menú, Regresar y las tarjetas flotan encima
-  const { dock, inmersivo } = useLayout();
+  const { dock, inmersivo, espacioRem, altoRem } = useLayout();
   const [tarjetas, setTarjetas] = useState(true);
   const mostrarTarjetas = tarjetas || !inmersivo;
-  const insL = (dock === 'left' ? ESPACIO_MENU_REM : 0) * REM + 16;
-  const insR = (dock === 'right' ? ESPACIO_MENU_REM : 0) * REM + 16;
-  const insT = (dock === 'top' ? ALTO_MENU_ARRIBA_REM : 0) * REM;
+  // El menú (padre + lista del módulo) flota a la izquierda; su ancho cambia al contraerlo
+  const insL = (dock === 'left' ? espacioRem : 0) * REM + 16;
+  const insR = (dock === 'right' ? espacioRem : 0) * REM + 16;
+  const insT = (dock === 'top' ? altoRem : 0) * REM;
   const anchoDer = mostrarTarjetas ? ANCHO_TARJETAS + 16 : 0;
   const MARGEN_FULL = useMemo(
     () => ({ l: insL, r: insR + anchoDer + 64, t: insT + 112, b: mostrarTarjetas ? 200 : 24 }),
@@ -100,8 +101,8 @@ export const TrialsInicioPage: React.FC = () => {
   const margen = useCallback(() => (inmersivo ? MARGEN_FULL : MARGEN_SM), [inmersivo, MARGEN_FULL]);
   // El menú flotante tapa un borde de la imagen: ahí la imagen puede retirarse un poco para que se vea todo lo importante
   const holgura = useMemo(
-    () => (inmersivo ? { l: dock === 'left' ? 224 : 0, r: dock === 'right' ? 224 : 0, t: dock === 'top' ? 76 : 0 } : undefined),
-    [inmersivo, dock],
+    () => (inmersivo ? { l: dock === 'left' ? Math.round(espacioRem * REM * 0.8) : 0, r: dock === 'right' ? Math.round(espacioRem * REM * 0.8) : 0, t: dock === 'top' ? 76 : 0 } : undefined),
+    [inmersivo, dock, espacioRem],
   );
   // Vista general = encuadrar todos los lotes del center
   const cajaLotes: Caja | null = useMemo(() => {

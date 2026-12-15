@@ -3,6 +3,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina';
 import { useToast } from '../../contexts/ToastContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { movimientoService, Movimiento } from '../../services/activos/movimiento.service';
 import { ModalDetalleMovimiento } from '../../components/activos/modals/ModalDetalleMovimiento';
 import { SkeletonTabla } from '../../components/ui/Skeleton';
@@ -12,9 +13,11 @@ import {
   VscEye,
   VscLocation,
 } from 'react-icons/vsc';
+import { usePaginada } from '../../hooks/usePaginada';
 
 export const MovimientosPage: React.FC = () => {
   const toast = useToast();
+  const { tienePermiso } = useAuth();
 
   const [movimientos, setMovimientos] = useState<Movimiento[]>([]);
   const [busqueda, setBusqueda] = useState('');
@@ -92,6 +95,8 @@ export const MovimientosPage: React.FC = () => {
     });
   }, [movimientos, busqueda]);
 
+  const pag = usePaginada(movimientosFiltrados, 10, 'movimientos');
+
   return (
     <div className="space-y-6 font-fruitela">
       <EncabezadoPagina
@@ -100,7 +105,7 @@ export const MovimientosPage: React.FC = () => {
         descripcion="Auditoría y trazabilidad de transferencias de activos entre sedes o sucursales"
         regresarA="/admin/panel"
         meta={<>Total movimientos registrados: {movimientosFiltrados.length}</>}
-        acciones={
+        acciones={tienePermiso('movimientos_registrar') ?
             <Link
               to="/admin/movimientos/registrar"
               className="btn btn-md btn-primary"
@@ -108,6 +113,7 @@ export const MovimientosPage: React.FC = () => {
               <VscAdd className="h-4 w-4" />
               <span>Registrar Movimiento</span>
             </Link>
+            : undefined
         }
       />
 
@@ -130,6 +136,7 @@ export const MovimientosPage: React.FC = () => {
             <p className="text-sm font-semibold">No se encontraron movimientos registrados</p>
           </div>
         ) : (
+          <>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-stroke bg-gray-light/50 font-bold uppercase tracking-wider text-body-color dark:border-stroke-dark dark:bg-gray-dark/50 dark:text-body-color-dark">
@@ -144,7 +151,7 @@ export const MovimientosPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-stroke dark:divide-stroke-dark">
-                {movimientosFiltrados.map((mov) => (
+                {pag.visibles.map((mov) => (
                   <tr
                     key={mov.id}
                     className="transition-colors hover:bg-gray-light/30 dark:hover:bg-gray-dark/30"
@@ -194,6 +201,8 @@ export const MovimientosPage: React.FC = () => {
               </tbody>
             </table>
           </div>
+          {pag.pie}
+          </>
         )}
       </div>
 

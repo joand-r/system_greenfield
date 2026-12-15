@@ -16,4 +16,15 @@ export class UploadController {
       data,
     };
   }
+
+  @Post('documento')
+  @UseGuards(JwtAuthGuard)
+  async uploadDocumento(@Body() body: { file: string; folder?: string }) {
+    const data = await this.uploadService.uploadDocumento(body.file, body.folder);
+    return {
+      success: true,
+      message: 'Documento subido exitosamente',
+      data,
+    };
+  }
 }

@@ -1,6 +1,7 @@
 import React from 'react';
 import { VscCircleSlash, VscEdit, VscPass, VscTrash } from 'react-icons/vsc';
 import { DefinicionCatalogo, FilaCatalogo } from '../../../services/administracion/catalogos.service';
+import { usePaginada } from '../../../hooks/usePaginada';
 
 interface Props {
   def: DefinicionCatalogo;
@@ -21,7 +22,10 @@ export const TablaCatalogo: React.FC<Props> = ({ def, filas, tituloHijos, selecc
   const columnas = def.campos.filter((c) => !c.soloFormulario && c.tipo !== 'estado');
   // con muchas columnas (productos, variables) se achica el relleno para que Acciones no quede fuera de la vista
   const px = columnas.length + (tituloHijos ? 1 : 0) + (def.tieneEstado ? 1 : 0) >= 5 ? 'px-3' : 'px-5';
+  const pag = usePaginada(filas, 10, 'registros');
+
   return (
+    <>
     <div className="overflow-x-auto">
       <table className="w-full text-left text-xs">
         <thead className="border-b border-stroke bg-gray-light/50 font-bold uppercase tracking-wider text-body-color dark:border-stroke-dark dark:bg-gray-dark/50 dark:text-body-color-dark">
@@ -37,7 +41,7 @@ export const TablaCatalogo: React.FC<Props> = ({ def, filas, tituloHijos, selecc
           </tr>
         </thead>
         <tbody className="divide-y divide-stroke dark:divide-stroke-dark">
-          {filas.map((f) => {
+          {pag.visibles.map((f) => {
             const inactivo = f.estado === 'INACTIVO';
             const activa = seleccionadoId === f.id;
             return (
@@ -78,5 +82,7 @@ export const TablaCatalogo: React.FC<Props> = ({ def, filas, tituloHijos, selecc
         </tbody>
       </table>
     </div>
+    {pag.pie}
+    </>
   );
 };

@@ -25,6 +25,8 @@ import { TelefoniaModule } from './modules/telefonia/telefonia/telefonia.module'
 import { PlanesModule } from './modules/telefonia/planes/planes.module';
 import { ComentariosModule } from './modules/inicio/comentarios/comentarios.module';
 import { UsuariosComercialesModule } from './modules/administracion/usuarios-comerciales/usuarios-comerciales.module';
+import { CajaChicaModule } from './modules/caja-chica/caja-chica.module';
+import { PropiedadesModule } from './modules/propiedades/propiedades.module';
 import { HealthController } from './health.controller';
 
 @Module({
@@ -59,6 +61,8 @@ import { HealthController } from './health.controller';
     PlanesModule,
     ComentariosModule,
     UsuariosComercialesModule,
+    CajaChicaModule,
+    PropiedadesModule,
   ],
 })
 export class AppModule {}

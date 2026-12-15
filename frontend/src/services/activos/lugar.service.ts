@@ -62,28 +62,7 @@ export const lugarService = {
   delete: async (id: number): Promise<void> => {
     const response = await api.delete(`/lugares/${id}`);
     return response.data;
-  },
-
-  // Alias en español para compatibilidad
-  obtenerTodos: async (tipo?: string): Promise<Lugar[]> => {
-    return lugarService.getAll(tipo);
-  },
-
-  obtenerPorId: async (id: number): Promise<Lugar> => {
-    return lugarService.getById(id);
-  },
-
-  crear: async (datos: Omit<Lugar, 'id'> | Partial<Lugar>): Promise<Lugar> => {
-    return lugarService.create(datos);
-  },
-
-  actualizar: async (id: number, datos: Partial<Lugar>): Promise<Lugar> => {
-    return lugarService.update(id, datos);
-  },
-
-  eliminar: async (id: number): Promise<void> => {
-    return lugarService.delete(id);
-  },
+  }
 };
 
 export default lugarService;

@@ -1,0 +1,17 @@
+# Cloudflare Pages: cabeceras (equivalen a las de netlify.toml)
+
+# El service worker (avisos push) y el manifiesto nunca deben quedar en caché
+/sw.js
+  Cache-Control: no-cache
+
+/manifest.webmanifest
+  Cache-Control: no-cache
+
+# Archivos con hash de Vite: caché largo
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin

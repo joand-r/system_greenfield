@@ -13,16 +13,18 @@ import {
   VscEdit,
   VscError,
 } from "react-icons/vsc";
+import { usePaginada } from '../../../hooks/usePaginada';
 
+/** Las acciones que cambian datos son opcionales: sin permiso de registrar no se pasan y no se muestran */
 interface LineasTableProps {
   lineas: Linea[];
   onDetalle: (linea: Linea) => void;
-  onTransferir: (linea: Linea) => void;
-  onCambiarPlan: (linea: Linea) => void;
-  onCambiarEquipo: (linea: Linea) => void;
+  onTransferir?: (linea: Linea) => void;
+  onCambiarPlan?: (linea: Linea) => void;
+  onCambiarEquipo?: (linea: Linea) => void;
   onHistorial: (linea: Linea) => void;
-  onEdicion: (linea: Linea) => void;
-  onBaja: (linea: Linea) => void;
+  onEdicion?: (linea: Linea) => void;
+  onBaja?: (linea: Linea) => void;
 }
 
 export const LineasTable: React.FC<LineasTableProps> = ({
@@ -35,8 +37,11 @@ export const LineasTable: React.FC<LineasTableProps> = ({
   onEdicion,
   onBaja,
 }) => {
+  const pag = usePaginada(lineas, 10, 'líneas');
+
   return (
     <div className="tarjeta overflow-hidden shadow-sm font-fruitela">
+      <>
       <div className="overflow-x-auto">
         <table className="w-full text-xs">
           <thead className="bg-black/5 dark:bg-white/5 border-b border-black/5 dark:border-white/10">
@@ -66,7 +71,7 @@ export const LineasTable: React.FC<LineasTableProps> = ({
           </thead>
           <tbody className="divide-y divide-black/5 dark:divide-white/5">
             {lineas.length > 0 ? (
-              lineas.map((linea) => (
+              pag.visibles.map((linea) => (
                 <tr
                   key={linea.id}
                   className="hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
@@ -149,7 +154,7 @@ export const LineasTable: React.FC<LineasTableProps> = ({
                         <VscEye className="w-4 h-4" />
                       </button>
 
-                      {linea.estado !== "BAJA" && (
+                      {linea.estado !== "BAJA" && onTransferir && (
                         <button
                           onClick={() => onTransferir(linea)}
                           className="w-7 h-7 rounded-lg bg-indigo-500 hover:bg-indigo-600 text-white inline-flex items-center justify-center shadow-sm cursor-pointer transition-colors"
@@ -159,7 +164,7 @@ export const LineasTable: React.FC<LineasTableProps> = ({
                         </button>
                       )}
 
-                      {linea.estado !== "BAJA" && (
+                      {linea.estado !== "BAJA" && onCambiarPlan && (
                         <button
                           onClick={() => onCambiarPlan(linea)}
                           className="w-7 h-7 rounded-lg bg-teal-500 hover:bg-teal-600 text-white inline-flex items-center justify-center shadow-sm cursor-pointer transition-colors"
@@ -169,7 +174,7 @@ export const LineasTable: React.FC<LineasTableProps> = ({
                         </button>
                       )}
 
-                      {linea.estado !== "BAJA" && (
+                      {linea.estado !== "BAJA" && onCambiarEquipo && (
                         <button
                           onClick={() => onCambiarEquipo(linea)}
                           className="w-7 h-7 rounded-lg bg-violet-600 hover:bg-violet-700 text-white inline-flex items-center justify-center shadow-sm cursor-pointer transition-colors"
@@ -187,7 +192,7 @@ export const LineasTable: React.FC<LineasTableProps> = ({
                         <VscHistory className="w-4 h-4" />
                       </button>
 
-                      {linea.estado !== "BAJA" && (
+                      {linea.estado !== "BAJA" && onEdicion && (
                         <button
                           onClick={() => onEdicion(linea)}
                           className="w-7 h-7 rounded-lg bg-amber-500 hover:bg-amber-600 text-white inline-flex items-center justify-center shadow-sm cursor-pointer transition-colors"
@@ -197,7 +202,7 @@ export const LineasTable: React.FC<LineasTableProps> = ({
                         </button>
                       )}
 
-                      {linea.estado !== "BAJA" && (
+                      {linea.estado !== "BAJA" && onBaja && (
                         <button
                           onClick={() => onBaja(linea)}
                           className="w-7 h-7 rounded-lg bg-rose-500 hover:bg-rose-600 text-white inline-flex items-center justify-center shadow-sm cursor-pointer transition-colors"
@@ -220,6 +225,8 @@ export const LineasTable: React.FC<LineasTableProps> = ({
           </tbody>
         </table>
       </div>
+      {pag.pie}
+      </>
     </div>
   );
 };

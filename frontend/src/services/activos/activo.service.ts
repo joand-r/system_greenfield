@@ -35,7 +35,15 @@ export type TipoConstancia =
 
 export type ClasificacionActivo = 
   | 'FIJO'
-  | 'MENOR';
+  | 'MENOR'
+  | 'DIVERSO';
+
+/** Opciones de clasificación, en el orden en que se muestran */
+export const CLASIFICACIONES: { valor: ClasificacionActivo; nombre: string }[] = [
+  { valor: 'FIJO', nombre: 'Activo Fijo' },
+  { valor: 'MENOR', nombre: 'Activo Menor' },
+  { valor: 'DIVERSO', nombre: 'Activos Diversos' },
+];
 
 export interface Activo {
   id: number;
@@ -142,12 +150,16 @@ export interface CrearActivoDTO {
 
 export const getNombreClasificacion = (clasificacion?: ClasificacionActivo | string): string => {
   if (clasificacion === 'MENOR') return 'Activo Menor';
+  if (clasificacion === 'DIVERSO') return 'Activos Diversos';
   return 'Activo Fijo';
 };
 
 export const getColorClasificacion = (clasificacion?: ClasificacionActivo | string): string => {
   if (clasificacion === 'MENOR') {
     return 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400 border-amber-300 dark:border-amber-700/50';
+  }
+  if (clasificacion === 'DIVERSO') {
+    return 'bg-slate-100 text-slate-700 dark:bg-slate-800/50 dark:text-slate-300 border-slate-300 dark:border-slate-600/50';
   }
   return 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-400 border-indigo-300 dark:border-indigo-700/50';
 };
@@ -229,33 +241,13 @@ export const activoService = {
     return response.data;
   },
 
-  obtenerTodos: async (filtros?: {
-    tipo_activo?: string;
-    lugar_id?: number;
-    vista?: string;
-    clasificacion?: string;
-  }) => {
-    const response = await api.get('/activos', { params: filtros });
-    return response.data;
-  },
-
   getById: async (id: number): Promise<Activo> => {
-    const response = await api.get(`/activos/${id}`);
-    return response.data;
-  },
-
-  obtenerPorId: async (id: number) => {
     const response = await api.get(`/activos/${id}`);
     return response.data;
   },
 
   create: async (data: CrearActivoDTO): Promise<Activo> => {
     const response = await api.post('/activos', data);
-    return response.data;
-  },
-
-  crear: async (datos: Partial<Activo> | CrearActivoDTO) => {
-    const response = await api.post('/activos', datos);
     return response.data;
   },
 
@@ -268,26 +260,8 @@ export const activoService = {
     await api.delete(`/activos/${id}`);
   },
 
-  eliminar: async (id: number) => {
-    const response = await api.delete(`/activos/${id}`);
-    return response.data;
-  },
-
-  getByTipo: async (tipo_activo: TipoActivo): Promise<Activo[]> => {
-    return activoService.getAll({ tipo_activo });
-  },
-
-  getByLugar: async (lugar_id: number): Promise<Activo[]> => {
-    return activoService.getAll({ lugar_id });
-  },
-
   getProximoCodigo: async (lugar_id: number): Promise<string> => {
     const response = await api.get(`/activos/proximo-codigo/${lugar_id}`);
     return response.data.codigo;
-  },
-
-  obtenerProximoCodigo: async (lugarId: number) => {
-    const response = await api.get(`/activos/proximo-codigo/${lugarId}`);
-    return response.data;
-  },
+  }
 };

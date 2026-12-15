@@ -35,28 +35,7 @@ export const proveedorService = {
   delete: async (id: number): Promise<void> => {
     const response = await api.delete(`/proveedores/${id}`);
     return response.data;
-  },
-
-  // Alias en español
-  obtenerTodos: async (): Promise<Proveedor[]> => {
-    return proveedorService.getAll();
-  },
-
-  obtenerPorId: async (id: number): Promise<Proveedor> => {
-    return proveedorService.getById(id);
-  },
-
-  crear: async (datos: Omit<Proveedor, 'id'> | Partial<Proveedor>): Promise<Proveedor> => {
-    return proveedorService.create(datos);
-  },
-
-  actualizar: async (id: number, datos: Partial<Proveedor>): Promise<Proveedor> => {
-    return proveedorService.update(id, datos);
-  },
-
-  eliminar: async (id: number): Promise<void> => {
-    return proveedorService.delete(id);
-  },
+  }
 };
 
 export default proveedorService;

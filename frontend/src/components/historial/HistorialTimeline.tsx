@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { VscListFlat, VscTable } from 'react-icons/vsc';
+import { VscArrowRight, VscListFlat, VscTable } from 'react-icons/vsc';
 import { Stepper, StepperStep, StepStatus } from '../ui/Stepper';
 import { formatFechaHora } from '../../utils/fecha';
 import { SegmentedSwitch } from '../ui/SegmentedSwitch';
@@ -25,6 +25,8 @@ export interface HistorialItem {
   resumen?: string;
   /** Contenido detallado (comparaciones antes/después, motivo, etc.) */
   detalle?: React.ReactNode;
+  /** Si se indica, "Detalles" lleva directo a otra pantalla en vez de desplegar el detalle aquí */
+  onDetalle?: () => void;
   /** 'error' pinta el nodo en rojo (p. ej. bajas). Por defecto el más reciente es 'current'. */
   estado?: StepStatus;
 }
@@ -85,7 +87,13 @@ export const HistorialTimeline: React.FC<Props> = ({ items, cargando, vacio = 'A
       </>
     ),
     description: it.descripcion,
-    content: it.detalle,
+    content:
+      it.detalle ??
+      (it.onDetalle && (
+        <button type="button" onClick={it.onDetalle} className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline dark:text-white">
+          Ver detalle completo <VscArrowRight className="h-3.5 w-3.5" />
+        </button>
+      )),
   }));
 
   return (

@@ -2,7 +2,7 @@ import { Controller, Get, Post, Put, Body, Param, Query, Req, ParseIntPipe, UseG
 import { ControlVehicularService } from '../services/control-vehicular.service';
 import {
   CrearPrestamoDto, CrearRevisionDto, CrearMantenimientoDto, CrearSiniestroDto,
-  CerrarActividadDto, ValidarMantenimientoDto, CrearEntregaDto, CrearBajaDto, CrearIncidenciaDto,
+  CerrarActividadDto, ValidarMantenimientoDto, CrearEntregaDto, CrearBajaDto, CrearIncidenciaDto, ActaFirmadaDto,
 } from '../dto/actividad.dto';
 import { JwtAuthGuard } from '@/common/guards/jwt-auth.guard';
 import { ModuloGuard } from '@/common/guards/modulo.guard';
@@ -11,6 +11,13 @@ import { CurrentUser } from '@/common/decorators/current-user.decorator';
 
 @Controller('control-vehicular')
 @UseGuards(JwtAuthGuard, ModuloGuard)
+/**
+ * Permisos de Control Vehicular (cada ruta pide el suyo; en la matriz, activar uno de acción activa también "ver"):
+ *   vehiculos            → ver (todas las consultas GET)
+ *   vehiculos_registrar  → entregas, préstamos, revisiones, mantenimientos, siniestros, incidencias, cierres y actas
+ *   vehiculos_validar    → validar la factura de un mantenimiento
+ *   vehiculos_anular     → anular actividades y dar de baja
+ */
 @Modulo('vehiculos')
 export class ControlVehicularController {
   constructor(private readonly servicio: ControlVehicularService) {}
@@ -43,6 +50,7 @@ export class ControlVehicularController {
   }
 
   // ── Registrar ──
+  @Modulo('vehiculos_registrar')
   @Post('prestamos')
   @HttpCode(HttpStatus.CREATED)
   prestamo(@Body() dto: CrearPrestamoDto, @CurrentUser() u: any, @Req() req: any) {
@@ -50,6 +58,7 @@ export class ControlVehicularController {
   }
 
   /** Acta de entrega (AC-ADM-01): asigna el vehículo a una persona */
+  @Modulo('vehiculos_registrar')
   @Post('entregas')
   @HttpCode(HttpStatus.CREATED)
   entrega(@Body() dto: CrearEntregaDto, @CurrentUser() u: any, @Req() req: any) {
@@ -57,18 +66,21 @@ export class ControlVehicularController {
   }
 
   /** Baja: devuelve el vehículo y termina la asignación */
+  @Modulo('vehiculos_anular')
   @Post('bajas')
   @HttpCode(HttpStatus.CREATED)
   baja(@Body() dto: CrearBajaDto, @CurrentUser() u: any, @Req() req: any) {
     return this.servicio.crearBaja(dto, u?.id, req.ip);
   }
 
+  @Modulo('vehiculos_registrar')
   @Post('revisiones')
   @HttpCode(HttpStatus.CREATED)
   revision(@Body() dto: CrearRevisionDto, @CurrentUser() u: any, @Req() req: any) {
     return this.servicio.crearRevision(dto, u?.id, req.ip);
   }
 
+  @Modulo('vehiculos_registrar')
   @Post('mantenimientos')
   @HttpCode(HttpStatus.CREATED)
   mantenimiento(@Body() dto: CrearMantenimientoDto, @CurrentUser() u: any, @Req() req: any) {
@@ -76,12 +88,14 @@ export class ControlVehicularController {
   }
 
   /** Incidencia: lo que se ve de una camioneta (mal uso, llaves, etc.) con fotos opcionales */
+  @Modulo('vehiculos_registrar')
   @Post('incidencias')
   @HttpCode(HttpStatus.CREATED)
   incidencia(@Body() dto: CrearIncidenciaDto, @CurrentUser() u: any, @Req() req: any) {
     return this.servicio.crearIncidencia(dto, u?.id, req.ip);
   }
 
+  @Modulo('vehiculos_registrar')
   @Post('siniestros')
   @HttpCode(HttpStatus.CREATED)
   siniestro(@Body() dto: CrearSiniestroDto, @CurrentUser() u: any, @Req() req: any) {
@@ -89,16 +103,26 @@ export class ControlVehicularController {
   }
 
   // ── Devolución, validación y anulación ──
+  @Modulo('vehiculos_registrar')
   @Put('actividades/:id/cierre')
   cerrar(@Param('id', ParseIntPipe) id: number, @Body() dto: CerrarActividadDto, @CurrentUser() u: any, @Req() req: any) {
     return this.servicio.cerrar(id, dto, u?.id, req.ip);
   }
 
+  @Modulo('vehiculos_validar')
   @Post('mantenimientos/:id/validar')
   validar(@Param('id', ParseIntPipe) id: number, @Body() dto: ValidarMantenimientoDto, @CurrentUser() u: any, @Req() req: any) {
     return this.servicio.validarMantenimiento(id, dto, u?.id, req.ip);
   }
 
+  /** Acta de entrega ya firmada: foto o PDF */
+  @Modulo('vehiculos_registrar')
+  @Put('entregas/:id/acta-firmada')
+  actaFirmada(@Param('id', ParseIntPipe) id: number, @Body() dto: ActaFirmadaDto, @CurrentUser() u: any, @Req() req: any) {
+    return this.servicio.subirActaFirmada(id, dto, u?.id, req.ip);
+  }
+
+  @Modulo('vehiculos_anular')
   @Put('actividades/:id/anular')
   anular(@Param('id', ParseIntPipe) id: number, @CurrentUser() u: any, @Req() req: any) {
     return this.servicio.anular(id, u?.id, req.ip);

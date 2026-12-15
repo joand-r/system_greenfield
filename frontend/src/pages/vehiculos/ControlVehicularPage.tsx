@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { VscBell } from 'react-icons/vsc';
+import { useNavigate } from 'react-router-dom';
 import { LiaTruckPickupSolid } from 'react-icons/lia';
 import { BotonRegresar } from '@/components/ui/BotonRegresar';
 import { CampoBusqueda } from '../../components/ui/CampoBusqueda';
@@ -8,12 +7,12 @@ import { SkeletonTarjetas } from '../../components/ui/Skeleton';
 import { MenuNuevoEvento } from '../../components/vehiculos';
 import { MenuReportes } from '../../components/vehiculos/reportes';
 import type { VehiculoControl } from '../../components/vehiculos';
-import { SIN_GRUPO, TabsBar, TarjetasGrid, buildGrupos, buildItems, norm } from '../../components/panel';
+import { TabsBar, TarjetasGrid, buildItems, norm } from '../../components/panel';
 import type { PanelData, TabItem } from '../../components/panel';
 import { vehiculoService } from '../../services/vehiculos/vehiculos.service';
 import { useToast } from '../../contexts/ToastContext';
 
-/** Control Vehicular: todas las camionetas por situación y tipo. Al elegir una se abre su actividad, solicitudes y reporte. */
+/** Control Vehicular: todas las camionetas en una sola lista, filtrables por situación. Al elegir una se abre su actividad, solicitudes y reporte. */
 export const ControlVehicularPage: React.FC = () => {
   const toast = useToast();
   const navigate = useNavigate();
@@ -26,7 +25,7 @@ export const ControlVehicularPage: React.FC = () => {
     document.title = 'Control Vehicular | Panel General';
   }, []);
 
-  // Se cargan una vez y se refrescan cada minuto (para ver solicitudes nuevas)
+  // Se cargan una vez y se refrescan cada minuto
   useEffect(() => {
     let vivo = true;
     const cargar = (primera: boolean) =>
@@ -43,10 +42,8 @@ export const ControlVehicularPage: React.FC = () => {
     };
   }, []);
 
-  const pendientes = useMemo(() => vehiculos.reduce((n, v) => n + (v.solicitudes_abiertas || 0), 0), [vehiculos]);
   const datos = useMemo(() => ({ vehiculos }) as unknown as PanelData, [vehiculos]);
   const todos = useMemo(() => buildItems('vehiculos', datos, { onVehiculo: (id) => navigate(`/admin/panel/vehiculos/control/${id}`) }), [datos, navigate]);
-  const grupos = useMemo(() => buildGrupos('vehiculos', datos), [datos]);
 
   const filtrados = useMemo(() => {
     const q = norm(busqueda.trim());
@@ -67,13 +64,11 @@ export const ControlVehicularPage: React.FC = () => {
     ];
   }, [filtrados]);
 
-  // Secciones: por tipo de vehículo
-  const secciones = useMemo(() => {
+  // Lista general (sin separar por modelo ni tipo): solo se filtra por la pestaña de situación
+  const lista = useMemo(() => {
     const cumple = (i: (typeof filtrados)[number]) => (tab === 'todos' ? true : tab === 'SOLICITUDES' ? !!i.aviso : tab === 'ALERTAS' ? !!i.alerta : i.categoria === tab);
-    return [...grupos.map((g) => ({ key: g.key, titulo: g.label })), { key: SIN_GRUPO, titulo: 'Sin tipo' }]
-      .map((s) => ({ ...s, items: filtrados.filter((i) => i.grupo === s.key && cumple(i)) }))
-      .filter((s) => s.items.length > 0);
-  }, [grupos, filtrados, tab]);
+    return filtrados.filter(cumple);
+  }, [filtrados, tab]);
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 font-fruitela">
@@ -90,11 +85,6 @@ export const ControlVehicularPage: React.FC = () => {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link to="/admin/panel/vehiculos/control/solicitudes" className="btn btn-md btn-primary">
-            <VscBell className="h-4 w-4" />
-            Solicitudes
-            {pendientes > 0 && <span className="rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">{pendientes}</span>}
-          </Link>
           <MenuReportes />
           <MenuNuevoEvento />
         </div>
@@ -106,23 +96,18 @@ export const ControlVehicularPage: React.FC = () => {
         <div className="pt-4">
           <TabsBar tabs={tabs} activa={tab} onChange={setTab} etiqueta="Situación" />
         </div>
-        <div className="space-y-8 p-4 sm:p-6">
+        <div className="p-4 sm:p-6">
           {cargando ? (
             <SkeletonTarjetas cantidad={8} conImagen />
-          ) : secciones.length === 0 ? (
-            <TarjetasGrid items={[]} icono={LiaTruckPickupSolid} vacio={busqueda.trim() ? 'No hay resultados para tu búsqueda' : 'No hay vehículos en esta vista'} />
           ) : (
-            secciones.map((s) => (
-              <div key={s.key}>
-                <div className="mb-3 flex items-baseline gap-3">
-                  <h3 className="font-titulo text-base font-bold text-black dark:text-white">{s.titulo}</h3>
-                  <span className="ml-auto text-xs font-semibold text-black/45 dark:text-white/40">
-                    {s.items.length} {s.items.length === 1 ? 'registro' : 'registros'}
-                  </span>
-                </div>
-                <TarjetasGrid items={s.items} icono={LiaTruckPickupSolid} vacio="" />
-              </div>
-            ))
+            <div>
+              {lista.length > 0 && (
+                <p className="mb-3 text-right text-xs font-semibold text-black/45 dark:text-white/40">
+                  {lista.length} {lista.length === 1 ? 'vehículo' : 'vehículos'}
+                </p>
+              )}
+              <TarjetasGrid items={lista} icono={LiaTruckPickupSolid} vacio={busqueda.trim() ? 'No hay resultados para tu búsqueda' : 'No hay vehículos en esta vista'} />
+            </div>
           )}
         </div>
       </section>

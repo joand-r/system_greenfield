@@ -6,7 +6,7 @@ import { AuditoriaService } from '@/database/auditoria.service';
 /** Solicitud lista para mostrar: fechas y horas como texto para que no cambien por zona horaria */
 const SELECT_SOLICITUD = `
   SELECT s.id, s.codigo, s.estado, s.activo_id, mo.placa, a.nombre AS vehiculo, mo.modelo, mo.tipo_vehiculo,
-         s.comercial_id, pe.nombre AS comercial, s.kilometraje, s.es_rutinario, s.es_reparacion,
+         s.comercial_id, COALESCE(s.colaborador_nombre, pe.nombre) AS comercial, s.origen, s.creada_por, cr.nombre AS creada_por_nombre, s.kilometraje, s.es_rutinario, s.es_reparacion,
          s.taller_id, t.nombre AS taller, t.direccion AS taller_direccion, s.observaciones,
          s.fecha_agenda::TEXT AS fecha_agenda,
          TO_CHAR(s.hora_agenda_inicio, 'HH24:MI') AS hora_agenda_inicio,
@@ -17,6 +17,7 @@ const SELECT_SOLICITUD = `
     JOIN activo a        ON a.id = s.activo_id
     JOIN motorizados mo  ON mo.activo_id = s.activo_id
     JOIN usuario pe      ON pe.id = s.comercial_id
+    LEFT JOIN usuario cr ON cr.id = s.creada_por
     LEFT JOIN taller t   ON t.id = s.taller_id
 `;
 
@@ -111,13 +112,18 @@ export class SolicitudRepository {
 
   // ───────────── Cambios ─────────────
 
-  crear(d: any, comercialId: number, activoId: number, ip?: string) {
+  /**
+   * `extra` se usa cuando la solicitud la registra el encargado en nombre de otra persona:
+   * `colaborador_nombre` es quien aparece en la hoja y `creada_por` quien la registró.
+   */
+  crear(d: any, comercialId: number, activoId: number, ip?: string, extra?: { origen: 'COMERCIAL' | 'ENCARGADO'; creada_por: number; colaborador_nombre?: string | null }) {
     return this.transaccion(async (c) => {
       const r = await c.query(
         `INSERT INTO solicitud_mantenimiento
-           (activo_id, comercial_id, kilometraje, es_rutinario, es_reparacion, taller_id, observaciones)
-         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-        [activoId, comercialId, d.kilometraje, d.es_rutinario, d.es_reparacion, d.taller_id, d.observaciones?.trim() || null],
+           (activo_id, comercial_id, kilometraje, es_rutinario, es_reparacion, taller_id, observaciones, origen, creada_por, colaborador_nombre)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+        [activoId, comercialId, d.kilometraje, d.es_rutinario, d.es_reparacion, d.taller_id, d.observaciones?.trim() || null,
+          extra?.origen ?? 'COMERCIAL', extra?.creada_por ?? comercialId, extra?.colaborador_nombre ?? null],
       );
       const id: number = r.rows[0].id;
       for (const t of d.detalles) {
@@ -126,9 +132,15 @@ export class SolicitudRepository {
           [id, t.tipo_mantenimiento_id, t.nota?.trim() || null],
         );
       }
-      await this.auditar(c, id, 'INSERT', { activo_id: activoId, comercial_id: comercialId, ...d }, comercialId, ip);
+      await this.auditar(c, id, 'INSERT', { activo_id: activoId, comercial_id: comercialId, origen: extra?.origen ?? 'COMERCIAL', ...d }, extra?.creada_por ?? comercialId, ip);
       return id;
     });
+  }
+
+  /** Cuántas solicitudes esperan una acción del operador (la insignia roja del menú) */
+  async contarPorAtender(): Promise<number> {
+    const r = await this.db.query(`SELECT COUNT(*)::INT AS n FROM solicitud_mantenimiento WHERE estado::TEXT IN ('PENDIENTE', 'FIRMADA')`);
+    return r.rows[0].n;
   }
 
   /** Pasa la solicitud de un estado a otro (solo si está en alguno de los estados permitidos) */

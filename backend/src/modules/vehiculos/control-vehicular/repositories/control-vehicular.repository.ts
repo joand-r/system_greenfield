@@ -55,7 +55,7 @@ export class ControlVehicularRepository {
     if (!base) return null;
 
     const [fotos, extra] = await Promise.all([
-      this.db.query('SELECT id, url, descripcion FROM actividad_foto WHERE actividad_id = $1 ORDER BY id', [id]),
+      this.db.query('SELECT id, url FROM actividad_foto WHERE actividad_id = $1 ORDER BY id', [id]),
       this.detalleDelTipo(base.tipo, id),
     ]);
     return { ...base, fotos: fotos.rows, ...extra };
@@ -73,7 +73,8 @@ export class ControlVehicularRepository {
           WHERE ra.revision_id = $1 ORDER BY a.nombre`,
         [id],
       );
-      return { accesorios: r.rows };
+      const rev = await this.db.query('SELECT detalle AS detalle_revision FROM actividad_revision WHERE actividad_id = $1', [id]);
+      return { accesorios: r.rows, detalle_revision: rev.rows[0]?.detalle_revision ?? null };
     }
     if (tipo === 'ENTREGA') {
       const [e, acc] = await Promise.all([
@@ -81,7 +82,7 @@ export class ControlVehicularRepository {
           `SELECT receptor_nombre, receptor_ci, receptor_cargo, receptor_zona,
                   veh_placa, veh_modelo, veh_tipo, veh_anho, veh_chasis, capacidad_carga_kg,
                   cond_funcionamiento, cond_sin_danos, cond_fotos, observaciones,
-                  formato_codigo, formato_revision, firmante_nombre, firmante_cargo, origen,
+                  formato_codigo, formato_revision, firmante_nombre, firmante_cargo, origen, acta_firmada_url,
                   (SELECT b.actividad_id FROM actividad_baja b WHERE b.entrega_id = e.actividad_id) AS baja_id
              FROM actividad_entrega e WHERE actividad_id = $1`,
           [id],
@@ -115,7 +116,7 @@ export class ControlVehicularRepository {
     if (tipo === 'MANTENIMIENTO') {
       const [m, d] = await Promise.all([
         this.db.query(
-          `SELECT m.observacion, m.taller_id, t.direccion AS taller_direccion, m.validacion, m.factura_url, m.factura_monto,
+          `SELECT m.observacion, m.taller_id, t.direccion AS taller_direccion, m.validacion, m.factura_url, m.detalle_url, m.factura_monto,
                   m.validacion_nota, m.validado_at, u.nombre AS validado_por_nombre
              FROM actividad_mantenimiento m
              JOIN taller t ON t.id = m.taller_id
@@ -261,7 +262,7 @@ export class ControlVehicularRepository {
   crearRevision(d: any, usuarioId?: number, ip?: string) {
     return this.transaccion(async (c) => {
       const id = await this.crearBase(c, 'REVISION', d, usuarioId);
-      await c.query('INSERT INTO actividad_revision (actividad_id, fecha) VALUES ($1, $2)', [id, d.fecha]);
+      await c.query('INSERT INTO actividad_revision (actividad_id, fecha, detalle) VALUES ($1, $2, $3)', [id, d.fecha, d.detalle?.trim() || null]);
       for (const a of d.accesorios || []) {
         await c.query('INSERT INTO revision_accesorio (revision_id, accesorio_id, tiene) VALUES ($1, $2, $3)', [id, a.accesorio_id, a.tiene]);
       }
@@ -401,11 +402,20 @@ export class ControlVehicularRepository {
       await c.query(
         `UPDATE actividad_mantenimiento
             SET validacion = $2, validacion_nota = $3, factura_url = COALESCE($4, factura_url),
-                factura_monto = COALESCE($5, factura_monto), validado_por = $6, validado_at = CURRENT_TIMESTAMP
+                factura_monto = COALESCE($5, factura_monto), validado_por = $6, validado_at = CURRENT_TIMESTAMP,
+                detalle_url = COALESCE($7, detalle_url)
           WHERE actividad_id = $1`,
-        [id, d.resultado, d.nota?.trim() || null, d.factura_url ?? null, d.factura_monto ?? null, usuarioId ?? null],
+        [id, d.resultado, d.nota?.trim() || null, d.factura_url ?? null, d.factura_monto ?? null, usuarioId ?? null, d.detalle_url ?? null],
       );
       await this.auditar(c, id, 'VALIDACION', { resultado: d.resultado, nota: d.nota, factura_monto: d.factura_monto }, usuarioId, ip);
+    });
+  }
+
+  /** Guarda (o reemplaza) la foto o PDF del acta de entrega firmada */
+  guardarActaFirmada(id: number, url: string, usuarioId?: number, ip?: string) {
+    return this.transaccion(async (c) => {
+      await c.query('UPDATE actividad_entrega SET acta_firmada_url = $2 WHERE actividad_id = $1', [id, url]);
+      await this.auditar(c, id, 'ACTA_FIRMADA', { url }, usuarioId, ip);
     });
   }
 

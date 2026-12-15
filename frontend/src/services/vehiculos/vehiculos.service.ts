@@ -1,4 +1,5 @@
 import { compressImage } from '../../utils/image';
+import { archivoABase64, esImagenPermitida, esPdfArchivo, MAX_PDF_MB } from '../../utils/archivo';
 import api from '../api';
 import { uploadService } from '../upload.service';
 import { CARPETAS_IMAGEN, MODO_DEMO } from '../../config';
@@ -17,8 +18,16 @@ export { MODO_DEMO };
 
 const dato = <T,>(r: any): T => (r?.data?.data !== undefined ? r.data.data : r.data) as T;
 
-/** Lee una foto y devuelve su URL. En demo usa la vista previa local; en real la sube al servidor de imágenes. */
+/** Lee una foto o un PDF y devuelve su URL. En demo usa la vista previa local; en real lo sube al servidor. */
 const subirFoto = async (archivo: File, carpeta: string = CARPETAS_IMAGEN.ACTIVIDAD_VEHICULAR): Promise<string> => {
+  if (esPdfArchivo(archivo)) {
+    if (archivo.size > MAX_PDF_MB * 1024 * 1024) throw new Error(`El PDF pesa más de ${MAX_PDF_MB} MB. Comprímelo o sube uno más liviano.`);
+    const pdf = await archivoABase64(archivo);
+    if (MODO_DEMO) return pdf;
+    const r = await uploadService.uploadDocumento(pdf, carpeta);
+    return r.secure_url || r.url;
+  }
+  if (!esImagenPermitida(archivo)) throw new Error('Solo se aceptan archivos JPG, PNG o PDF.');
   // Se reduce en el navegador (máx. 1000 px, JPEG): una foto de celular de 5 MB sube como ~150 KB
   const base64 = await compressImage(archivo, 1000, 1000, 0.75);
   if (MODO_DEMO) return base64;
@@ -44,6 +53,10 @@ export const vehiculoService = {
 
   crearPrestamo: async (d: CrearPrestamo): Promise<ActividadDetalle> =>
     MODO_DEMO ? servidorDemo.crearPrestamo(d) : dato(await api.post('/control-vehicular/prestamos', d)),
+
+  /** Sube la foto o PDF del acta de entrega ya firmada */
+  subirActaFirmada: async (id: Id, url: string): Promise<ActividadDetalle> =>
+    MODO_DEMO ? servidorDemo.subirActaFirmada(id, url) : dato(await api.put(`/control-vehicular/entregas/${id}/acta-firmada`, { url })),
 
   /** Acta de entrega: asigna el vehículo a una persona */
   crearEntrega: async (d: CrearEntrega): Promise<ActividadDetalle> =>

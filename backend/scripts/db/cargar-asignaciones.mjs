@@ -94,11 +94,22 @@ try {
      veh.placa, veh.modelo ?? null, veh.tipo_vehiculo ?? null, veh.anho ?? null, mo?.chasis ?? null,
      'Asignación cargada sin acta de entrega. Pendiente de regularizar con el acta firmada.'],
   );
-  await client.query(
-    `INSERT INTO bitacora_auditoria (usuario_id, accion, tabla_afectada, registro_id, datos_nuevos)
-     VALUES (NULL, 'ENTREGA', 'actividad_vehicular', $1, $2)`,
-    [id, JSON.stringify({ tipo: 'ENTREGA', origen: 'CARGA_INICIAL', activo_id: veh.id, personal_id: per.id, fecha })],
-  );
+  // La bitácora exige un usuario: se registra a nombre del superadmin (o del primer Administrador)
+  const admin = (await client.query(
+    `SELECT u.id FROM usuario u JOIN roles r ON r.id = u.rol_id
+      WHERE r.nombre = 'Administrador'
+      ORDER BY (LOWER(u.email) = LOWER($1)) DESC, u.id LIMIT 1`,
+    [process.env.SUPERADMIN_EMAIL || 'joandanielrr0@gmail.com'],
+  )).rows[0];
+  if (admin) {
+    await client.query(
+      `INSERT INTO bitacora_auditoria (usuario_id, accion, tabla_afectada, registro_id, datos_nuevos)
+       VALUES ($1, 'ENTREGA', 'actividad_vehicular', $2, $3)`,
+      [admin.id, id, JSON.stringify({ tipo: 'ENTREGA', origen: 'CARGA_INICIAL', activo_id: veh.id, personal_id: per.id, fecha })],
+    );
+  } else {
+    console.log('⚠️  No encontré un usuario Administrador: la asignación se guarda sin registro en la auditoría.');
+  }
 
   // 5. Cómo queda
   const despues = (await client.query('SELECT situacion, comercial_actual, asignado_desde FROM v_vehiculos_control WHERE id = $1', [veh.id])).rows[0];

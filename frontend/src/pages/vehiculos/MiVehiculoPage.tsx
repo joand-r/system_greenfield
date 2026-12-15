@@ -5,11 +5,11 @@ import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina';
 import { SkeletonTarjetas } from '../../components/ui/Skeleton';
 import { AvisoAlertas, SITUACION_VEHICULO } from '../../components/vehiculos';
 import { AvisoNotificaciones } from '../../components/notificaciones';
-import { InsigniaEstadoSolicitud } from '../../components/vehiculos/solicitudes';
+import { EN_TRAMITE, InsigniaEstadoSolicitud } from '../../components/vehiculos/solicitudes';
 import { solicitudService } from '../../services/vehiculos/solicitudes.service';
 import type { MiVehiculoDatos } from '../../components/vehiculos/solicitudes';
 
-/** Mi Vehículo: el comercial ve el vehículo que tiene asignado y entra a sus opciones */
+/** Mi Vehículo: la persona ve los vehículos que tiene asignados (uno o varios) y entra a las opciones de cada uno */
 export const MiVehiculoPage: React.FC = () => {
   const navigate = useNavigate();
   const [datos, setDatos] = useState<MiVehiculoDatos | null>(null);
@@ -17,12 +17,12 @@ export const MiVehiculoPage: React.FC = () => {
 
   useEffect(() => {
     document.title = 'Mi Vehículo';
-    solicitudService.miVehiculo().then(setDatos).catch((e) => setError(e.message || 'No se pudo cargar tu vehículo'));
+    solicitudService.miVehiculo().then(setDatos).catch((e) => setError(e.message || 'No se pudieron cargar tus vehículos'));
   }, []);
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 font-fruitela">
-      <EncabezadoPagina titulo="Mi Vehículo" descripcion="El vehículo que tienes asignado y lo que puedes solicitar" icono={LiaTruckPickupSolid} regresarA={false} />
+      <EncabezadoPagina titulo="Mi Vehículo" descripcion="Los vehículos que tienes asignados y lo que puedes solicitar" icono={LiaTruckPickupSolid} regresarA={false} />
 
       <AvisoNotificaciones />
 
@@ -31,12 +31,12 @@ export const MiVehiculoPage: React.FC = () => {
       ) : !datos ? (
         <SkeletonTarjetas cantidad={1} conImagen={false} className="lg:grid-cols-3" />
       ) : datos.vehiculos.length === 0 ? (
-        <p className="tarjeta p-8 text-center text-sm font-semibold text-body-color dark:text-body-color-dark">Aún no tienes un vehículo asignado.</p>
+        <p className="tarjeta p-8 text-center text-sm font-semibold text-body-color dark:text-body-color-dark">Aún no tienes vehículos asignados.</p>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {datos.vehiculos.map((v) => {
             const sit = SITUACION_VEHICULO[v.situacion];
-            const activa = datos.solicitud_activa && String(datos.solicitud_activa.activo_id) === String(v.id) ? datos.solicitud_activa : null;
+            const activa = datos.solicitudes.find((s) => String(s.activo_id) === String(v.id) && EN_TRAMITE.includes(s.estado)) ?? null;
             return (
               <button
                 key={v.id}

@@ -35,6 +35,7 @@ export class TelefoniaController {
     return { success: true, data };
   }
 
+  @Modulo('lineas_registrar')
   @Post()
   async create(
     @Body() dto: CreateTelefoniaDto,
@@ -45,6 +46,7 @@ export class TelefoniaController {
     return { success: true, data };
   }
 
+  @Modulo('lineas_registrar')
   @Put(':id')
   async update(
     @Param('id', ParseIntPipe) id: number,
@@ -56,6 +58,7 @@ export class TelefoniaController {
     return { success: true, data };
   }
 
+  @Modulo('lineas_registrar')
   @Delete(':id')
   async delete(
     @Param('id', ParseIntPipe) id: number,

@@ -11,6 +11,7 @@ import type { SolicitudMantenimiento } from '../../components/vehiculos/solicitu
 import { vehiculoService } from '../../services/vehiculos/vehiculos.service';
 import { solicitudService } from '../../services/vehiculos/solicitudes.service';
 import { useToast } from '../../contexts/ToastContext';
+import { useAuth } from '../../contexts/AuthContext';
 
 const Dato: React.FC<{ etiqueta: string; valor?: React.ReactNode }> = ({ etiqueta, valor }) => (
   <div>
@@ -24,6 +25,7 @@ export const VehiculoControlPage: React.FC = () => {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
+  const { tienePermiso } = useAuth();
   const [vehiculo, setVehiculo] = useState<VehiculoControl | null>(null);
   const [actividades, setActividades] = useState<ActividadResumen[]>([]);
   const [solicitudes, setSolicitudes] = useState<SolicitudMantenimiento[]>([]);
@@ -74,17 +76,18 @@ export const VehiculoControlPage: React.FC = () => {
               Solicitudes
               {porAtender.length > 0 && <span className="rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">{porAtender.length}</span>}
             </Link>
-            {vehiculo?.entrega_actual_id ? (
+            {!!vehiculo?.entrega_actual_id && tienePermiso('vehiculos_anular') && (
               <Link to={`/admin/panel/vehiculos/control/baja?vehiculo=${vehiculo.id}`} className="btn btn-md btn-secondary">
                 <VscDebugReverseContinue className="h-4 w-4" />
                 Dar de baja
               </Link>
-            ) : vehiculo?.disponible_acta ? (
+            )}
+            {!vehiculo?.entrega_actual_id && vehiculo?.disponible_acta && tienePermiso('vehiculos_registrar') && (
               <Link to={`/admin/panel/vehiculos/control/entrega?vehiculo=${vehiculo.id}`} className="btn btn-md btn-secondary">
                 <VscNewFile className="h-4 w-4" />
                 Acta de entrega
               </Link>
-            ) : null}
+            )}
             <button type="button" onClick={() => setModalReporte(true)} disabled={!vehiculo} className="btn btn-md btn-danger">
               <VscFilePdf className="h-4 w-4" />
               Reporte camioneta

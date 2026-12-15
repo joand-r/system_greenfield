@@ -40,6 +40,7 @@ export class ActivoController {
     return this.activoService.findById(id);
   }
 
+  @Modulo('activos_registrar')
   @Post()
   async create(
     @Body() createActivoDto: CreateActivoDto,
@@ -49,6 +50,7 @@ export class ActivoController {
     return this.activoService.create(createActivoDto, user?.id, req.ip);
   }
 
+  @Modulo('activos_registrar')
   @Put(':id')
   async update(
     @Param('id', ParseIntPipe) id: number,
@@ -59,6 +61,7 @@ export class ActivoController {
     return this.activoService.update(id, updateActivoDto, user?.id, req.ip);
   }
 
+  @Modulo('activos_registrar')
   @Delete(':id')
   async delete(
     @Param('id', ParseIntPipe) id: number,

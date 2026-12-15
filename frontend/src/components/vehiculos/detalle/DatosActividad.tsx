@@ -2,6 +2,7 @@ import React from 'react';
 import { ESTADO_ACTIVIDAD, ESTADO_VALIDACION, TIPO_DANIO, getTipoActividad } from '../tipos';
 import { formatFechaHoraTexto } from '../../../utils/fecha';
 import type { ActividadDetalle } from '../types';
+import { MiniaturaArchivo } from '../MiniaturaArchivo';
 
 const Dato: React.FC<{ etiqueta: string; valor?: React.ReactNode }> = ({ etiqueta, valor }) => (
   <div>
@@ -63,9 +64,7 @@ export const DatosActividad: React.FC<{ a: ActividadDetalle }> = ({ a }) => {
       {esSiniestro && a.licencia_foto_url && (
         <div>
           <p className="mb-2 text-xs font-bold text-black dark:text-white">Foto de la licencia</p>
-          <a href={a.licencia_foto_url} target="_blank" rel="noreferrer" className="block h-24 w-36 overflow-hidden rounded-xl border border-stroke dark:border-stroke-dark">
-            <img src={a.licencia_foto_url} alt="Licencia del conductor" className="h-full w-full object-cover" />
-          </a>
+          <MiniaturaArchivo url={a.licencia_foto_url} alt="Licencia del conductor" className="block h-24 w-36 overflow-hidden rounded-xl border border-stroke dark:border-stroke-dark" />
         </div>
       )}
 
@@ -113,14 +112,19 @@ export const DatosActividad: React.FC<{ a: ActividadDetalle }> = ({ a }) => {
 
       {a.fotos.length > 0 && (
         <div>
-          <p className="mb-2 text-xs font-bold text-black dark:text-white">Fotos ({a.fotos.length})</p>
+          <p className="mb-2 text-xs font-bold text-black dark:text-white">Fotos y documentos ({a.fotos.length})</p>
           <div className="flex flex-wrap gap-2.5">
             {a.fotos.map((f) => (
-              <a key={f.id} href={f.url} target="_blank" rel="noreferrer" className="block h-24 w-24 overflow-hidden rounded-xl border border-stroke dark:border-stroke-dark">
-                <img src={f.url} alt="Foto de la actividad" className="h-full w-full object-cover" />
-              </a>
+              <MiniaturaArchivo key={f.id} url={f.url} alt="Foto de la actividad" />
             ))}
           </div>
+        </div>
+      )}
+
+      {esRevision && (
+        <div className="rounded-xl border border-black/5 bg-gray-50 p-3 dark:border-white/5 dark:bg-white/[0.03]">
+          <p className="text-[10px] font-bold uppercase text-gray-400">Detalle de la revisión</p>
+          <p className="mt-0.5 whitespace-pre-line text-sm leading-relaxed text-black dark:text-white">{a.detalle_revision || 'Sin detalle (revisión registrada antes de pedirlo).'}</p>
         </div>
       )}
     </div>

@@ -33,28 +33,7 @@ export const marcaService = {
   delete: async (id: number): Promise<void> => {
     const response = await api.delete(`/marcas/${id}`);
     return response.data;
-  },
-
-  // Alias en español
-  obtenerTodos: async (): Promise<Marca[]> => {
-    return marcaService.getAll();
-  },
-
-  obtenerPorId: async (id: number): Promise<Marca> => {
-    return marcaService.getById(id);
-  },
-
-  crear: async (datos: Omit<Marca, 'id'> | Partial<Marca>): Promise<Marca> => {
-    return marcaService.create(datos);
-  },
-
-  actualizar: async (id: number, datos: Partial<Marca>): Promise<Marca> => {
-    return marcaService.update(id, datos);
-  },
-
-  eliminar: async (id: number): Promise<void> => {
-    return marcaService.delete(id);
-  },
+  }
 };
 
 export default marcaService;

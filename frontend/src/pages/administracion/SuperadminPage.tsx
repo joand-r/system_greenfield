@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
+import { useParams } from 'react-router-dom';
 import { EncabezadoPagina } from '@/components/ui/EncabezadoPagina';
 import { useLoading } from '../../contexts/LoadingContext';
 import { useToast } from '../../contexts/ToastContext';
@@ -26,6 +28,7 @@ import {
   VscChevronDown,
   VscChevronUp,
   VscClose } from 'react-icons/vsc';
+import { usePaginada } from '../../hooks/usePaginada';
 
 const ACCIONES = ['INSERT', 'UPDATE', 'DELETE', 'LOGIN', 'LOGOUT', 'PERMISO_ROL', 'PERMISO_USUARIO'];
 
@@ -34,7 +37,9 @@ export const SuperadminPage: React.FC = () => {
   const { user: currentUser } = useAuth();
   const toast = useToast();
 
-  const [activeTab, setActiveTab] = useState<'usuarios' | 'permisos' | 'bitacora' | 'backups'>('usuarios');
+  // La sección viene de la dirección: /admin/superadmin/usuarios, /permisos, /bitacora o /backups (la lista está en el menú)
+  const { tab } = useParams<{ tab?: string }>();
+  const activeTab = (['usuarios', 'permisos', 'bitacora', 'backups'].includes(tab ?? '') ? tab : 'usuarios') as 'usuarios' | 'permisos' | 'bitacora' | 'backups';
 
   // Estados de Usuarios
   const [usuarios, setUsuarios] = useState<UsuarioAdmin[]>([]);
@@ -72,7 +77,7 @@ export const SuperadminPage: React.FC = () => {
   const [cargandoBackups, setCargandoBackups] = useState(true);
 
   useEffect(() => {
-    document.title = 'Panel Superadministrador';
+    document.title = 'Administración';
     cargarUsuariosYRoles();
     cargarStatsBitacora();
   }, []);
@@ -256,35 +261,15 @@ export const SuperadminPage: React.FC = () => {
     }
   };
 
+  const pagU = usePaginada(usuarios, 10, 'usuarios');
+
+  const pagR = usePaginada(registros, 15, 'registros');
+
   return (
     <div className="space-y-6 font-fruitela">
-      <EncabezadoPagina icono={VscShield} titulo="Panel Superadministrador" descripcion="Gestión integral de credenciales, roles, bitácora de auditoría inmutable y base de datos" regresarA="/admin/panel" />
+      <EncabezadoPagina icono={VscShield} titulo="Administración" regresarA="/admin/panel" />
 
-      {/* Tabs */}
-      <div className="flex gap-2 border-b border-stroke pb-3 dark:border-stroke-dark">
-        {[
-          { id: 'usuarios', label: 'Gestión de Usuarios', icon: VscAccount },
-          { id: 'permisos', label: 'Permisos por Módulo', icon: VscLock },
-          { id: 'bitacora', label: 'Bitácora de Auditoría', icon: VscHistory },
-          { id: 'backups', label: 'Copias de Seguridad (DB)', icon: VscDatabase },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all cursor-pointer ${
-                activeTab === tab.id
-                  ? 'bg-primary text-white shadow-btn'
-                  : 'bg-white text-body-color hover:bg-gray-light dark:bg-dark dark:text-body-color-dark dark:hover:bg-gray-dark'
-              }`}
-            >
-              <Icon className="h-4 w-4" />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      {/* La lista de secciones (usuarios, permisos, bitácora, copias) está en el menú, pegada al módulo Administración */}
 
       {activeTab === 'permisos' && <MatrizPermisos />}
 
@@ -311,6 +296,7 @@ export const SuperadminPage: React.FC = () => {
             <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">{errorCarga}</p>
           )}
 
+          <>
           <div className="overflow-hidden tarjeta">
             {cargandoUsuarios ? (
               <SkeletonTabla sinMarco filas={5} columnas={5} />
@@ -326,7 +312,7 @@ export const SuperadminPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stroke dark:divide-stroke-dark">
-                  {usuarios.map((u) => (
+                  {pagU.visibles.map((u) => (
                     <tr key={u.id} className="transition-colors hover:bg-gray-light/30 dark:hover:bg-gray-dark/30">
                       <td className="px-6 py-4 font-bold text-black dark:text-white">{u.nombre}</td>
                       <td className="px-6 py-4 font-mono text-body-color dark:text-body-color-dark">
@@ -367,6 +353,8 @@ export const SuperadminPage: React.FC = () => {
               </table>
             )}
           </div>
+          {pagU.pie}
+          </>
         </div>
       )}
 
@@ -430,6 +418,7 @@ export const SuperadminPage: React.FC = () => {
           </div>
 
           {/* Tabla Bitácora */}
+          <>
           <div className="overflow-hidden tarjeta">
             {cargandoBitacora ? (
               <SkeletonTabla sinMarco filas={8} columnas={6} />
@@ -446,7 +435,7 @@ export const SuperadminPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stroke dark:divide-stroke-dark">
-                  {registros.map((r) => (
+                  {pagR.visibles.map((r) => (
                     <React.Fragment key={r.id}>
                       <tr className="transition-colors hover:bg-gray-light/30 dark:hover:bg-gray-dark/30">
                         <td className="px-6 py-4 font-mono font-medium text-body-color dark:text-body-color-dark">
@@ -515,6 +504,8 @@ export const SuperadminPage: React.FC = () => {
               </table>
             )}
           </div>
+          {pagR.pie}
+          </>
         </div>
       )}
 
@@ -580,7 +571,7 @@ export const SuperadminPage: React.FC = () => {
       )}
 
       {/* Modal Crear / Editar Usuario */}
-      {modalUsuario && (
+      {modalUsuario && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
           <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-gray-dark border border-stroke dark:border-stroke-dark animate-scaleIn">
             <div className="flex items-center justify-between border-b border-stroke pb-3 dark:border-stroke-dark">
@@ -720,7 +711,8 @@ export const SuperadminPage: React.FC = () => {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
       {/* Modal Confirmar Eliminación */}

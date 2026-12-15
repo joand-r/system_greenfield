@@ -12,8 +12,10 @@ import {
   VscKey,
   VscChecklist,
   VscBroadcast,
+  VscCreditCard,
+  VscSymbolField,
 } from 'react-icons/vsc';
-import { LiaTruckPickupSolid } from 'react-icons/lia';
+import { LiaTruckPickupSolid, LiaTractorSolid } from 'react-icons/lia';
 
 /** Un CRUD básico de la página Gestión */
 export interface SeccionGestion {
@@ -63,6 +65,25 @@ export const GRUPOS_GESTION: GrupoGestion[] = [
       { slug: 'accesorios', titulo: 'Accesorios', icono: VscExtensions, permiso: 'accesorios' },
       { slug: 'tipos-mantenimiento', titulo: 'Tipos de mantenimiento', icono: VscTools, permiso: 'tipos_mantenimiento' },
       { slug: 'talleres', titulo: 'Talleres', icono: VscBriefcase, permiso: 'talleres' },
+    ],
+  },
+  {
+    clave: 'caja_chica',
+    titulo: 'Caja chica',
+    icono: VscCreditCard,
+    secciones: [
+      { slug: 'cajas-chicas', titulo: 'Cajas chicas', icono: VscCreditCard, permiso: 'caja_config' },
+      { slug: 'tipos-gasto', titulo: 'Tipos de gasto', icono: VscChecklist, permiso: 'caja_config' },
+    ],
+  },
+  {
+    clave: 'propiedades',
+    titulo: 'Propiedades',
+    icono: LiaTractorSolid,
+    secciones: [
+      { slug: 'listas-propiedades', titulo: 'Listas de valores', icono: VscChecklist, permiso: 'prop_config' },
+      { slug: 'personal-propiedades', titulo: 'Personal por propiedad', icono: VscOrganization, permiso: 'prop_config' },
+      { slug: 'campanas', titulo: 'Campañas', icono: VscSymbolField, permiso: 'prop_config' },
     ],
   },
   {

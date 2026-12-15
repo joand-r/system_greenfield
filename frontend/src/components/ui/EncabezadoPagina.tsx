@@ -6,6 +6,8 @@ import { useEmbebido } from './EmbebidoContext';
 interface Props {
   titulo: string;
   descripcion?: string;
+  /** Elemento junto al título (p. ej. un icono de información con su leyenda) */
+  junto?: React.ReactNode;
   icono?: IconType;
   /** Ruta del botón Regresar. `false` para no mostrarlo (p. ej. en el Panel General). */
   regresarA?: string | false;
@@ -19,7 +21,7 @@ interface Props {
  * Encabezado ÚNICO de todas las páginas: Regresar, ícono + título + descripción, y acciones a la derecha.
  * (Reemplaza al antiguo Breadcrumb y a los "segundos encabezados" de cada listado.)
  */
-export const EncabezadoPagina: React.FC<Props> = ({ titulo, descripcion, icono: Icono, regresarA = '/admin/panel', meta, acciones }) => {
+export const EncabezadoPagina: React.FC<Props> = ({ titulo, descripcion, junto, icono: Icono, regresarA = '/admin/panel', meta, acciones }) => {
   const embebido = useEmbebido();
   return (
   <header className="space-y-3 font-fruitela">
@@ -33,7 +35,14 @@ export const EncabezadoPagina: React.FC<Props> = ({ titulo, descripcion, icono: 
           </span>
         )}
         <div className="min-w-0">
-          <h1 className="font-titulo text-2xl font-bold text-black dark:text-white">{titulo}</h1>
+          {junto ? (
+            <div className="flex items-center gap-2">
+              <h1 className="font-titulo text-2xl font-bold text-black dark:text-white">{titulo}</h1>
+              {junto}
+            </div>
+          ) : (
+            <h1 className="font-titulo text-2xl font-bold text-black dark:text-white">{titulo}</h1>
+          )}
           {descripcion && <p className="text-xs text-body-color dark:text-body-color-dark">{descripcion}</p>}
         </div>
       </div>

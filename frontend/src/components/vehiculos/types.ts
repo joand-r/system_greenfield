@@ -89,7 +89,6 @@ export interface ActividadResumen {
 export interface FotoActividad {
   id: Id;
   url: string;
-  descripcion?: string | null;
 }
 
 export interface DetalleMantenimientoItem {
@@ -120,11 +119,17 @@ export interface ActividadDetalle extends ActividadResumen {
   fotos: FotoActividad[];
   km_devolucion?: number | null;
   accesorios?: AccesorioRevisado[];
+  /** Revisión: la conclusión a la que se llegó */
+  detalle_revision?: string | null;
+  /** Entrega: foto o PDF del acta ya firmada */
+  acta_firmada_url?: string | null;
   // mantenimiento
   observacion?: string | null;
   taller_id?: Id;
   taller_direccion?: string | null;
   factura_url?: string | null;
+  /** Detalle del mantenimiento que entrega el taller (foto o PDF) */
+  detalle_url?: string | null;
   factura_monto?: string | number | null;
   validacion_nota?: string | null;
   validado_at?: string | null;
@@ -214,7 +219,7 @@ interface Periodo {
 export type CrearPrestamo = DatosBase & Periodo;
 /** Incidencia: la persona y el kilometraje los pone el sistema; sin fecha ni hora usa las del día */
 export type CrearIncidencia = { activo_id: Id; descripcion: string; fotos?: string[]; fecha?: string; hora?: string };
-export type CrearRevision = DatosBase & { fecha: string; accesorios: { accesorio_id: Id; tiene: boolean }[] };
+export type CrearRevision = DatosBase & { fecha: string; accesorios: { accesorio_id: Id; tiene: boolean }[]; /** Conclusión de la revisión */ detalle: string };
 export type CrearMantenimiento = DatosBase &
   Periodo & { observacion?: string; taller_id: Id; detalles: { tipo_mantenimiento_id: Id; nota?: string }[] };
 
@@ -277,6 +282,7 @@ export interface ValidarMantenimiento {
   resultado: 'VALIDADO' | 'OBSERVADO';
   nota?: string;
   factura_url?: string;
+  detalle_url?: string;
   factura_monto?: number;
   detalles: { id: Id; realizado: boolean }[];
 }

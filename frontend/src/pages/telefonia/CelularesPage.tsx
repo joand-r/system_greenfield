@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina';
 import { useLoading } from '../../contexts/LoadingContext';
 import { useToast } from '../../contexts/ToastContext';
+import { useAuth } from '../../contexts/AuthContext';
 import {
   lineaService,
   CelularLinea,
@@ -27,10 +28,13 @@ import {
   VscTrash,
   VscAdd,
 } from 'react-icons/vsc';
+import { usePaginada } from '../../hooks/usePaginada';
 
 export const CelularesPage: React.FC = () => {
   const { showLoading, hideLoading } = useLoading();
   const toast = useToast();
+  const { tienePermiso } = useAuth();
+  const puedeRegistrar = tienePermiso('celulares_registrar');
 
   const [celulares, setCelulares] = useState<CelularLinea[]>([]);
   const [marcas, setMarcas] = useState<Marca[]>([]);
@@ -210,6 +214,8 @@ export const CelularesPage: React.FC = () => {
     });
   }, [celulares, vistaTab, filtroEstado, filtroMarca, filtroLugar, busqueda]);
 
+  const pag = usePaginada(celularesFiltrados, 10, 'celulares');
+
   return (
     <div className="space-y-6 font-fruitela">
       <EncabezadoPagina
@@ -218,7 +224,8 @@ export const CelularesPage: React.FC = () => {
         descripcion="Gestión técnica y estado operativo de teléfonos corporativos y asignaciones SIM"
         regresarA="/admin/lineas"
         meta={<>Total dispositivos: {celularesFiltrados.length}</>}
-        acciones={
+        // Registrar un celular nuevo es registrar un activo
+        acciones={tienePermiso('activos_registrar') ?
             <Link
               to="/admin/activos/registrar"
               className="btn btn-md btn-primary"
@@ -226,6 +233,7 @@ export const CelularesPage: React.FC = () => {
               <VscAdd className="h-4 w-4" />
               <span>Registrar Nuevo Celular</span>
             </Link>
+            : undefined
         }
       />
 
@@ -298,6 +306,7 @@ export const CelularesPage: React.FC = () => {
             <p className="text-sm font-semibold">No se encontraron celulares para los filtros seleccionados</p>
           </div>
         ) : (
+          <>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-stroke bg-gray-light/50 font-bold uppercase tracking-wider text-body-color dark:border-stroke-dark dark:bg-gray-dark/50 dark:text-body-color-dark">
@@ -312,7 +321,7 @@ export const CelularesPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-stroke dark:divide-stroke-dark">
-                {celularesFiltrados.map((cel) => (
+                {pag.visibles.map((cel) => (
                   <tr
                     key={cel.id}
                     className="transition-colors hover:bg-gray-light/30 dark:hover:bg-gray-dark/30"
@@ -365,14 +374,14 @@ export const CelularesPage: React.FC = () => {
                         >
                           <VscEye className="h-4 w-4" />
                         </button>
-                        <button
+                        {puedeRegistrar && <button
                           onClick={() => abrirModalCambiarEstado(cel)}
                           className="rounded-lg p-1.5 text-amber-500 hover:bg-amber-500/10 transition-colors cursor-pointer"
                           title="Cambiar Estado Operativo"
                         >
                           <VscSync className="h-4 w-4" />
-                        </button>
-                        {cel.estado_operativo !== 'BAJA' && (
+                        </button>}
+                        {puedeRegistrar && cel.estado_operativo !== 'BAJA' && (
                           <button
                             onClick={() => abrirModalBaja(cel)}
                             className="rounded-lg p-1.5 text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
@@ -388,6 +397,8 @@ export const CelularesPage: React.FC = () => {
               </tbody>
             </table>
           </div>
+          {pag.pie}
+          </>
         )}
       </div>
 

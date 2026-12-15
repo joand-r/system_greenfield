@@ -34,6 +34,7 @@ export class MovimientoController {
     return this.movimientoService.findById(id);
   }
 
+  @Modulo('movimientos_registrar')
   @Post()
   async create(
     @Body() createMovimientoDto: CreateMovimientoDto,
@@ -43,6 +44,7 @@ export class MovimientoController {
     return this.movimientoService.create(createMovimientoDto, user?.id, req.ip);
   }
 
+  @Modulo('movimientos_registrar')
   @Put(':id')
   async update(
     @Param('id', ParseIntPipe) id: number,
@@ -53,6 +55,7 @@ export class MovimientoController {
     return this.movimientoService.update(id, body, user?.id, req.ip);
   }
 
+  @Modulo('movimientos_registrar')
   @Delete(':id')
   async delete(
     @Param('id', ParseIntPipe) id: number,

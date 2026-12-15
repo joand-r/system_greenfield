@@ -5,8 +5,6 @@ export type { Periodo } from './CamposPeriodo';
 export { FotosActividad } from './FotosActividad';
 export type { FotoItem } from './FotosActividad';
 export { ChecklistAccesorios } from './ChecklistAccesorios';
-export { DetalleMantenimiento } from './DetalleMantenimiento';
-export type { TrabajoMantenimiento } from './DetalleMantenimiento';
 export { ResumenActividad } from './ResumenActividad';
 export type { ResumenDatos } from './ResumenActividad';
 export { SeccionConductor } from './SeccionSiniestro';

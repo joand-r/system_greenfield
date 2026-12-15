@@ -20,6 +20,7 @@ export class ReportesController {
   }
 
   /** Fecha estimada de entrega, observaciones y "Se quedó en" de una camioneta */
+  @Modulo('vehiculos_registrar')
   @Put('detalle-camionetas/seguimiento')
   guardarSeguimiento(@Body() dto: GuardarSeguimientoDto, @CurrentUser() u: any) {
     return this.servicio.guardarSeguimiento(dto, u?.id);

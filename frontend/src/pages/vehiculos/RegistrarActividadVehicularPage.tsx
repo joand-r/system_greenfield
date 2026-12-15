@@ -13,9 +13,9 @@ import { hoyISO, horaAhora } from '../../utils/fecha';
 import { TIPOS_REGISTRABLES, getTipoActividad } from '../../components/vehiculos/tipos';
 import type { OpcionesFormulario, TipoActividad, VehiculoControl } from '../../components/vehiculos/types';
 import {
-  CamposPeriodo, ChecklistAccesorios, DanioTercero, DetalleMantenimiento, FotosActividad, ResumenActividad, SelectorTipoActividad, SelectorVehiculo, SeccionConductor,
+  CamposPeriodo, ChecklistAccesorios, DanioTercero, FotosActividad, ResumenActividad, SelectorTipoActividad, SelectorVehiculo, SeccionConductor,
 } from '../../components/vehiculos/registro';
-import type { DatosConductor, DatosDanio, FotoItem, Periodo, TrabajoMantenimiento } from '../../components/vehiculos/registro';
+import type { DatosConductor, DatosDanio, FotoItem, Periodo } from '../../components/vehiculos/registro';
 
 const PASOS = [
   { id: 1, title: 'Datos' },
@@ -25,7 +25,7 @@ const PASOS = [
 
 const TIPOS_VALIDOS: TipoActividad[] = TIPOS_REGISTRABLES.map((t) => t.value);
 
-/** Registrar una actividad vehicular (préstamo, revisión, mantenimiento o siniestro) en 3 pasos. La entrega y la baja tienen su propia pantalla. */
+/** Registrar una actividad vehicular (préstamo, revisión o siniestro) en 3 pasos. La entrega, la baja, la incidencia y el mantenimiento tienen su propia pantalla. */
 export const RegistrarActividadVehicularPage: React.FC = () => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -48,9 +48,8 @@ export const RegistrarActividadVehicularPage: React.FC = () => {
   // Detalle por tipo
   const [fotos, setFotos] = useState<FotoItem[]>([]);
   const [accesorios, setAccesorios] = useState<Record<string, boolean | undefined>>({});
-  const [taller, setTaller] = useState('');
-  const [trabajos, setTrabajos] = useState<TrabajoMantenimiento[]>([]);
-  const [observacion, setObservacion] = useState('');
+  /** Revisión: la conclusión a la que se llegó */
+  const [detalleRevision, setDetalleRevision] = useState('');
 
   // Siniestro
   const [lugar, setLugar] = useState('');
@@ -61,6 +60,12 @@ export const RegistrarActividadVehicularPage: React.FC = () => {
 
   useEffect(() => {
     document.title = 'Registrar actividad | Control Vehicular';
+    // El mantenimiento ya no se llena aquí: sigue el camino de la solicitud (hoja, firma, agenda, taller y factura)
+    if (params.get('tipo') === 'MANTENIMIENTO') {
+      const v = params.get('vehiculo');
+      navigate(`/admin/panel/vehiculos/control/mantenimiento/nuevo${v ? `?vehiculo=${v}` : ''}`, { replace: true });
+      return;
+    }
     vehiculoService.opciones().then(setOpciones).catch((e) => toast.error('Error', e.message || 'No se pudieron cargar las opciones'));
     const id = params.get('vehiculo');
     if (id) vehiculoService.obtenerVehiculo(id).then(setVehiculo).catch(() => undefined);
@@ -114,6 +119,7 @@ export const RegistrarActividadVehicularPage: React.FC = () => {
     if (tipo === 'REVISION') {
       const faltan = accesoriosAplican.filter((a) => accesorios[String(a.id)] === undefined).length;
       if (faltan) err('accesorios', `Faltan ${faltan} accesorios por marcar (Tiene / No tiene).`, e);
+      if (!detalleRevision.trim()) err('detalle_revision', 'Escribe el detalle de la revisión: la conclusión a la que llegaste.', e);
     }
     if (tipo === 'SINIESTRO') {
       if (conductor.esComercial && !vehiculo?.comercial_actual) err('conductor', 'Este vehículo no tiene responsable asignado: indica quién conducía.', e);
@@ -128,10 +134,6 @@ export const RegistrarActividadVehicularPage: React.FC = () => {
           if (!t.placa.trim()) err(`t${i}p`, 'Requerido', e);
         });
       }
-    }
-    if (tipo === 'MANTENIMIENTO') {
-      if (!taller) err('taller', 'Selecciona el taller.', e);
-      if (!trabajos.length) err('trabajos', 'Elige al menos un trabajo del mantenimiento.', e);
     }
     setErrores(e);
     return Object.keys(e).length === 0;
@@ -179,22 +181,12 @@ export const RegistrarActividadVehicularPage: React.FC = () => {
                   danio_descripcion: danio.abierto ? danio.descripcion.trim() : undefined,
                   terceros: danio.abierto ? danio.terceros : [],
                 })
-            : tipo === 'REVISION'
-              ? await vehiculoService.crearRevision({
-                  ...base,
-                  fecha: periodo.fecha_inicio,
-                  accesorios: accesoriosAplican.map((a) => ({ accesorio_id: a.id, tiene: !!accesorios[String(a.id)] })),
-                })
-              : await vehiculoService.crearMantenimiento({
-                  ...base,
-                  fotos: undefined,
-                  motivo: undefined,
-                  ...inicio,
-                  ...fin,
-                  observacion: observacion.trim() || undefined,
-                  taller_id: taller,
-                  detalles: trabajos.map((t) => ({ tipo_mantenimiento_id: t.tipo_mantenimiento_id, nota: t.nota.trim() || undefined })),
-                });
+            : await vehiculoService.crearRevision({
+                ...base,
+                fecha: periodo.fecha_inicio,
+                accesorios: accesoriosAplican.map((a) => ({ accesorio_id: a.id, tiene: !!accesorios[String(a.id)] })),
+                detalle: detalleRevision.trim(),
+              });
       toast.success('Actividad registrada', `${creada.codigo} · ${info?.label}`);
       navigate(`/admin/panel/vehiculos/control/actividad/${creada.id}`, { replace: true });
     } catch (e: any) {
@@ -214,11 +206,9 @@ export const RegistrarActividadVehicularPage: React.FC = () => {
     horaInicio: tipo === 'REVISION' ? undefined : periodo.hora_inicio,
     fechaFin: periodo.fecha_fin,
     horaFin: periodo.hora_fin,
-    taller: opciones?.talleres.find((t) => String(t.id) === taller)?.nombre,
-    trabajos: trabajos.map((t) => opciones?.tipos_mantenimiento.find((x) => String(x.id) === String(t.tipo_mantenimiento_id))?.nombre || ''),
-    observacion,
     accesoriosTiene: accesoriosAplican.filter((a) => accesorios[String(a.id)]).length,
     accesoriosFaltan: accesoriosAplican.filter((a) => accesorios[String(a.id)] === false).map((a) => a.nombre),
+    detalleRevision,
     fotos: fotos.length,
     lugar,
     conductor: conductor.esComercial ? vehiculo?.comercial_actual ?? undefined : conductor.nombre,
@@ -299,11 +289,9 @@ export const RegistrarActividadVehicularPage: React.FC = () => {
                       />
                     )}
 
-                    {tipo !== 'MANTENIMIENTO' && (
-                      <CampoFormulario etiqueta={tipo === 'SINIESTRO' ? 'Qué ocurrió' : 'Motivo'}>
-                        <textarea rows={3} className="campo resize-none" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="" />
-                      </CampoFormulario>
-                    )}
+                    <CampoFormulario etiqueta={tipo === 'SINIESTRO' ? 'Qué ocurrió' : 'Motivo'}>
+                      <textarea rows={3} className="campo resize-none" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="" />
+                    </CampoFormulario>
                   </>
                 )}
               </div>
@@ -335,25 +323,12 @@ export const RegistrarActividadVehicularPage: React.FC = () => {
                   <>
                     <ChecklistAccesorios accesorios={accesoriosAplican} valores={accesorios} onChange={(id, v) => { setAccesorios((a) => ({ ...a, [id]: v })); setErrores({}); }} error={errores.accesorios} />
                     <FotosActividad fotos={fotos} onChange={setFotos} />
+                    <CampoFormulario etiqueta="Detalle de la revisión" requerido error={errores.detalle_revision} ayuda="Es la conclusión: qué encontraste y en qué estado quedó el vehículo.">
+                      <textarea rows={4} maxLength={2000} className="campo resize-none" value={detalleRevision} onChange={(e) => { setDetalleRevision(e.target.value); setErrores({}); }} placeholder="Ej: El vehículo está en buen estado general; se sugiere cambiar las llantas traseras en el próximo mantenimiento." />
+                    </CampoFormulario>
                   </>
                 )}
 
-                {tipo === 'MANTENIMIENTO' && (
-                  <>
-                    <CampoFormulario etiqueta="Taller" requerido error={errores.taller}>
-                      <SearchableSelect
-                        placeholder="Selecciona un taller..."
-                        value={taller}
-                        options={opciones.talleres.map((t) => ({ id: t.id, label: t.nombre, sublabel: t.direccion }))}
-                        onChange={(v) => { setTaller(v); setErrores({}); }}
-                      />
-                    </CampoFormulario>
-                    <DetalleMantenimiento tipos={opciones.tipos_mantenimiento} value={trabajos} onChange={(v) => { setTrabajos(v); setErrores({}); }} error={errores.trabajos} />
-                    <CampoFormulario etiqueta="Observación">
-                      <textarea rows={3} className="campo resize-none" value={observacion} onChange={(e) => setObservacion(e.target.value)} placeholder="" />
-                    </CampoFormulario>
-                  </>
-                )}
               </div>
             )}
 

@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
-import { Sidebar, Dock } from '../components/layout/Sidebar';
+import { Sidebar, Dock, type MedidaMenu } from '../components/layout/Sidebar';
 import { Header } from '../components/layout/Header';
 import { LayoutContext } from './LayoutContext';
 
 const DOCK_KEY = 'sidebar-dock';
+const COLAPSADO_KEY = 'menu-contraido';
+const SECUNDARIO_KEY = 'menu-secundario-contraido';
+const REM = 16;
 const DESKTOP_QUERY = '(min-width: 992px)';
 // Pantallas donde Trials se ve a pantalla completa (el mapa llena todo y el menú flota encima)
 const INMERSIVO_QUERY = '(min-width: 1024px)';
@@ -20,15 +23,19 @@ const readDock = (): Dock => {
   return 'left';
 };
 
-// Espacio que el menú flotante le quita al contenido según su posición
-const contentPadding: Record<Dock, string> = {
-  left: 'pl-[17.5rem]',
-  right: 'pr-[17.5rem]',
-  top: 'pt-24',
+const readFlag = (key: string): boolean => {
+  try {
+    return localStorage.getItem(key) === '1';
+  } catch {
+    return false;
+  }
 };
 
 export const AdminLayout = () => {
   const [dock, setDock] = useState<Dock>(readDock);
+  const [colapsado, setColapsado] = useState<boolean>(() => readFlag(COLAPSADO_KEY));
+  const [secundarioColapsado, setSecundarioColapsado] = useState<boolean>(() => readFlag(SECUNDARIO_KEY));
+  const [medida, setMedida] = useState<MedidaMenu | null>(null);
   const [isDesktop, setIsDesktop] = useState(() => window.matchMedia(DESKTOP_QUERY).matches);
 
   useEffect(() => {
@@ -57,25 +64,51 @@ export const AdminLayout = () => {
     }
   };
 
+  const alternar = (setter: Dispatch<SetStateAction<boolean>>, key: string) => () =>
+    setter((v) => {
+      const siguiente = !v;
+      try {
+        localStorage.setItem(key, siguiente ? '1' : '0');
+      } catch {
+        /* ignorar */
+      }
+      return siguiente;
+    });
+
   // En pantallas chicas el menú siempre va arriba
   const effectiveDock: Dock = isDesktop ? dock : 'top';
 
+  // Espacio que los menús le quitan al contenido: se mide de verdad (menú principal + secundario)
+  const horizontal = effectiveDock === 'top';
+  const espacioPx = medida ? (horizontal ? 0 : medida.ancho + 24) : horizontal ? 0 : 17.5 * REM;
+  const altoPx = medida ? (horizontal ? medida.alto + 24 : 0) : horizontal ? 9 * REM : 0;
+  const espacioRem = espacioPx / REM;
+  const altoRem = altoPx / REM;
+  const estiloContenido =
+    effectiveDock === 'left' ? { paddingLeft: `${espacioPx}px` } : effectiveDock === 'right' ? { paddingRight: `${espacioPx}px` } : { paddingTop: `${altoPx}px` };
+  const animar = 'transition-[padding] duration-300 ease-out motion-reduce:transition-none';
+
   return (
-    <LayoutContext.Provider value={{ dock: effectiveDock, inmersivo }}>
+    <LayoutContext.Provider value={{ dock: effectiveDock, inmersivo, espacioRem, altoRem }}>
       <div className={`${inmersivo ? 'fixed inset-0 overflow-hidden' : 'min-h-screen'} bg-gray-light font-fruitela dark:bg-bg-color-dark`}>
-        <Sidebar dock={effectiveDock} onDockChange={changeDock} canDock={isDesktop} />
+        <Sidebar dock={effectiveDock} onDockChange={changeDock} canDock={isDesktop} colapsado={colapsado}
+          onToggleColapsado={alternar(setColapsado, COLAPSADO_KEY)}
+          secundarioColapsado={secundarioColapsado}
+          onToggleSecundario={alternar(setSecundarioColapsado, SECUNDARIO_KEY)}
+          onMedida={setMedida}
+        />
         {inmersivo ? (
           <>
             {/* La página llena toda la pantalla; Regresar y el título flotan sobre ella */}
             <Outlet />
-            <div className={`pointer-events-none absolute inset-x-0 top-0 z-20 ${contentPadding[effectiveDock]} [&_header>*]:pointer-events-auto`}>
+            <div className={`pointer-events-none absolute inset-x-0 top-0 z-20 ${animar} [&_header>*]:pointer-events-auto`} style={estiloContenido}>
               <Header />
             </div>
           </>
         ) : (
-          <div className={contentPadding[effectiveDock]}>
+          <div className={animar} style={estiloContenido}>
             <Header />
-            <main className="px-8 pb-8 pt-5">
+            <main className="px-4 pb-8 pt-4 sm:px-6 sm:pt-5">
               <div className="mx-auto w-full max-w-7xl">
                 <Outlet />
               </div>

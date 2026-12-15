@@ -15,9 +15,7 @@ const routeTitles: Record<string, string> = {
   '/admin/lineas/registrar': 'Control de Líneas y Telefonía Móvil',
   '/admin/activos/registrar': 'Gestión de Activos Fijos y Menores',
   '/admin/movimientos/registrar': 'Historial de Movimientos y Asignaciones',
-  '/admin/superadmin': 'Panel de Administración y Auditoría',
-  '/admin/dashboard': 'Dashboard',
-  '/admin/dashboard/vehiculos': 'Dashboard de Vehículos',
+  '/admin/superadmin': 'Administración',
   '/admin/trials': 'Trials · Mapa del center',
   '/admin/trials/configuracion': 'Trials · Configuración',
 };
@@ -25,6 +23,8 @@ const routeTitles: Record<string, string> = {
 const getTitle = (pathname: string) => {
   if (pathname.startsWith('/admin/panel')) return 'Panel General';
   if (pathname.startsWith('/admin/gestion')) return 'Gestión';
+  if (pathname.startsWith('/admin/superadmin')) return 'Administración';
+  if (pathname.startsWith('/admin/caja-chica')) return 'Caja chica';
   return routeTitles[pathname] || 'Sistema de Activos';
 };
 
@@ -32,7 +32,7 @@ export const Header = () => {
   const { pathname } = useLocation();
 
   return (
-    <header className="relative z-10 flex w-full items-center gap-3 px-8 pt-6 font-fruitela">
+    <header className="relative z-10 flex w-full flex-wrap items-center gap-2 px-4 pt-4 font-fruitela sm:flex-nowrap sm:gap-3 sm:px-6 sm:pt-6">
       {/* Aquí aparece el botón Regresar de la página (ver BotonRegresar) */}
       <div id={SLOT_REGRESAR} className="flex shrink-0 items-center" />
       {/* Título con forma de botón, pero solo informativo */}

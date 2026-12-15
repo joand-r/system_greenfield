@@ -19,7 +19,7 @@ const SITUACIONES = [
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
 /** Dashboard de Vehículos: gasto en mantenimiento, ingresos al taller, alertas y estado de la flota */
-export const DashboardVehiculosPage: React.FC = () => {
+export const DashboardVehiculosPage: React.FC<{ regresarA?: string | false }> = ({ regresarA = false }) => {
   const [periodo, setPeriodo] = useState<PeriodoClave>('6MESES');
   const [filtro, setFiltro] = useState<FiltroDashboard>(() => rangoDe('6MESES'));
   const [datos, setDatos] = useState<DashboardVehiculos | null>(null);
@@ -58,7 +58,7 @@ export const DashboardVehiculosPage: React.FC = () => {
         titulo="Dashboard de Vehículos"
         descripcion={datos ? `${fechaCorta(datos.periodo.desde)} al ${fechaCorta(datos.periodo.hasta)}` : 'Gasto en mantenimiento, ingresos al taller y alertas'}
         icono={LiaTruckPickupSolid}
-        regresarA={false}
+        regresarA={regresarA}
       />
 
       <FiltroPeriodo periodo={periodo} filtro={filtro} vehiculos={datos?.vehiculos ?? []} onPeriodo={cambiarPeriodo} onFiltro={setFiltro} />

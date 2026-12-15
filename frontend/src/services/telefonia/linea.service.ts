@@ -292,17 +292,7 @@ export const lineaService = {
     return res.data?.data || res.data || [];
   },
 
-  obtenerLineas: async (filtros?: { search?: string; telefonia_id?: string; estado?: string; personal_id?: string; plan_id?: string }) => {
-    const res = await api.get('/lineas', { params: filtros });
-    return res.data?.data || res.data || [];
-  },
-
   getById: async (id: number): Promise<Linea> => {
-    const res = await api.get(`/lineas/${id}`);
-    return res.data?.data || res.data;
-  },
-
-  obtenerLineaPorId: async (id: number) => {
     const res = await api.get(`/lineas/${id}`);
     return res.data?.data || res.data;
   },
@@ -317,11 +307,6 @@ export const lineaService = {
     observaciones?: string;
   }): Promise<Linea> => {
     const res = await api.post('/lineas', payload);
-    return res.data?.data || res.data;
-  },
-
-  crearLinea: async (datos: any) => {
-    const res = await api.post('/lineas', datos);
     return res.data?.data || res.data;
   },
 
@@ -341,16 +326,7 @@ export const lineaService = {
     return res.data?.data || res.data;
   },
 
-  actualizarLinea: async (id: number, datos: any) => {
-    const res = await api.put(`/lineas/${id}`, datos);
-    return res.data?.data || res.data;
-  },
-
   delete: async (id: number): Promise<void> => {
-    await api.delete(`/lineas/${id}`);
-  },
-
-  eliminarLinea: async (id: number) => {
     await api.delete(`/lineas/${id}`);
   },
 
@@ -407,19 +383,10 @@ export const lineaService = {
     return res.data?.data || res.data;
   },
 
-  deletePlan: async (id: number): Promise<void> => {
-    await api.delete(`/plan/${id}`);
-  },
-
   // PERSONAL
   getPersonal: async (): Promise<Personal[]> => {
     const res = await api.get('/personal');
     return res.data?.data || res.data || [];
-  },
-
-  getPersonalById: async (id: number): Promise<Personal> => {
-    const res = await api.get(`/personal/${id}`);
-    return res.data?.data || res.data;
   },
 
   createPersonal: async (payload: { nombre: string; departamento: string; cargo: string; ci?: string; zona?: string; estado?: EstadoPersonal }): Promise<Personal> => {
@@ -430,10 +397,6 @@ export const lineaService = {
   updatePersonal: async (id: number, payload: { nombre?: string; departamento?: string; cargo?: string; ci?: string; zona?: string; estado?: EstadoPersonal }): Promise<Personal> => {
     const res = await api.put(`/personal/${id}`, payload);
     return res.data?.data || res.data;
-  },
-
-  deletePersonal: async (id: number): Promise<void> => {
-    await api.delete(`/personal/${id}`);
   },
 
   // TELEFONIAS
@@ -452,19 +415,10 @@ export const lineaService = {
     return res.data?.data || res.data;
   },
 
-  deleteTelefonia: async (id: number): Promise<void> => {
-    await api.delete(`/telefonia/${id}`);
-  },
-
   // CELULARES
   getCelulares: async (params?: { search?: string; estado_operativo?: string; marca_id?: number; lugar_id?: number; telefonia_id?: number; disponibles_para_linea?: boolean }): Promise<CelularLinea[]> => {
     const res = await api.get('/lineas/celulares', { params });
     return res.data?.data || res.data || [];
-  },
-
-  getCelularById: async (id: number): Promise<CelularLinea> => {
-    const res = await api.get(`/lineas/celulares/${id}`);
-    return res.data?.data || res.data;
   },
 
   updateCelularEstado: async (

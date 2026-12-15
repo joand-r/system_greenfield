@@ -6,7 +6,8 @@ import type { FilaDetalleCamioneta } from './types';
 
 interface Props {
   filas: FilaDetalleCamioneta[];
-  onEditar: (f: FilaDetalleCamioneta) => void;
+  /** Sin esta función (usuario sin permiso de registrar) la tabla es solo de lectura */
+  onEditar?: (f: FilaDetalleCamioneta) => void;
 }
 
 const TH = 'whitespace-nowrap px-3 py-3 text-left text-[11px] font-bold uppercase tracking-wide text-black/50 dark:text-white/50';
@@ -75,7 +76,7 @@ export const TablaDetalleCamionetas: React.FC<Props> = ({ filas, onEditar }) => 
               <td className={TD}><Texto valor={f.observaciones} /></td>
               <td className={TD}><Texto valor={f.se_quedo_en} /></td>
               <td className={`${TD} text-right`}>
-                <button
+                {onEditar && <button
                   type="button"
                   onClick={() => onEditar(f)}
                   aria-label={`Completar datos de ${f.placa}`}
@@ -83,7 +84,7 @@ export const TablaDetalleCamionetas: React.FC<Props> = ({ filas, onEditar }) => 
                   className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors hover:bg-primary hover:text-white dark:bg-white/10 dark:text-white dark:hover:bg-white dark:hover:text-black"
                 >
                   <VscEdit className="h-4 w-4" />
-                </button>
+                </button>}
               </td>
             </tr>
           );

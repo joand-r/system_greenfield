@@ -38,3 +38,6 @@ yarn-error.log*
 # vercel & netlify
 .vercel
 .netlify
+
+# datos reales de migraciones (nombres, placas): no se suben
+backend/database/datos-privados/

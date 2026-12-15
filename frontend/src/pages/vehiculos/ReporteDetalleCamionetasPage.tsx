@@ -6,6 +6,7 @@ import { ESTADOS_FILA, ModalSeguimiento, TablaDetalleCamionetas, claveFila, fech
 import type { EstadoFilaDetalle, FilaDetalleCamioneta, GuardarSeguimiento } from '../../components/vehiculos/reportes';
 import { reportesService } from '../../services/vehiculos/reportes.service';
 import { useToast } from '../../contexts/ToastContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { hoyISO } from '../../utils/fecha';
 
 const ORDEN: EstadoFilaDetalle[] = ['EN_TALLER', 'RESERVADA', 'FIRMADA', 'PENDIENTE'];
@@ -13,6 +14,7 @@ const ORDEN: EstadoFilaDetalle[] = ['EN_TALLER', 'RESERVADA', 'FIRMADA', 'PENDIE
 /** Reporte "Detalles de camionetas": las que están en trámite o en el taller, con lo que completa el operador. Se descarga en PDF. */
 export const ReporteDetalleCamionetasPage: React.FC = () => {
   const toast = useToast();
+  const { tienePermiso } = useAuth();
   const [filas, setFilas] = useState<FilaDetalleCamioneta[] | null>(null);
   const [editando, setEditando] = useState<FilaDetalleCamioneta | null>(null);
   const [guardando, setGuardando] = useState(false);
@@ -89,7 +91,7 @@ export const ReporteDetalleCamionetasPage: React.FC = () => {
           <p className="text-sm font-bold text-black/60 dark:text-white/60">Sin camionetas en mantenimiento</p>
         </div>
       ) : (
-        <TablaDetalleCamionetas filas={filas} onEditar={setEditando} />
+        <TablaDetalleCamionetas filas={filas} onEditar={tienePermiso('vehiculos_registrar') ? setEditando : undefined} />
       )}
 
       <ModalSeguimiento fila={editando} guardando={guardando} onClose={() => setEditando(null)} onGuardar={guardar} />

@@ -13,7 +13,7 @@ export const PaginationControl: React.FC<PaginationControlProps> = ({
   totalItems,
   itemName = "registros",
 }) => {
-  if (totalItems <= pagination.pageSize) return null;
+  if (totalItems === 0) return null;
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-black/5 dark:border-white/5 bg-gray-50/50 dark:bg-white/5 text-xs text-body-color dark:text-gray-400 font-fruitela">

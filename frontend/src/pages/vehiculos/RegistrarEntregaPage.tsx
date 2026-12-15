@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { VscArrowRight, VscCheck } from 'react-icons/vsc';
+import { VscArrowRight, VscCheck, VscInfo } from 'react-icons/vsc';
 import { BotonRegresar } from '@/components/ui/BotonRegresar';
 import { StepperProgress } from '../../components/ui/Stepper';
 import { CampoFormulario } from '../../components/ui/CampoFormulario';
@@ -119,7 +119,7 @@ export const RegistrarEntregaPage: React.FC = () => {
     return faltan === 0;
   };
   const validarPaso3 = () => {
-    setErrores(fotos.length === 0 ? { fotos: 'Sube al menos una foto: el acta declara un registro fotográfico adjunto.' } : {});
+    setErrores(fotos.length === 0 ? { fotos: 'Sube al menos una foto o PDF: el acta declara un registro fotográfico adjunto.' } : {});
     return fotos.length > 0;
   };
 
@@ -160,7 +160,7 @@ export const RegistrarEntregaPage: React.FC = () => {
       } catch {
         archivada = false;
       }
-      toast.success('Acta registrada', `${creada.codigo} · ${vehiculo.placa} asignada a ${creada.receptor_nombre}`);
+      toast.success('Acta registrada', `${creada.codigo} · ${vehiculo.placa} asignada a ${creada.receptor_nombre}. Imprímela, haz que la firmen y sube el acta firmada.`);
       if (!archivada) toast.warning('Acta sin archivar', 'No se pudo guardar el PDF en Información Vehicular. Descárgalo desde el acta y súbelo allí.');
       navigate(`/admin/panel/vehiculos/control/actividad/${creada.id}`, { replace: true });
     } catch (e: any) {
@@ -260,11 +260,12 @@ export const RegistrarEntregaPage: React.FC = () => {
                 <h3 className="text-lg font-bold text-black dark:text-white">Fotos de cómo se entrega la camioneta</h3>
                 <p className="-mt-2 text-xs text-body-color dark:text-body-color-dark">Sugerencia: frente, parte trasera, ambos laterales, tablero con el kilometraje, interior y herramientas (hasta 10).</p>
                 {errores.fotos && <p className="text-[11px] font-semibold text-red-600 dark:text-red-400">{errores.fotos}</p>}
-                <FotosActividad fotos={fotos} onChange={(f) => { setFotos(f); setErrores({}); }} etiqueta="Fotos de la entrega" />
+                <FotosActividad fotos={fotos} onChange={(f) => { setFotos(f); setErrores({}); }} etiqueta="Fotos o PDF de la entrega" />
               </div>
             )}
 
             {paso === 3 && vehiculo && (
+              <div className="space-y-4">
               <ResumenEntrega
                 d={{
                   vehiculo,
@@ -284,6 +285,11 @@ export const RegistrarEntregaPage: React.FC = () => {
                   observaciones,
                 }}
               />
+              <p className="flex items-start gap-2 rounded-xl bg-primary/5 p-3 text-xs text-body-color dark:bg-white/5 dark:text-body-color-dark">
+                <VscInfo className="mt-0.5 h-4 w-4 shrink-0" />
+                Al registrar se genera el acta en PDF. Imprímela, haz que la firme quien recibe y sube la foto o el PDF firmado desde el detalle de la entrega.
+              </p>
+              </div>
             )}
           </>
         )}
