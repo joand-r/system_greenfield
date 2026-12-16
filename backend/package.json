@@ -20,6 +20,7 @@
     "db:nueva-migracion": "node scripts/db/crear-migracion.mjs",
     "push:claves": "node scripts/push/generar-claves.mjs",
     "db:demo-propiedades": "node scripts/db/cargar-demo-propiedades.mjs",
+    "db:verificar": "node scripts/db/verificar-produccion.mjs",
     "db:importar-mantenimientos": "node scripts/db/importar-solicitudes-mantenimiento.mjs",
     "db:seed": "node scripts/db/crear-superadmin.mjs",
     "db:setup": "npm run db:create && npm run db:migrate && npm run db:seed",
