@@ -1,6 +1,7 @@
 import React from 'react';
 import { Linea, PlanTelefonia } from '../../../services/telefonia/linea.service';
-import { VscFile, VscClose } from 'react-icons/vsc';
+import { VscFile, VscClose } from 'react-icons/vsc';
+import { Boton, BotonIcono } from '../../ui/Boton';
 
 interface ModalCambiarPlanLineaProps {
   isOpen: boolean;
@@ -42,14 +43,13 @@ export const ModalCambiarPlanLinea: React.FC<ModalCambiarPlanLineaProps> = ({
             </div>
           </div>
 
-          <button
+          <BotonIcono
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer p-1.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 transition-all"
-            title="Cerrar modal"
+            etiqueta="Cerrar modal"
           >
             <VscClose className="h-5 w-5" />
-          </button>
+          </BotonIcono>
         </div>
 
         {/* Form Body con Scroll Suave */}
@@ -102,19 +102,18 @@ export const ModalCambiarPlanLinea: React.FC<ModalCambiarPlanLineaProps> = ({
 
           {/* Footer Fijo */}
           <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-white/5 shrink-0">
-            <button
+            <Boton
               type="button"
               onClick={onClose}
-              className="btn btn-md btn-secondary"
+              variante="secondary"
             >
               Cancelar
-            </button>
-            <button
+            </Boton>
+            <Boton
               type="submit"
-              className="rounded-xl bg-teal-600 px-5 py-2 text-xs font-bold text-white shadow-md hover:bg-teal-700 transition-all cursor-pointer active:scale-95"
             >
               Actualizar Plan
-            </button>
+            </Boton>
           </div>
         </form>
       </div>

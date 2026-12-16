@@ -1,4 +1,3 @@
-import { CampoBusqueda } from '@/components/ui/CampoBusqueda';
 import React, { useState, useEffect } from 'react';
 import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina';
 import { useLoading } from '../../contexts/LoadingContext';
@@ -6,10 +5,10 @@ import { useToast } from '../../contexts/ToastContext';
 import { marcaService, Marca } from '../../services/activos/marca.service';
 import InfoModal from '../../components/ui/InfoModal';
 import { ModalCrearEditarMarca } from '../../components/activos/modals/ModalCrearEditarMarca';
-import { useModalState, useDataTable } from '../../hooks';
-import { PaginationControl } from '../../components/ui/PaginationControl';
-import { VscTag, VscAdd, VscEdit, VscTrash } from 'react-icons/vsc';
-import { SkeletonTabla } from '../../components/ui/Skeleton';
+import { useModalState } from '../../hooks';
+import { TablaDatos, BotonFila } from '../../components/ui/TablaDatos';
+import { VscTag, VscAdd, VscEdit, VscTrash } from 'react-icons/vsc';
+import { Boton } from '../../components/ui/Boton';
 
 export const MarcasPage: React.FC = () => {
   const { showLoading, hideLoading } = useLoading();
@@ -32,18 +31,6 @@ export const MarcasPage: React.FC = () => {
   const [datosRegistro, setDatosRegistro] = useState({
     nombre: '',
     descripcion: '',
-  });
-
-  const {
-    searchTerm: busqueda,
-    setSearchTerm: setBusqueda,
-    paginatedData: marcasPaginadas,
-    totalFiltered,
-    pagination,
-  } = useDataTable<Marca>({
-    data: marcas,
-    searchFields: ['nombre', 'descripcion'],
-    pageSize: 10,
   });
 
   const [cargando, setCargando] = useState(true);
@@ -123,15 +110,14 @@ export const MarcasPage: React.FC = () => {
         titulo="Marcas y Fabricantes"
         descripcion="Catálogo de marcas registradas asociadas al equipamiento corporativo"
         regresarA="/admin/panel"
-        meta={<>Total marcas: {totalFiltered}</>}
+        meta={<>Total marcas: {marcas.length}</>}
         acciones={
-            <button
+            <Boton
               onClick={() => modalRegistro.open()}
-              className="btn btn-md btn-primary"
             >
               <VscAdd className="h-4 w-4" />
               <span>Nueva Marca</span>
-            </button>
+            </Boton>
         }
       />
 
@@ -141,68 +127,26 @@ export const MarcasPage: React.FC = () => {
         </div>
       )}
 
-      {/* Buscador */}
-      <CampoBusqueda tamano="grande" value={busqueda} onChange={setBusqueda} placeholder="Buscar marca o fabricante..." />
-
-      {/* Tabla de Marcas */}
-      <div className="overflow-hidden tarjeta">
-        {cargando ? (
-          <SkeletonTabla sinMarco filas={8} columnas={4} />
-        ) : marcasPaginadas.length === 0 ? (
-          <div className="flex h-64 flex-col items-center justify-center gap-2 text-body-color">
-            <VscTag className="h-10 w-10 stroke-1" />
-            <p className="text-sm font-semibold">No se encontraron marcas</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-stroke bg-gray-light/50 font-bold uppercase tracking-wider text-body-color dark:border-stroke-dark dark:bg-gray-dark/50 dark:text-body-color-dark">
-                <tr>
-                  <th className="px-6 py-4">Nombre de la Marca</th>
-                  <th className="px-6 py-4">Descripción</th>
-                  <th className="px-6 py-4 text-right">Acciones</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-stroke dark:divide-stroke-dark">
-                {marcasPaginadas.map((marca) => (
-                  <tr
-                    key={marca.id}
-                    className="transition-colors hover:bg-gray-light/30 dark:hover:bg-gray-dark/30"
-                  >
-                    <td className="px-6 py-4 font-bold text-primary dark:text-white">
-                      {marca.nombre}
-                    </td>
-                    <td className="px-6 py-4 text-body-color dark:text-body-color-dark">
-                      {marca.descripcion || 'Sin descripción'}
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          onClick={() => abrirModalEditar(marca)}
-                          className="rounded-lg p-1.5 text-amber-500 hover:bg-amber-500/10 transition-colors cursor-pointer"
-                          title="Editar Marca"
-                        >
-                          <VscEdit className="h-4 w-4" />
-                        </button>
-                        <button
-                          onClick={() => modalInfo.open()}
-                          className="rounded-lg p-1.5 text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
-                          title="Eliminar Marca"
-                        >
-                          <VscTrash className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+      <TablaDatos
+        filas={marcas}
+        cargando={cargando}
+        clave={(m) => m.id}
+        busqueda={(m) => `${m.nombre} ${m.descripcion ?? ''}`}
+        placeholder="Buscar marca o fabricante..."
+        iconoVacio={VscTag}
+        vacio="No se encontraron marcas"
+        nombre="marcas"
+        columnas={[
+          { titulo: 'Nombre de la Marca', render: (m) => <span className="font-bold text-primary dark:text-white">{m.nombre}</span> },
+          { titulo: 'Descripción', render: (m) => <span className="text-body-color dark:text-body-color-dark">{m.descripcion || 'Sin descripción'}</span> },
+        ]}
+        acciones={(m) => (
+          <>
+            <BotonFila icono={VscEdit} titulo="Editar Marca" tono="aviso" onClick={() => abrirModalEditar(m)} />
+            <BotonFila icono={VscTrash} titulo="Eliminar Marca" tono="peligro" onClick={() => modalInfo.open()} />
+          </>
         )}
-      </div>
-
-      {/* Paginación */}
-      {!cargando && <PaginationControl pagination={pagination} totalItems={totalFiltered} />}
+      />
 
       {/* Modales */}
       <ModalCrearEditarMarca

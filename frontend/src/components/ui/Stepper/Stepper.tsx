@@ -1,5 +1,6 @@
 import React from 'react';
 import { IconType } from 'react-icons';
+import { BotonLibre } from '../Controles';
 
 export type StepStatus = 'done' | 'current' | 'pending' | 'error';
 
@@ -106,9 +107,9 @@ export const Stepper: React.FC<StepperProps> = ({
 
   const envolver = (i: number, hijo: React.ReactNode) =>
     onStepClick ? (
-      <button type="button" onClick={() => onStepClick(i, steps[i])} className="rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:focus-visible:ring-white" aria-label={typeof steps[i].title === 'string' ? (steps[i].title as string) : `Paso ${i + 1}`}>
+      <BotonLibre type="button" onClick={() => onStepClick(i, steps[i])} className="rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:focus-visible:ring-white" aria-label={typeof steps[i].title === 'string' ? (steps[i].title as string) : `Paso ${i + 1}`}>
         {hijo}
-      </button>
+      </BotonLibre>
     ) : (
       hijo
     );

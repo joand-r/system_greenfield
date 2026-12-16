@@ -2,7 +2,9 @@ import React from 'react';
 import { VscAdd, VscChevronDown, VscTrash } from 'react-icons/vsc';
 import { CampoFormulario } from '../../ui/CampoFormulario';
 import { TIPO_DANIO } from '../tipos';
-import type { TipoDanio, VehiculoTercero } from '../types';
+import type { TipoDanio, VehiculoTercero } from '../types';
+import { Boton, BotonIcono } from '../../ui/Boton';
+import { BotonLibre, Chip } from '../../ui/Controles';
 
 export interface DatosDanio {
   abierto: boolean;
@@ -24,7 +26,7 @@ export const DanioTercero: React.FC<Props> = ({ value, onChange, errores }) => {
   const cambiar = (i: number, c: Partial<VehiculoTercero>) => onChange({ terceros: value.terceros.map((t, k) => (k === i ? { ...t, ...c } : t)) });
   return (
     <div className="rounded-2xl border border-stroke bg-white dark:border-stroke-dark dark:bg-dark">
-      <button
+      <BotonLibre
         type="button"
         aria-expanded={value.abierto}
         onClick={() => onChange({ abierto: !value.abierto })}
@@ -34,23 +36,20 @@ export const DanioTercero: React.FC<Props> = ({ value, onChange, errores }) => {
           <span className="block text-sm font-bold text-black dark:text-white">Daño a tercero</span>
         </span>
         <VscChevronDown className={`h-5 w-5 shrink-0 text-body-color transition-transform ${value.abierto ? 'rotate-180' : ''}`} />
-      </button>
+      </BotonLibre>
 
       {value.abierto && (
         <div className="space-y-5 border-t border-stroke p-4 dark:border-stroke-dark">
           <CampoFormulario etiqueta="Tipo de daño" requerido error={errores.danio_tipo}>
             <div role="radiogroup" aria-label="Tipo de daño" className="flex flex-wrap gap-2">
               {(Object.keys(TIPO_DANIO) as TipoDanio[]).map((k) => (
-                <button
+                <Chip rol="radio" activo={value.tipo === k}
                   key={k}
                   type="button"
-                  role="radio"
-                  aria-checked={value.tipo === k}
                   onClick={() => onChange({ tipo: k })}
-                  className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${value.tipo === k ? 'bg-primary text-white' : 'bg-gray-light text-body-color hover:bg-black/5 dark:bg-white/5 dark:text-body-color-dark dark:hover:bg-white/10'}`}
                 >
                   {TIPO_DANIO[k]}
-                </button>
+                </Chip>
               ))}
             </div>
           </CampoFormulario>
@@ -65,9 +64,9 @@ export const DanioTercero: React.FC<Props> = ({ value, onChange, errores }) => {
               <div key={i} className="rounded-xl border border-stroke p-3 dark:border-stroke-dark">
                 <div className="mb-2 flex items-center justify-between">
                   <span className="rounded-md bg-gray-light px-2 py-0.5 text-[11px] font-bold text-black dark:bg-white/10 dark:text-white">Vehículo {i + 1}</span>
-                  <button type="button" aria-label={`Quitar vehículo ${i + 1}`} onClick={() => onChange({ terceros: value.terceros.filter((_, k) => k !== i) })} className="text-red-600 hover:text-red-700">
+                  <BotonIcono etiqueta={`Quitar vehículo ${i + 1}`} tono="peligro" tamano="sm" type="button" onClick={() => onChange({ terceros: value.terceros.filter((_, k) => k !== i) })}>
                     <VscTrash className="h-4 w-4" />
-                  </button>
+                  </BotonIcono>
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <CampoFormulario etiqueta="Conductor" requerido error={errores[`t${i}c`]}>
@@ -82,10 +81,10 @@ export const DanioTercero: React.FC<Props> = ({ value, onChange, errores }) => {
                 </div>
               </div>
             ))}
-            <button type="button" onClick={() => onChange({ terceros: [...value.terceros, tercerosVacio()] })} className="btn btn-sm btn-secondary">
+            <Boton type="button" onClick={() => onChange({ terceros: [...value.terceros, tercerosVacio()] })} variante="secondary" tamano="sm">
               <VscAdd className="h-4 w-4" />
               Vehículo
-            </button>
+            </Boton>
           </div>
         </div>
       )}

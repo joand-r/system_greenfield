@@ -3,6 +3,7 @@ import { VscCloudDownload, VscFilePdf, VscLinkExternal } from 'react-icons/vsc';
 import { ModalBase } from '../../ui/ModalBase';
 import { nombreSolicitudPdf, solicitudPdfBlob } from './solicitudPdf';
 import type { SolicitudMantenimiento } from './types';
+import { Boton } from '../../ui/Boton';
 
 interface Props {
   s: SolicitudMantenimiento;
@@ -55,11 +56,11 @@ export const VistaPreviaSolicitud: React.FC<Props> = ({ s, isOpen, onClose }) =>
       onClose={onClose}
       pie={
         <>
-          <button type="button" onClick={onClose} className="btn btn-md btn-secondary">Cerrar</button>
+          <Boton variante="secondary" type="button" onClick={onClose}>Cerrar</Boton>
           <a href={url || undefined} download={nombreSolicitudPdf(s)} aria-disabled={!url} className={`btn btn-md btn-secondary ${url ? '' : 'pointer-events-none opacity-50'}`}>
             <VscCloudDownload className="h-4 w-4" />Descargar
           </a>
-          <button type="button" onClick={imprimir} disabled={!url} className="btn btn-md btn-primary">Imprimir</button>
+          <Boton variante="primary" type="button" onClick={imprimir} disabled={!url}>Imprimir</Boton>
         </>
       }
     >

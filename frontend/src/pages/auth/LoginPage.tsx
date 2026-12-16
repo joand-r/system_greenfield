@@ -7,7 +7,9 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useLoginLockout } from '../../hooks/useLoginLockout';
 import { ImageSlideshow, PasswordInput } from '../../components/auth';
-import { MarcaGreenfield } from '../../components/marca';
+import { MarcaGreenfield } from '../../components/marca';
+import { Boton, BotonIcono } from '../../components/ui/Boton';
+import { BotonLink } from '../../components/ui/Controles';
 
 // Fotos del panel izquierdo: basta con copiar imágenes (jpg, png o webp) a src/assets/login
 const IMAGENES: string[] = Object.entries(
@@ -93,9 +95,9 @@ export const LoginPage = () => {
             </Link>
             <div className="flex items-center gap-1">
               <BotonRegresar a="/" destino="la página de inicio" />
-              <button onClick={toggleTheme} className="flex h-9 w-9 items-center justify-center rounded-full text-body-color transition-colors hover:text-black dark:text-body-color-dark dark:hover:text-white" title="Cambiar tema" aria-label="Cambiar tema">
+              <BotonIcono etiqueta="Cambiar tema" redondo className="h-9 w-9 p-0" onClick={toggleTheme}>
                 <VscColorMode className="h-5 w-5" />
-              </button>
+              </BotonIcono>
             </div>
           </header>
 
@@ -121,9 +123,9 @@ export const LoginPage = () => {
                         <p className="truncate text-sm font-bold text-black dark:text-white">{cuenta.nombre}</p>
                         <p className="truncate text-xs text-body-color dark:text-body-color-dark">{identificador.trim()}</p>
                       </div>
-                      <button type="button" onClick={cambiarCuenta} className="shrink-0 text-xs font-bold text-primary hover:underline dark:text-white">
+                      <BotonLink tamano="xs" className="shrink-0" type="button" onClick={cambiarCuenta}>
                         Cambiar
-                      </button>
+                      </BotonLink>
                     </div>
                     <PasswordInput required autoFocus autoComplete="current-password" aria-label={conUsuario ? 'PIN' : 'Contraseña'} inputMode={conUsuario ? 'numeric' : undefined} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={conUsuario ? 'PIN' : 'Contraseña'} className={inputClass} />
 
@@ -134,10 +136,10 @@ export const LoginPage = () => {
                   </>
                 )}
 
-                <button
+                <Boton
                   type="submit"
-                  disabled={enviando || bloqueo.bloqueado}
-                  className="!mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-bold text-white shadow-btn transition-all duration-200 hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50"
+                  cargando={enviando} disabled={bloqueo.bloqueado}
+                  className="!mt-6 h-12 w-full rounded-full px-6 text-sm"
                 >
                   {enviando ? (
                     <VscLoading className="h-5 w-5 animate-spin" />
@@ -152,7 +154,7 @@ export const LoginPage = () => {
                       <VscArrowRight className="h-5 w-5" />
                     </>
                   )}
-                </button>
+                </Boton>
               </form>
             </div>
           </div>

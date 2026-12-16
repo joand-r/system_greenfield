@@ -8,7 +8,8 @@ import {
   getColorClasificacion,
 } from '../../../services/activos/activo.service';
 import { VscInfo, VscClose, VscZoomIn, VscLocation, VscEdit } from 'react-icons/vsc';
-import { HistorialActivo } from '../../historial';
+import { HistorialActivo } from '../../historial';
+import { Boton, BotonIcono } from '../../ui/Boton';
 
 interface ModalDetalleActivoProps {
   isOpen: boolean;
@@ -90,12 +91,12 @@ export const ModalDetalleActivo: React.FC<ModalDetalleActivoProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <BotonIcono
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
+            etiqueta="Cerrar"
           >
             <VscClose className="h-5 w-5" />
-          </button>
+          </BotonIcono>
         </div>
 
         {/* Content */}
@@ -255,22 +256,21 @@ export const ModalDetalleActivo: React.FC<ModalDetalleActivoProps> = ({
           <p className="text-xs text-gray-400 dark:text-gray-500 font-mono">ID: #{activo.id}</p>
           <div className="flex gap-2.5">
             {onEditar && !['TRANSFERIR', 'VENDIDO', 'DONADO', 'DANADO'].includes(activo.estado || '') && (
-              <button
+              <Boton
                 type="button"
                 onClick={onEditar}
-                className="flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 px-4 py-2 text-xs font-bold text-white transition-all shadow-md shadow-amber-500/20 cursor-pointer"
+                variante="aviso"
               >
                 <VscEdit className="w-4 h-4" />
                 Editar Activo
-              </button>
+              </Boton>
             )}
-            <button
+            <Boton
               type="button"
               onClick={onClose}
-              className="btn btn-md btn-primary"
             >
               Cerrar
-            </button>
+            </Boton>
           </div>
         </div>
       </div>

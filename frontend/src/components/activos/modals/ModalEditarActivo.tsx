@@ -11,7 +11,8 @@ import { Lugar } from '../../../services/activos/lugar.service';
 import { Marca } from '../../../services/activos/marca.service';
 import { Proveedor } from '../../../services/activos/proveedor.service';
 import { VscClose, VscLoading, VscCloudUpload, VscTrash } from 'react-icons/vsc';
-import { SkeletonFormulario } from '../../ui/Skeleton';
+import { SkeletonFormulario } from '../../ui/Skeleton';
+import { Boton, BotonIcono } from '../../ui/Boton';
 
 export interface EditActivoFormData {
   /** Solo Maquinaria: el código lo escriben ellos y se puede corregir */
@@ -175,13 +176,13 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <BotonIcono
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
+            etiqueta="Cerrar"
           >
             <VscClose className="h-5 w-5" />
-          </button>
+          </BotonIcono>
         </div>
 
         {cargando ? (
@@ -405,17 +406,16 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                         <p className="text-xs font-semibold">Subiendo imagen...</p>
                       </div>
                     )}
-                    <button
+                    <BotonIcono etiqueta="Quitar imagen" tono="peligroSolido" redondo className="absolute right-2 top-2 disabled:hidden"
                       type="button"
                       disabled={subiendoImagen}
                       onClick={() => {
                         setImagenPreview('');
                         setFormData((p) => ({ ...p, imagen: '' }));
                       }}
-                      className="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1.5 shadow-lg cursor-pointer transition-all disabled:hidden"
                     >
                       <VscTrash className="w-4 h-4" />
-                    </button>
+                    </BotonIcono>
                   </div>
                 )}
               </div>
@@ -560,20 +560,20 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
             <div className="flex justify-between items-center border-t border-gray-200 dark:border-gray-700 px-6 py-4 shrink-0 bg-gray-50/50 dark:bg-white/5">
               <p className="text-xs text-gray-400 dark:text-gray-500 font-mono">ID: #{activo.id}</p>
               <div className="flex gap-2.5">
-                <button
+                <Boton
                   type="button"
                   onClick={onClose}
-                  className="btn btn-md btn-secondary"
+                  variante="secondary"
                 >
                   Cancelar
-                </button>
-                <button
+                </Boton>
+                <Boton
                   type="submit"
-                  disabled={subiendoImagen}
-                  className="btn btn-md btn-primary disabled:opacity-60"
+                  cargando={subiendoImagen}
+                  className="disabled:opacity-60"
                 >
                   {subiendoImagen ? 'Subiendo imagen...' : 'Guardar Cambios'}
-                </button>
+                </Boton>
               </div>
             </div>
           </form>

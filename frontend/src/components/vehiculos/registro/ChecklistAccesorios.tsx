@@ -1,6 +1,7 @@
 import React from 'react';
 import { VscCheck, VscClose } from 'react-icons/vsc';
 import type { AccesorioOpcion } from '../types';
+import { Chip } from '../../ui/Controles';
 
 interface Props {
   accesorios: AccesorioOpcion[];
@@ -35,28 +36,18 @@ export const ChecklistAccesorios: React.FC<Props> = ({ accesorios, valores, onCh
                 {a.detalle && <p className="text-[11px] text-body-color dark:text-body-color-dark">{a.detalle}</p>}
               </div>
               <div className="flex shrink-0 gap-1.5" role="radiogroup" aria-label={a.nombre}>
-                <button
+                <Chip tono="ok" forma="caja" rol="radio" activo={v === true}
                   type="button"
-                  role="radio"
-                  aria-checked={v === true}
                   onClick={() => onChange(String(a.id), true)}
-                  className={`flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
-                    v === true ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-stroke text-body-color hover:border-emerald-600 dark:border-stroke-dark dark:text-body-color-dark'
-                  }`}
                 >
                   <VscCheck className="h-3.5 w-3.5" /> Tiene
-                </button>
-                <button
+                </Chip>
+                <Chip tono="peligro" forma="caja" rol="radio" activo={v === false}
                   type="button"
-                  role="radio"
-                  aria-checked={v === false}
                   onClick={() => onChange(String(a.id), false)}
-                  className={`flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
-                    v === false ? 'border-red-600 bg-red-600 text-white' : 'border-stroke text-body-color hover:border-red-600 dark:border-stroke-dark dark:text-body-color-dark'
-                  }`}
                 >
                   <VscClose className="h-3.5 w-3.5" /> No tiene
-                </button>
+                </Chip>
               </div>
             </li>
           );

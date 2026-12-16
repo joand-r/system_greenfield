@@ -1,6 +1,7 @@
 import React from 'react';
 import { TIPOS_REGISTRABLES } from '../tipos';
 import type { TipoActividad } from '../types';
+import { BotonLibre } from '../../ui/Controles';
 
 interface Props {
   value: TipoActividad | '';
@@ -18,7 +19,7 @@ export const SelectorTipoActividad: React.FC<Props> = ({ value, onChange, error 
         const sel = value === t.value;
         const Icono = t.icono;
         return (
-          <button
+          <BotonLibre
             key={t.value}
             type="button"
             role="radio"
@@ -32,7 +33,7 @@ export const SelectorTipoActividad: React.FC<Props> = ({ value, onChange, error 
               <Icono className="h-5 w-5" />
             </span>
             <p className={`text-xs font-bold ${sel ? 'text-white' : 'text-black dark:text-white'}`}>{t.label}</p>
-          </button>
+          </BotonLibre>
         );
       })}
     </div>

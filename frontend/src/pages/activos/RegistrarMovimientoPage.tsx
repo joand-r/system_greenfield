@@ -8,7 +8,8 @@ import { activoService, Activo } from '../../services/activos/activo.service';
 import { lugarService, Lugar } from '../../services/activos/lugar.service';
 import SearchableSelect from '../../components/ui/SearchableSelect';
 import { VscArrowSwap, VscPackage } from 'react-icons/vsc';
-import { SkeletonFormulario } from '../../components/ui/Skeleton';
+import { SkeletonFormulario } from '../../components/ui/Skeleton';
+import { Boton } from '../../components/ui/Boton';
 
 export const RegistrarMovimientoPage: React.FC = () => {
   const { showLoading, hideLoading } = useLoading();
@@ -316,20 +317,19 @@ export const RegistrarMovimientoPage: React.FC = () => {
             </div>
 
             <div className="flex justify-end gap-3 border-t border-stroke pt-4 dark:border-stroke-dark">
-              <button
+              <Boton
                 type="button"
                 onClick={() => navigate('/admin/movimientos')}
-                className="btn btn-md btn-secondary"
+                variante="secondary"
               >
                 Cancelar
-              </button>
-              <button
+              </Boton>
+              <Boton
                 type="submit"
-                className="btn btn-md btn-primary"
               >
                 <VscArrowSwap className="w-4 h-4" />
                 <span>Registrar Movimiento</span>
-              </button>
+              </Boton>
             </div>
           </form>
         )}

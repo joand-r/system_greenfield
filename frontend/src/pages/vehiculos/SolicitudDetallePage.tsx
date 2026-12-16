@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
+import { VscFilePdf } from 'react-icons/vsc';
 import { BotonRegresar } from '@/components/ui/BotonRegresar';
 import { SkeletonFormulario } from '../../components/ui/Skeleton';
-import { AccionesSolicitud, DatosSolicitud, LineaTiempoMantenimiento, VistaPreviaSolicitud } from '../../components/vehiculos/solicitudes';
+import { AccionesSolicitud, DatosSolicitud, InsigniaEstadoSolicitud, LineaTiempoMantenimiento, VistaPreviaSolicitud } from '../../components/vehiculos/solicitudes';
 import type { ReservarSolicitud, SolicitudMantenimiento } from '../../components/vehiculos/solicitudes';
 import { ModalCerrarActividad, PanelValidacion } from '../../components/vehiculos/detalle';
 import { AvisoAlertas } from '../../components/vehiculos';
@@ -85,15 +86,23 @@ export const SolicitudDetallePage: React.FC = () => {
         <SkeletonFormulario campos={6} />
       ) : (
         <>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h1 className="font-titulo text-2xl font-bold text-black dark:text-white">Solicitud · {s.placa}</h1>
-              <p className="text-xs text-body-color dark:text-body-color-dark">
-                {s.codigo} · {s.comercial} · {[s.es_rutinario && 'Rutinario', s.es_reparacion && 'Reparación'].filter(Boolean).join(' y ')}
-                {s.origen === 'ENCARGADO' && s.creada_por_nombre ? ` · Registrada por ${s.creada_por_nombre}` : ''}
-              </p>
+          <section className="tarjeta flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
+            <div className="flex min-w-0 items-center gap-4">
+              <span className="rounded-lg bg-black px-3.5 py-2 font-mono text-xl font-bold tracking-widest text-white dark:bg-white dark:text-black">{s.placa}</span>
+              <div className="min-w-0">
+                <h1 className="font-titulo text-xl font-bold text-black dark:text-white sm:text-2xl">Solicitud de mantenimiento</h1>
+                <p className="text-xs text-body-color dark:text-body-color-dark">
+                  {s.vehiculo} · {s.codigo} · {s.comercial}
+                  {s.origen === 'ENCARGADO' && s.creada_por_nombre ? ` · Registrada por ${s.creada_por_nombre}` : ''}
+                </p>
+              </div>
             </div>
-          </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {s.es_rutinario && <span className="rounded-md bg-sky-500/10 px-2 py-1 text-[11px] font-bold text-sky-700 dark:text-sky-400">Rutinario</span>}
+              {s.es_reparacion && <span className="rounded-md bg-orange-500/10 px-2 py-1 text-[11px] font-bold text-orange-700 dark:text-orange-400">Reparación</span>}
+              <InsigniaEstadoSolicitud estado={s.estado} />
+            </div>
+          </section>
 
           <LineaTiempoMantenimiento s={s} mant={mant} />
 
@@ -112,10 +121,12 @@ export const SolicitudDetallePage: React.FC = () => {
           <VistaPreviaSolicitud s={s} isOpen={vistaPrevia} onClose={() => setVistaPrevia(false)} />
 
           {s.firmado_url && (
-            <a href={s.firmado_url} target="_blank" rel="noreferrer" className="inline-block text-xs font-bold text-primary hover:underline dark:text-white">Ver la hoja firmada{esPdfUrl(s.firmado_url) ? ' (PDF)' : ''}</a>
+            <a href={s.firmado_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-stroke px-3.5 py-2 text-xs font-bold text-primary transition-colors hover:bg-primary/5 dark:border-stroke-dark dark:text-white dark:hover:bg-white/5">
+              <VscFilePdf className="h-4 w-4" />Ver la hoja firmada{esPdfUrl(s.firmado_url) ? ' (PDF)' : ''}
+            </a>
           )}
 
-          <section className="tarjeta p-5 sm:p-6"><DatosSolicitud s={s} /></section>
+          <section className="tarjeta p-5 sm:p-6"><DatosSolicitud s={s} sinEstado /></section>
 
           {mant && mant.estado !== 'ANULADA' && (
             <>

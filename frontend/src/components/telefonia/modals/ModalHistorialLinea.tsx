@@ -6,7 +6,9 @@ import {
 } from '../../../services/telefonia/linea.service';
 import { VscHistory, VscClose, VscDeviceMobile, VscAccount, VscFile } from 'react-icons/vsc';
 import { HistorialTimeline, eventoLineaToItem } from '../../historial';
-import { SkeletonTimeline } from '../../ui/Skeleton';
+import { SkeletonTimeline } from '../../ui/Skeleton';
+import { Boton, BotonIcono } from '../../ui/Boton';
+import { Chip } from '../../ui/Controles';
 
 interface ModalHistorialLineaProps {
   isOpen: boolean;
@@ -89,14 +91,13 @@ export const ModalHistorialLinea: React.FC<ModalHistorialLineaProps> = ({
             </div>
           </div>
 
-          <button
+          <BotonIcono
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer p-1.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 transition-all"
-            title="Cerrar modal"
+            etiqueta="Cerrar modal"
           >
             <VscClose className="h-5 w-5" />
-          </button>
+          </BotonIcono>
         </div>
 
         {/* Content con Scroll Suave */}
@@ -111,56 +112,36 @@ export const ModalHistorialLinea: React.FC<ModalHistorialLineaProps> = ({
                   <span className="text-[10px] font-bold text-gray-400 uppercase mr-1">
                     Filtrar:
                   </span>
-                  <button
+                  <Chip tono="neutro" tamano="sm" activo={filtroTipo === 'TODOS'} className="rounded-lg"
                     type="button"
                     onClick={() => setFiltroTipo('TODOS')}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                      filtroTipo === 'TODOS'
-                        ? 'bg-black/80 dark:bg-white/90 text-white dark:text-black shadow-sm'
-                        : 'bg-black/5 dark:bg-white/5 text-gray-600 dark:text-gray-300 hover:bg-black/10'
-                    }`}
                   >
                     Todos ({historialList.length})
-                  </button>
+                  </Chip>
 
-                  <button
+                  <Chip tono="indigo" tamano="sm" activo={filtroTipo === 'CAMBIO_EQUIPO'} className="rounded-lg"
                     type="button"
                     onClick={() => setFiltroTipo('CAMBIO_EQUIPO')}
-                    className={`flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                      filtroTipo === 'CAMBIO_EQUIPO'
-                        ? 'bg-indigo-600 text-white shadow-sm'
-                        : 'bg-indigo-50 dark:bg-indigo-950/30 text-indigo-700 dark:text-indigo-400 hover:bg-indigo-100'
-                    }`}
                   >
                     <VscDeviceMobile className="w-3.5 h-3.5" />
                     Cambios de Equipo ({totalCambiosEquipo})
-                  </button>
+                  </Chip>
 
-                  <button
+                  <Chip tono="azul" tamano="sm" activo={filtroTipo === 'TRANSFERENCIA'} className="rounded-lg"
                     type="button"
                     onClick={() => setFiltroTipo('TRANSFERENCIA')}
-                    className={`flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                      filtroTipo === 'TRANSFERENCIA'
-                        ? 'bg-blue-600 text-white shadow-sm'
-                        : 'bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-400 hover:bg-blue-100'
-                    }`}
                   >
                     <VscAccount className="w-3.5 h-3.5" />
                     Personal ({totalTransferencias})
-                  </button>
+                  </Chip>
 
-                  <button
+                  <Chip tono="violeta" tamano="sm" activo={filtroTipo === 'CAMBIO_PLAN'} className="rounded-lg"
                     type="button"
                     onClick={() => setFiltroTipo('CAMBIO_PLAN')}
-                    className={`flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                      filtroTipo === 'CAMBIO_PLAN'
-                        ? 'bg-purple-600 text-white shadow-sm'
-                        : 'bg-purple-50 dark:bg-purple-950/30 text-purple-700 dark:text-purple-400 hover:bg-purple-100'
-                    }`}
                   >
                     <VscFile className="w-3.5 h-3.5" />
                     Planes ({totalPlanes})
-                  </button>
+                  </Chip>
                 </div>
               )}
 
@@ -175,13 +156,12 @@ export const ModalHistorialLinea: React.FC<ModalHistorialLineaProps> = ({
 
         {/* Footer Fijo */}
         <div className="flex justify-end px-6 py-4 border-t border-gray-200 dark:border-gray-700 shrink-0 bg-gray-50/50 dark:bg-white/5">
-          <button
+          <Boton
             type="button"
             onClick={onClose}
-            className="btn btn-md btn-primary"
           >
             Cerrar
-          </button>
+          </Boton>
         </div>
       </div>
     </div>

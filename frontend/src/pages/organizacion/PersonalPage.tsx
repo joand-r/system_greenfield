@@ -1,4 +1,3 @@
-import { CampoBusqueda } from '@/components/ui/CampoBusqueda';
 import React, { useState, useEffect, useMemo } from "react";
 import { EncabezadoPagina } from '@/components/ui/EncabezadoPagina';
 import { useLoading } from "@/contexts/LoadingContext";
@@ -12,10 +11,10 @@ import { useToast } from "@/contexts/ToastContext";
 import {
   ModalCrearEditarPersonal,
 } from "@/components/organizacion/modals";
-import { useModalState, useDataTable } from "@/hooks";
-import { PaginationControl } from "@/components/ui/PaginationControl";
-import { VscAdd, VscEdit, VscOrganization } from "react-icons/vsc";
-import { SkeletonTabla } from '../../components/ui/Skeleton';
+import { useModalState } from "@/hooks";
+import { TablaDatos, BotonFila, EstadoPill } from "@/components/ui/TablaDatos";
+import { VscAdd, VscEdit, VscOrganization } from "react-icons/vsc";
+import { Boton } from '../../components/ui/Boton';
 
 export const PersonalPage: React.FC = () => {
   const { showLoading, hideLoading } = useLoading();
@@ -57,21 +56,7 @@ export const PersonalPage: React.FC = () => {
   }, [personalList]);
 
   // Hook DataTable para búsqueda con debounce, filtrado y paginación
-  const {
-    searchTerm: busqueda,
-    setSearchTerm: setBusqueda,
-    paginatedData: personalPaginado,
-    totalFiltered,
-    pagination,
-  } = useDataTable<Personal>({
-    data: personalList,
-    searchFields: ["nombre", "departamento", "cargo"],
-    pageSize: 10,
-    filterFn: (p) => {
-      if (filtroDepartamento && p.departamento !== filtroDepartamento) return false;
-      return true;
-    },
-  });
+  const personalFiltrado = personalList.filter((p) => !filtroDepartamento || p.departamento === filtroDepartamento);
 
   const [cargando, setCargando] = useState(true);
 
@@ -174,7 +159,7 @@ export const PersonalPage: React.FC = () => {
 
   return (
     <div className="space-y-6 font-fruitela">
-      <EncabezadoPagina icono={VscOrganization} titulo="Personal de la Empresa" descripcion="Colaboradores de la empresa: departamento, cargo y disponibilidad" regresarA="/admin/panel" acciones={<button onClick={abrirModalRegistro} className="btn btn-md btn-primary"><VscAdd className="h-4 w-4" />Registrar Colaborador</button>} />
+      <EncabezadoPagina icono={VscOrganization} titulo="Personal de la Empresa" descripcion="Colaboradores de la empresa: departamento, cargo y disponibilidad" regresarA="/admin/panel" acciones={<Boton onClick={abrirModalRegistro}><VscAdd className="h-4 w-4" />Registrar Colaborador</Boton>} />
 
       <div className="space-y-6">
           {error && (
@@ -206,118 +191,32 @@ export const PersonalPage: React.FC = () => {
               <p className="text-2xl font-bold text-indigo-600">{departamentos.length}</p>
             </div>
           </div>
-          <CampoBusqueda tamano="grande" value={busqueda} onChange={setBusqueda} placeholder="Buscar colaborador: nombre, cargo o departamento..." />
-
-
-          {/* Barra de Filtros y Acciones */}
-          <div className="tarjeta p-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
-
-              <div>
-                <label className="mb-2 block text-xs font-bold text-black dark:text-white">
-                  Filtrar por Departamento
-                </label>
-                <select
-                  value={filtroDepartamento}
-                  onChange={(e) => setFiltroDepartamento(e.target.value)}
-                  className="campo"
-                >
-                  <option value="">Todos los departamentos</option>
-                  {departamentos.map((dep) => (
-                    <option key={dep} value={dep}>
-                      {dep}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          </div>
-
-          {/* Tabla de Personal */}
-          <div className="tarjeta overflow-hidden">
-            {cargando ? (
-              <SkeletonTabla sinMarco filas={8} columnas={5} />
-            ) : (
-              <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead className="border-b border-stroke bg-gray-light/50 font-bold uppercase tracking-wider text-body-color dark:border-stroke-dark dark:bg-gray-dark/50 dark:text-body-color-dark">
-                  <tr>
-                    <th className="px-6 py-4 text-left">
-                      Nombre Completo
-                    </th>
-                    <th className="px-6 py-4 text-left">
-                      Departamento
-                    </th>
-                    <th className="px-6 py-4 text-left">
-                      Cargo / Puesto
-                    </th>
-                    <th className="px-6 py-4 text-center">
-                      Estado
-                    </th>
-                    <th className="px-6 py-4 text-center">
-                      Acciones
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-stroke dark:divide-stroke-dark">
-                  {personalPaginado.length > 0 ? (
-                    personalPaginado.map((p) => (
-                      <tr
-                        key={p.id}
-                        className="hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-                      >
-                        <td className="px-6 py-4 font-bold text-black dark:text-white text-sm">
-                          {p.nombre}
-                        </td>
-                        <td className="px-6 py-4 font-semibold text-primary">
-                          {p.departamento}
-                        </td>
-                        <td className="px-6 py-4 text-body-color dark:text-gray-300">
-                          {p.cargo}
-                        </td>
-                        <td className="px-6 py-4 text-center">
-                          <span
-                            className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold border ${
-                              p.estado === "ACTIVO"
-                                ? "bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/30 dark:text-emerald-400"
-                                : "bg-zinc-100 text-zinc-600 border-zinc-300 dark:bg-zinc-800 dark:text-zinc-400"
-                            }`}
-                          >
-                            {p.estado === "ACTIVO" ? "Disponible" : "No disponible"}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4">
-                          <div className="flex items-center justify-center gap-2">
-                            <button
-                              onClick={() => abrirModalEdicion(p)}
-                              className="group relative inline-flex items-center justify-center w-8 h-8 rounded-xl bg-amber-500 hover:bg-amber-600 dark:bg-amber-600 dark:hover:bg-amber-700 transition-all text-white shadow-sm hover:shadow-md cursor-pointer"
-                              title="Editar Personal"
-                            >
-                              <VscEdit className="w-4 h-4 text-white" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan={5} className="px-6 py-8 text-center text-gray-500">
-                        No se encontraron colaboradores registrados con los filtros seleccionados.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-            )}
-
-            {/* Paginación */}
-            {!cargando && <PaginationControl
-              pagination={pagination}
-              totalItems={totalFiltered}
-              itemName="colaboradores"
-            />}
-          </div>
+          <TablaDatos
+            filas={personalFiltrado}
+            cargando={cargando}
+            clave={(p) => p.id}
+            busqueda={(p) => `${p.nombre} ${p.departamento ?? ''} ${p.cargo ?? ''}`}
+            placeholder="Buscar colaborador: nombre, cargo o departamento..."
+            iconoVacio={VscOrganization}
+            vacio="No se encontraron colaboradores registrados con los filtros seleccionados."
+            nombre="colaboradores"
+            colorFila={(p) => (p.estado === 'ACTIVO' ? 'ok' : 'neutro')}
+            barra={
+              <select value={filtroDepartamento} onChange={(e) => setFiltroDepartamento(e.target.value)} className="campo campo-sm" aria-label="Filtrar por departamento">
+                <option value="">Todos los departamentos</option>
+                {departamentos.map((dep) => (
+                  <option key={dep} value={dep}>{dep}</option>
+                ))}
+              </select>
+            }
+            columnas={[
+              { titulo: 'Nombre Completo', render: (p) => <span className="text-sm font-bold">{p.nombre}</span> },
+              { titulo: 'Departamento', render: (p) => <span className="font-semibold text-primary dark:text-white">{p.departamento}</span> },
+              { titulo: 'Cargo / Puesto', render: (p) => <span className="text-body-color dark:text-gray-300">{p.cargo}</span> },
+              { titulo: 'Estado', render: (p) => <EstadoPill tono={p.estado === 'ACTIVO' ? 'ok' : 'neutro'}>{p.estado === 'ACTIVO' ? 'Disponible' : 'No disponible'}</EstadoPill> },
+            ]}
+            acciones={(p) => <BotonFila icono={VscEdit} titulo="Editar Personal" tono="aviso" onClick={() => abrirModalEdicion(p)} />}
+          />
         </div>
 
       {/* Modal de Registro */}

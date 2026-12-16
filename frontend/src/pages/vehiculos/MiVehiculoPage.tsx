@@ -8,6 +8,7 @@ import { AvisoNotificaciones } from '../../components/notificaciones';
 import { EN_TRAMITE, InsigniaEstadoSolicitud } from '../../components/vehiculos/solicitudes';
 import { solicitudService } from '../../services/vehiculos/solicitudes.service';
 import type { MiVehiculoDatos } from '../../components/vehiculos/solicitudes';
+import { BotonTarjeta } from '../../components/ui/Controles';
 
 /** Mi Vehículo: la persona ve los vehículos que tiene asignados (uno o varios) y entra a las opciones de cada uno */
 export const MiVehiculoPage: React.FC = () => {
@@ -38,26 +39,24 @@ export const MiVehiculoPage: React.FC = () => {
             const sit = SITUACION_VEHICULO[v.situacion];
             const activa = datos.solicitudes.find((s) => String(s.activo_id) === String(v.id) && EN_TRAMITE.includes(s.estado)) ?? null;
             return (
-              <button
+              <BotonTarjeta variante="tarjeta" className="p-5"
                 key={v.id}
                 type="button"
                 onClick={() => navigate(`/admin/panel/mi-vehiculo/${v.id}`)}
-                className="rounded-2xl border border-stroke bg-white p-5 text-left transition-all hover:border-primary/40 hover:shadow-two focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-stroke-dark dark:bg-dark dark:hover:border-white/30"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="rounded-md bg-black px-2 py-0.5 font-mono text-xs font-bold tracking-wider text-white dark:bg-white dark:text-black">{v.placa}</span>
                   <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${sit.clase}`}>{sit.label}</span>
                 </div>
-                <p className="mt-3 text-base font-bold text-black dark:text-white">{v.nombre}</p>
-                <p className="text-xs text-body-color dark:text-body-color-dark">{[v.color, v.anho, v.lugar].filter(Boolean).join(' · ')}</p>
-                <p className="mt-2 text-[11px] font-semibold text-body-color dark:text-body-color-dark">{v.kilometraje_actual.toLocaleString('es-BO')} km</p>
+                <p className="mt-3 text-xs text-body-color dark:text-body-color-dark">Asignado: <b className="text-black dark:text-white">{v.comercial_actual || 'Tú'}</b></p>
+                <p className="mt-1 font-titulo text-lg font-bold text-black dark:text-white">{v.kilometraje_actual.toLocaleString('es-BO')} km</p>
                 <AvisoAlertas alertas={v.alertas} compacto />
                 {activa && (
                   <p className="mt-3 flex items-center gap-2 text-[11px] font-semibold text-body-color dark:text-body-color-dark">
                     Solicitud en trámite <InsigniaEstadoSolicitud estado={activa.estado} />
                   </p>
                 )}
-              </button>
+              </BotonTarjeta>
             );
           })}
         </div>

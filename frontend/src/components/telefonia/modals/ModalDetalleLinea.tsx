@@ -1,6 +1,7 @@
 import React from 'react';
 import { Linea, getColorEstadoLinea, getNombreEstadoLinea } from '../../../services/telefonia/linea.service';
-import { VscCallIncoming, VscClose, VscInfo } from 'react-icons/vsc';
+import { VscCallIncoming, VscClose, VscInfo } from 'react-icons/vsc';
+import { Boton, BotonIcono } from '../../ui/Boton';
 
 interface ModalDetalleLineaProps {
   isOpen: boolean;
@@ -66,14 +67,13 @@ export const ModalDetalleLinea: React.FC<ModalDetalleLineaProps> = ({
             </div>
           </div>
 
-          <button
+          <BotonIcono
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer p-1.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 transition-all"
-            title="Cerrar modal"
+            etiqueta="Cerrar modal"
           >
             <VscClose className="h-5 w-5" />
-          </button>
+          </BotonIcono>
         </div>
 
         {/* Contenido con Scroll Suave */}
@@ -249,13 +249,12 @@ export const ModalDetalleLinea: React.FC<ModalDetalleLineaProps> = ({
 
         {/* Footer Fijo */}
         <div className="flex justify-end px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-white/5 shrink-0">
-          <button
+          <Boton
             type="button"
             onClick={onClose}
-            className="btn btn-md btn-primary"
           >
             Cerrar
-          </button>
+          </Boton>
         </div>
       </div>
     </div>

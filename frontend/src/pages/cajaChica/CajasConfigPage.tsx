@@ -8,7 +8,8 @@ import { useToast } from '../../contexts/ToastContext';
 import { cajaConfigService } from '../../services/cajaChica.service';
 import { bs } from '../../components/cajaChica/format';
 import type { CajaConAprobadores, OpcionesConfig } from '../../components/cajaChica/types';
-import { usePaginada } from '../../hooks/usePaginada';
+import { TablaDatos, BotonFila, EstadoPill, TonoFila } from '../../components/ui/TablaDatos';
+import { Boton } from '../../components/ui/Boton';
 
 interface FormCaja {
   nombre: string;
@@ -139,7 +140,7 @@ export const CajasConfigPage: React.FC = () => {
   const cajaAprobadores = cajas.find((c) => c.id === aprobadoresDe);
   const yaDesignados = new Set((cajaAprobadores?.aprobadores || []).filter((a) => a.activo).map((a) => a.personal_id));
 
-  const pag = usePaginada(cajas, 10, 'cajas chicas');
+  const tonoCaja = (c: CajaConAprobadores): TonoFila => (!c.activa ? 'neutro' : c.aprobadores.some((a) => a.activo) ? 'ok' : 'aviso');
 
   return (
     <div className="space-y-6 font-fruitela">
@@ -150,9 +151,9 @@ export const CajasConfigPage: React.FC = () => {
         regresarA="/admin/caja-chica"
         meta={<>{cajas.length} caja{cajas.length === 1 ? '' : 's'}</>}
         acciones={
-          <button type="button" onClick={abrirNueva} className="btn btn-md btn-primary">
+          <Boton type="button" onClick={abrirNueva}>
             <VscAdd className="h-4 w-4" /> Nueva caja
-          </button>
+          </Boton>
         }
       />
 
@@ -163,79 +164,48 @@ export const CajasConfigPage: React.FC = () => {
         <CampoFormulario etiqueta="Límite de aprobación (Bs)" ayuda="Un gasto MAYOR a este monto necesita que se anote quién lo aprobó. Vale para todas las cajas.">
           <input type="text" inputMode="decimal" value={limite} onChange={(e) => setLimite(e.target.value)} className="campo campo-sm w-40 font-bold" />
         </CampoFormulario>
-        <button type="button" onClick={guardarLimite} disabled={guardandoLimite} className="btn btn-sm btn-soft mb-6">
+        <Boton type="button" onClick={guardarLimite} cargando={guardandoLimite} variante="soft" tamano="sm" className="mb-6">
           <VscCheck className="h-4 w-4" /> {guardandoLimite ? 'Guardando...' : 'Guardar límite'}
-        </button>
+        </Boton>
       </div>
 
-      <div className="tarjeta overflow-hidden">
-        {cargando ? (
-          <div className="h-56 animate-pulse bg-gray-light/60 dark:bg-white/5" aria-busy="true" />
-        ) : cajas.length === 0 ? (
-          <div className="flex h-56 flex-col items-center justify-center gap-2 text-body-color">
-            <VscCreditCard className="h-10 w-10 stroke-1" />
-            <p className="text-sm font-semibold">Todavía no hay cajas chicas</p>
-          </div>
-        ) : (
+      <TablaDatos
+        filas={cajas}
+        cargando={cargando}
+        clave={(c) => c.id}
+        nombre="cajas chicas"
+        iconoVacio={VscCreditCard}
+        vacio="Todavía no hay cajas chicas"
+        colorFila={tonoCaja}
+        columnas={[
+          { titulo: 'Caja', render: (c) => <span className="font-bold text-primary dark:text-white">{c.nombre}</span> },
+          { titulo: 'Lugar', render: (c) => c.lugar },
+          { titulo: 'Responsable', render: (c) => c.responsable },
+          { titulo: 'Fondo', derecha: true, render: (c) => <span className="whitespace-nowrap font-bold">{bs(c.fondo)}</span> },
+          {
+            titulo: 'Aprobadores',
+            render: (c) => {
+              const activos = c.aprobadores.filter((a) => a.activo);
+              return activos.length === 0 ? (
+                <span className="font-semibold text-amber-600 dark:text-amber-400">Sin aprobadores</span>
+              ) : (
+                <div className="flex flex-wrap justify-end gap-1.5 md:justify-start">
+                  {activos.map((a) => (
+                    <span key={a.id} className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary dark:bg-white/10 dark:text-white">{a.nombre}</span>
+                  ))}
+                </div>
+              );
+            },
+          },
+          { titulo: 'Estado', render: (c) => <EstadoPill tono={c.activa ? 'ok' : 'neutro'}>{c.activa ? 'Activa' : 'Desactivada'}</EstadoPill> },
+        ]}
+        acciones={(c) => (
           <>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-stroke bg-gray-light/50 font-bold uppercase tracking-wider text-body-color dark:border-stroke-dark dark:bg-gray-dark/50 dark:text-body-color-dark">
-                <tr>
-                  <th className="px-5 py-4">Caja</th>
-                  <th className="px-5 py-4">Lugar</th>
-                  <th className="px-5 py-4">Responsable</th>
-                  <th className="px-5 py-4 text-right">Fondo</th>
-                  <th className="px-5 py-4">Aprobadores</th>
-                  <th className="px-5 py-4">Estado</th>
-                  <th className="px-5 py-4 text-right">Acciones</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-stroke dark:divide-stroke-dark">
-                {pag.visibles.map((c) => {
-                  const activos = c.aprobadores.filter((a) => a.activo);
-                  return (
-                    <tr key={c.id} className="align-top transition-colors hover:bg-gray-light/30 dark:hover:bg-gray-dark/30">
-                      <td className="px-5 py-4 font-bold text-primary dark:text-white">{c.nombre}</td>
-                      <td className="px-5 py-4 text-black dark:text-white">{c.lugar}</td>
-                      <td className="px-5 py-4 text-black dark:text-white">{c.responsable}</td>
-                      <td className="whitespace-nowrap px-5 py-4 text-right font-bold text-black dark:text-white">{bs(c.fondo)}</td>
-                      <td className="px-5 py-4">
-                        {activos.length === 0 ? (
-                          <span className="font-semibold text-amber-600 dark:text-amber-400">Sin aprobadores</span>
-                        ) : (
-                          <div className="flex flex-wrap gap-1.5">
-                            {activos.map((a) => (
-                              <span key={a.id} className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary dark:bg-white/10 dark:text-white">{a.nombre}</span>
-                            ))}
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-5 py-4">
-                        <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${c.activa ? 'bg-primary/10 text-primary dark:bg-white/10 dark:text-white' : 'bg-gray-light text-body-color dark:bg-white/5'}`}>
-                          {c.activa ? 'Activa' : 'Desactivada'}
-                        </span>
-                      </td>
-                      <td className="px-5 py-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button type="button" onClick={() => { setNuevoAprobador(''); setAprobadoresDe(c.id); }} title="Aprobadores" aria-label={`Aprobadores de ${c.nombre}`} className="cursor-pointer rounded-lg p-1.5 text-primary transition-colors hover:bg-primary/10 dark:text-white">
-                            <VscOrganization className="h-4 w-4" />
-                          </button>
-                          <button type="button" onClick={() => abrirEditar(c)} title="Editar caja" aria-label={`Editar ${c.nombre}`} className="cursor-pointer rounded-lg p-1.5 text-amber-500 transition-colors hover:bg-amber-500/10">
-                            <VscEdit className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          {pag.pie}
+            <BotonFila icono={VscOrganization} titulo={`Aprobadores de ${c.nombre}`} tono="info" onClick={() => { setNuevoAprobador(''); setAprobadoresDe(c.id); }} />
+            <BotonFila icono={VscEdit} titulo={`Editar ${c.nombre}`} tono="aviso" onClick={() => abrirEditar(c)} />
           </>
         )}
-      </div>
+      />
 
       {/* Crear / editar caja */}
       <ModalBase
@@ -247,8 +217,8 @@ export const CajasConfigPage: React.FC = () => {
         onSubmit={guardar}
         pie={
           <>
-            <button type="button" onClick={() => setModal(null)} className="btn btn-md btn-secondary">Cancelar</button>
-            <button type="submit" disabled={guardando} className="btn btn-md btn-primary">{guardando ? 'Guardando...' : 'Guardar'}</button>
+            <Boton type="button" onClick={() => setModal(null)} variante="secondary">Cancelar</Boton>
+            <Boton type="submit" cargando={guardando}>{guardando ? 'Guardando...' : 'Guardar'}</Boton>
           </>
         }
       >
@@ -279,7 +249,7 @@ export const CajasConfigPage: React.FC = () => {
         subtitulo="Quien registra un gasto grande elige, de esta lista, quién lo aprobó"
         icono={VscOrganization}
         onClose={() => setAprobadoresDe(null)}
-        pie={<button type="button" onClick={() => setAprobadoresDe(null)} className="btn btn-md btn-secondary">Cerrar</button>}
+        pie={<Boton type="button" onClick={() => setAprobadoresDe(null)} variante="secondary">Cerrar</Boton>}
       >
         {(cajaAprobadores?.aprobadores.length ?? 0) === 0 ? (
           <p className="text-body-color dark:text-body-color-dark">Esta caja todavía no tiene aprobadores.</p>
@@ -291,9 +261,9 @@ export const CajasConfigPage: React.FC = () => {
                   <span className="block font-bold text-black dark:text-white">{a.nombre}</span>
                   <span className="block text-[11px] text-body-color dark:text-body-color-dark">{a.cargo}</span>
                 </span>
-                <button type="button" onClick={() => alternarAprobador(a.id, !a.activo)} className={`btn btn-sm ${a.activo ? 'btn-secondary' : 'btn-soft'}`}>
+                <Boton type="button" onClick={() => alternarAprobador(a.id, !a.activo)} tamano="sm" variante={a.activo ? 'secondary' : 'soft'}>
                   {a.activo ? 'Quitar' : 'Reactivar'}
-                </button>
+                </Boton>
               </li>
             ))}
           </ul>
@@ -307,9 +277,9 @@ export const CajasConfigPage: React.FC = () => {
               onChange={setNuevoAprobador}
             />
           </div>
-          <button type="button" onClick={agregarAprobador} disabled={!nuevoAprobador} className="btn btn-md btn-primary">
+          <Boton type="button" onClick={agregarAprobador} disabled={!nuevoAprobador}>
             <VscAdd className="h-4 w-4" /> Agregar
-          </button>
+          </Boton>
         </div>
       </ModalBase>
     </div>

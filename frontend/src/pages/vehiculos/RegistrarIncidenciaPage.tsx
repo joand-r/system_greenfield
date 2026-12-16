@@ -9,7 +9,8 @@ import { vehiculoService } from '../../services/vehiculos/vehiculos.service';
 import { hoyISO, horaAhora } from '../../utils/fecha';
 import type { VehiculoControl } from '../../components/vehiculos/types';
 import { FotosActividad, SelectorVehiculo } from '../../components/vehiculos/registro';
-import type { FotoItem } from '../../components/vehiculos/registro';
+import type { FotoItem } from '../../components/vehiculos/registro';
+import { Boton } from '../../components/ui/Boton';
 
 const MAX_DESCRIPCION = 500;
 
@@ -103,11 +104,11 @@ export const RegistrarIncidenciaPage: React.FC = () => {
       </div>
 
       <div className="flex items-center justify-between">
-        <button type="button" onClick={() => navigate(volver)} className="btn btn-md btn-secondary">Cancelar</button>
-        <button type="button" onClick={guardar} className="btn btn-md btn-primary">
+        <Boton type="button" onClick={() => navigate(volver)} variante="secondary">Cancelar</Boton>
+        <Boton type="button" onClick={guardar}>
           <VscCheck className="h-4 w-4" />
           Registrar incidencia
-        </button>
+        </Boton>
       </div>
     </div>
   );

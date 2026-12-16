@@ -1,6 +1,7 @@
 import React from "react";
 import { Movimiento } from "@/services/activos/movimiento.service";
-import { VscArrowSwap, VscClose } from "react-icons/vsc";
+import { VscArrowSwap, VscClose } from "react-icons/vsc";
+import { Boton, BotonIcono } from '../../ui/Boton';
 
 interface ModalDetalleMovimientoProps {
   isOpen: boolean;
@@ -92,12 +93,12 @@ export const ModalDetalleMovimiento: React.FC<ModalDetalleMovimientoProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <BotonIcono
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1.5 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
+            etiqueta="Cerrar"
           >
             <VscClose className="h-5 w-5" />
-          </button>
+          </BotonIcono>
         </div>
 
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4 text-xs">
@@ -173,12 +174,11 @@ export const ModalDetalleMovimiento: React.FC<ModalDetalleMovimientoProps> = ({
         </div>
 
         <div className="flex justify-end items-center border-t border-gray-200 dark:border-gray-800 px-6 py-4 shrink-0 bg-gray-50/50 dark:bg-white/5">
-          <button
+          <Boton
             onClick={onClose}
-            className="btn btn-md btn-primary"
           >
             Cerrar
-          </button>
+          </Boton>
         </div>
       </div>
     </div>

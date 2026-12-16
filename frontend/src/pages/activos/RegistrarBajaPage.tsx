@@ -11,7 +11,8 @@ import { vehiculoService } from '../../services/vehiculos/vehiculos.service';
 import { hoyISO, horaAhora, formatFechaHoraTexto } from '../../utils/fecha';
 import type { OpcionesFormulario, VehiculoControl } from '../../components/vehiculos/types';
 import { ChecklistAccesorios, FotosActividad, SelectorVehiculo } from '../../components/vehiculos/registro';
-import type { FotoItem } from '../../components/vehiculos/registro';
+import type { FotoItem } from '../../components/vehiculos/registro';
+import { Boton } from '../../components/ui/Boton';
 
 const PASOS = [
   { id: 1, title: 'Camioneta' },
@@ -191,9 +192,9 @@ export const RegistrarBajaPage: React.FC = () => {
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-lg font-bold text-black dark:text-white">Cómo se devuelve la camioneta</h3>
-                  <button type="button" onClick={() => { setAccesorios(Object.fromEntries(accesoriosActa.map((a) => [String(a.id), true]))); setErrores({}); }} className="btn btn-sm btn-secondary">
+                  <Boton type="button" onClick={() => { setAccesorios(Object.fromEntries(accesoriosActa.map((a) => [String(a.id), true]))); setErrores({}); }} variante="secondary" tamano="sm">
                     Marcar todos como "Tiene"
-                  </button>
+                  </Boton>
                 </div>
                 <ChecklistAccesorios accesorios={accesoriosActa} valores={accesorios} onChange={(id, v) => { setAccesorios((a) => ({ ...a, [id]: v })); setErrores({}); }} error={errores.accesorios} />
                 <div>
@@ -242,19 +243,19 @@ export const RegistrarBajaPage: React.FC = () => {
       </div>
 
       <div className="flex items-center justify-between">
-        <button type="button" onClick={() => (paso === 0 ? navigate(volver) : setPaso((p) => p - 1))} className="btn btn-md btn-secondary">
+        <Boton type="button" onClick={() => (paso === 0 ? navigate(volver) : setPaso((p) => p - 1))} variante="secondary">
           {paso === 0 ? 'Cancelar' : 'Regresar'}
-        </button>
+        </Boton>
         {paso < PASOS.length - 1 ? (
-          <button type="button" onClick={continuar} disabled={!opciones} className="btn btn-md btn-primary">
+          <Boton type="button" onClick={continuar} disabled={!opciones}>
             Continuar
             <VscArrowRight className="h-4 w-4" />
-          </button>
+          </Boton>
         ) : (
-          <button type="button" onClick={guardar} className="btn btn-md btn-primary">
+          <Boton type="button" onClick={guardar}>
             <VscCheck className="h-4 w-4" />
             Registrar baja
-          </button>
+          </Boton>
         )}
       </div>
     </div>

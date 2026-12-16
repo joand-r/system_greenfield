@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { VscClose, VscCloudDownload, VscLinkExternal } from 'react-icons/vsc';
 import { SkeletonTimeline } from '../../ui/Skeleton';
-import type { DocumentoVehiculo } from './types';
+import type { DocumentoVehiculo } from './types';
+import { Boton, BotonIcono } from '../../ui/Boton';
 
 interface Props {
   doc: DocumentoVehiculo | null;
@@ -54,13 +55,13 @@ export const ModalVistaPrevia: React.FC<Props> = ({ doc, obtener, onDescargar, o
               <span className="hidden sm:inline">Abrir</span>
             </a>
           )}
-          <button type="button" onClick={() => onDescargar(doc)} className="btn btn-sm btn-secondary" aria-label="Descargar">
+          <Boton type="button" onClick={() => onDescargar(doc)} variante="secondary" tamano="sm" aria-label="Descargar">
             <VscCloudDownload className="h-4 w-4" />
             <span className="hidden sm:inline">Descargar</span>
-          </button>
-          <button type="button" onClick={onClose} aria-label="Cerrar" className="rounded-xl p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800 dark:hover:text-gray-200">
+          </Boton>
+          <BotonIcono type="button" onClick={onClose} etiqueta="Cerrar">
             <VscClose className="h-5 w-5" />
-          </button>
+          </BotonIcono>
         </div>
         <div className="min-h-0 flex-1 bg-gray-100 dark:bg-black/30">
           {error ? (

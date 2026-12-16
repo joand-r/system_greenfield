@@ -21,7 +21,8 @@ import {
   TipoClasificacionSection,
   InformacionBasicaSection,
   CamposEspecificosSection,
-} from '../../components/activos';
+} from '../../components/activos';
+import { Boton } from '../../components/ui/Boton';
 
 export const RegistrarActivoPage: React.FC = () => {
   const navigate = useNavigate();
@@ -188,21 +189,16 @@ export const RegistrarActivoPage: React.FC = () => {
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error('Archivo muy grande', 'La imagen no debe superar los 5MB');
+    const { compressImage, MAX_MB_ORIGINAL } = await import('../../utils/image');
+    if (file.size > MAX_MB_ORIGINAL * 1024 * 1024) {
+      toast.error('Archivo muy grande', `La imagen no debe superar los ${MAX_MB_ORIGINAL} MB`);
       return;
     }
 
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setImagenPreview(reader.result as string);
-    };
-    reader.readAsDataURL(file);
-
     setSubiendoImagen(true);
     try {
-      const { compressImage } = await import('../../utils/image');
-      const base64 = await compressImage(file);
+      const base64 = await compressImage(file); // se reduce en el navegador (máx. 4 MB) antes de subir
+      setImagenPreview(base64);
       const result = await uploadService.uploadImage(base64, CARPETAS_IMAGEN.ACTIVOS);
 
       setFormData((prev) => ({
@@ -398,20 +394,19 @@ export const RegistrarActivoPage: React.FC = () => {
             )}
 
             <div className="flex justify-end gap-3 border-t border-stroke pt-4 dark:border-stroke-dark">
-              <button
+              <Boton
                 type="button"
                 onClick={() => navigate('/admin/activos')}
-                className="btn btn-md btn-secondary"
+                variante="secondary"
               >
                 Cancelar
-              </button>
-              <button
+              </Boton>
+              <Boton
                 type="submit"
-                disabled={subiendoImagen}
-                className="btn btn-md btn-primary"
+                cargando={subiendoImagen}
               >
                 Guardar Activo
-              </button>
+              </Boton>
             </div>
           </form>
         )}

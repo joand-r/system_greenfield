@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { organizacionService, Departamento } from "@/services/organizacion/organizacion.service";
 import { Personal } from "@/services/telefonia/linea.service";
-import { VscClose } from "react-icons/vsc";
+import { VscClose } from "react-icons/vsc";
+import { Boton, BotonIcono } from '../../ui/Boton';
 
 interface ModalCrearEditarPersonalProps {
   isOpen: boolean;
@@ -60,13 +61,13 @@ export const ModalCrearEditarPersonal: React.FC<ModalCrearEditarPersonalProps> =
                 : "Registra un colaborador para asignaciones."}
             </p>
           </div>
-          <button
+          <BotonIcono
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1.5 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
+            etiqueta="Cerrar"
           >
             <VscClose className="w-5 h-5" />
-          </button>
+          </BotonIcono>
         </div>
 
         <form onSubmit={onSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
@@ -151,20 +152,19 @@ export const ModalCrearEditarPersonal: React.FC<ModalCrearEditarPersonalProps> =
           </div>
 
           <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-white/5 shrink-0">
-            <button
+            <Boton
               type="button"
               onClick={onClose}
-              className="btn btn-md btn-secondary"
+              variante="secondary"
             >
               Cancelar
-            </button>
-            <button
+            </Boton>
+            <Boton
               type="submit"
-              disabled={guardando}
-              className="btn btn-md btn-primary"
+              cargando={guardando}
             >
               {guardando ? "Guardando..." : modoEdicion ? "Guardar Cambios" : "Registrar Personal"}
-            </button>
+            </Boton>
           </div>
         </form>
       </div>

@@ -9,7 +9,8 @@ import { useToast } from '../../contexts/ToastContext';
 import { reposicionService } from '../../services/cajaChica.service';
 import { bs, constanciaTexto, fechaCorta, periodoActual, periodoTexto } from '../../components/cajaChica/format';
 import type { Caja, Gasto, Reposicion } from '../../components/cajaChica/types';
-import { usePaginada } from '../../hooks/usePaginada';
+import { TablaDatos } from '../../components/ui/TablaDatos';
+import { Boton } from '../../components/ui/Boton';
 
 const leerMonto = (t: string): number => {
   const limpio = t.trim().replace(/\s/g, '');
@@ -100,7 +101,6 @@ export const ReposicionPage: React.FC = () => {
     }
   };
 
-  const pag = usePaginada(pendientes, 10, 'gastos pendientes');
 
   return (
     <div className="space-y-6 font-fruitela">
@@ -137,35 +137,20 @@ export const ReposicionPage: React.FC = () => {
                 </p>
               ) : (
                 <>
-                  <>
-                  <div className="overflow-x-auto rounded-2xl border border-stroke dark:border-stroke-dark">
-                    <table className="w-full text-left text-xs">
-                      <thead className="border-b border-stroke bg-gray-light/50 font-bold uppercase tracking-wider text-body-color dark:border-stroke-dark dark:bg-gray-dark/50 dark:text-body-color-dark">
-                        <tr>
-                          <th className="px-4 py-3">Fecha</th>
-                          <th className="px-4 py-3">Tipo de gasto</th>
-                          <th className="px-4 py-3">Detalle</th>
-                          <th className="px-4 py-3">Constancia</th>
-                          <th className="px-4 py-3">Aprobado por</th>
-                          <th className="px-4 py-3 text-right">Monto</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-stroke dark:divide-stroke-dark">
-                        {pag.visibles.map((g) => (
-                          <tr key={g.id} className="align-top">
-                            <td className="whitespace-nowrap px-4 py-2.5 font-semibold text-black dark:text-white">{fechaCorta(g.fecha)}</td>
-                            <td className="px-4 py-2.5 text-black dark:text-white">{g.tipo_gasto}</td>
-                            <td className="max-w-xs px-4 py-2.5 text-body-color dark:text-body-color-dark">{g.detalle}</td>
-                            <td className="px-4 py-2.5 text-body-color dark:text-body-color-dark">{constanciaTexto(g)}</td>
-                            <td className="px-4 py-2.5 text-body-color dark:text-body-color-dark">{g.aprobado_por || '—'}</td>
-                            <td className="whitespace-nowrap px-4 py-2.5 text-right font-bold text-black dark:text-white">{bs(g.monto)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  {pag.pie}
-                  </>
+                  <TablaDatos
+                    filas={pendientes}
+                    clave={(g) => g.id}
+                    nombre="gastos"
+                    colorFila={() => 'aviso'}
+                    columnas={[
+                      { titulo: 'Fecha', render: (g) => <span className="whitespace-nowrap font-semibold">{fechaCorta(g.fecha)}</span> },
+                      { titulo: 'Tipo de gasto', render: (g) => g.tipo_gasto },
+                      { titulo: 'Detalle', render: (g) => <span className="text-body-color dark:text-body-color-dark">{g.detalle}</span>, className: 'max-w-xs' },
+                      { titulo: 'Constancia', render: (g) => <span className="text-body-color dark:text-body-color-dark">{constanciaTexto(g)}</span> },
+                      { titulo: 'Aprobado por', render: (g) => <span className="text-body-color dark:text-body-color-dark">{g.aprobado_por || '—'}</span> },
+                      { titulo: 'Monto', derecha: true, render: (g) => <span className="whitespace-nowrap font-bold">{bs(g.monto)}</span> },
+                    ]}
+                  />
 
                   <div className="grid items-end gap-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
                     <CampoFormulario etiqueta="Monto a reponer (Bs)" requerido ayuda={`Suma de los gastos pendientes: ${bs(suma)}`} error={monto && !montoValido ? 'Monto no válido' : undefined}>
@@ -185,9 +170,9 @@ export const ReposicionPage: React.FC = () => {
                         </>
                       )}
                     </p>
-                    <button type="button" disabled={!montoValido} onClick={() => setConfirmando(true)} className="btn btn-md btn-primary">
+                    <Boton type="button" disabled={!montoValido} onClick={() => setConfirmando(true)}>
                       <VscSync className="h-4 w-4" /> Reponer caja
-                    </button>
+                    </Boton>
                   </div>
                 </>
               )}

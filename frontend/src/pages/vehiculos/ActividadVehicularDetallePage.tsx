@@ -11,7 +11,8 @@ import type { ActividadDetalle, CerrarActividad, ValidarMantenimiento } from '..
 import { vehiculoService } from '../../services/vehiculos/vehiculos.service';
 import { useLoading } from '../../contexts/LoadingContext';
 import { useToast } from '../../contexts/ToastContext';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../contexts/AuthContext';
+import { Boton } from '../../components/ui/Boton';
 
 /** Detalle de una actividad: datos, devolución/retorno, validación del mantenimiento y anulación */
 export const ActividadVehicularDetallePage: React.FC = () => {
@@ -103,14 +104,14 @@ export const ActividadVehicularDetallePage: React.FC = () => {
                   <>
                     <Link to="/admin/panel/vehiculos/control/politicas" className="btn btn-md btn-secondary"><VscLaw className="h-4 w-4" />Política POL-06</Link>
                     {a.origen !== 'CARGA_INICIAL' && (
-                      <button type="button" onClick={descargarActa} className="btn btn-md btn-primary"><VscCloudDownload className="h-4 w-4" />Descargar acta</button>
+                      <Boton type="button" onClick={descargarActa}><VscCloudDownload className="h-4 w-4" />Descargar acta</Boton>
                     )}
                   </>
                 )}
                 {abierta && puedeRegistrar && (
-                  <button type="button" onClick={() => setCerrando(true)} className="btn btn-md btn-primary"><VscCheck className="h-4 w-4" />{etiquetaCierre}</button>
+                  <Boton type="button" onClick={() => setCerrando(true)}><VscCheck className="h-4 w-4" />{etiquetaCierre}</Boton>
                 )}
-                {puedeAnular && <button type="button" onClick={() => setAnulando(true)} className="btn btn-md btn-secondary"><VscCircleSlash className="h-4 w-4" />Anular</button>}
+                {puedeAnular && <Boton type="button" onClick={() => setAnulando(true)} variante="secondary"><VscCircleSlash className="h-4 w-4" />Anular</Boton>}
               </div>
             )}
           </div>

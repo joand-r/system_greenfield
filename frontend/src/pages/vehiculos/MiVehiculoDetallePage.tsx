@@ -10,7 +10,9 @@ import type { MiVehiculoDatos, SolicitudMantenimiento } from '../../components/v
 import { solicitudService } from '../../services/vehiculos/solicitudes.service';
 import { useLoading } from '../../contexts/LoadingContext';
 import { useToast } from '../../contexts/ToastContext';
-import { formatFecha } from '../../utils/fecha';
+import { formatFecha } from '../../utils/fecha';
+import { Boton } from '../../components/ui/Boton';
+import { BotonTarjeta } from '../../components/ui/Controles';
 
 /** Dentro de Mi Vehículo: las opciones disponibles (hoy, solicitar mantenimiento) y el estado de tus solicitudes */
 export const MiVehiculoDetallePage: React.FC = () => {
@@ -74,11 +76,10 @@ export const MiVehiculoDetallePage: React.FC = () => {
 
           <section className="space-y-3">
             <h2 className="font-titulo text-lg font-bold text-black dark:text-white">¿Qué necesitas?</h2>
-            <button
+            <BotonTarjeta variante="tarjeta" className="flex items-center gap-4 p-5"
               type="button"
               disabled={!!activa}
               onClick={() => navigate(`/admin/panel/mi-vehiculo/${v.id}/solicitud`)}
-              className="flex w-full items-center gap-4 rounded-2xl border border-stroke bg-white p-5 text-left transition-all hover:border-primary/40 hover:shadow-two focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-60 dark:border-stroke-dark dark:bg-dark"
             >
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-white/10 dark:text-white"><VscTools className="h-6 w-6" /></span>
               <span className="min-w-0 flex-1">
@@ -88,7 +89,7 @@ export const MiVehiculoDetallePage: React.FC = () => {
                 </span>
               </span>
               {!activa && <VscArrowRight className="h-5 w-5 shrink-0 text-body-color" />}
-            </button>
+            </BotonTarjeta>
           </section>
 
           {activa && (
@@ -98,7 +99,7 @@ export const MiVehiculoDetallePage: React.FC = () => {
                   <h2 className="font-titulo text-lg font-bold text-black dark:text-white">Tu solicitud en trámite</h2>
                   <p className="text-xs text-body-color dark:text-body-color-dark">{ESTADO_SOLICITUD[activa.estado].ayuda}</p>
                 </div>
-                {activa.estado === 'PENDIENTE' && <button type="button" onClick={() => setCancelando(activa)} className="btn btn-md btn-secondary">Cancelar solicitud</button>}
+                {activa.estado === 'PENDIENTE' && <Boton type="button" onClick={() => setCancelando(activa)} variante="secondary">Cancelar solicitud</Boton>}
               </div>
               <DatosSolicitud s={activa} />
             </section>
@@ -112,10 +113,10 @@ export const MiVehiculoDetallePage: React.FC = () => {
               <ul className="divide-y divide-stroke dark:divide-stroke-dark">
                 {historial.map((s) => (
                   <li key={s.id} className="py-3">
-                    <button type="button" onClick={() => setAbierta(abierta === String(s.id) ? null : String(s.id))} className="flex w-full flex-wrap items-center justify-between gap-2 text-left">
+                    <BotonTarjeta variante="plano" className="flex w-full flex-wrap items-center justify-between gap-2" type="button" onClick={() => setAbierta(abierta === String(s.id) ? null : String(s.id))}>
                       <span className="text-xs font-semibold text-black dark:text-white">{formatFecha(s.created_at)} · {s.taller || 'Taller'}</span>
                       <InsigniaEstadoSolicitud estado={s.estado} />
-                    </button>
+                    </BotonTarjeta>
                     {abierta === String(s.id) && <div className="mt-4"><DatosSolicitud s={s} /></div>}
                   </li>
                 ))}

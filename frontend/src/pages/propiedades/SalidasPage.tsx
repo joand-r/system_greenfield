@@ -10,7 +10,8 @@ import { usePropiedades } from '../../services/propiedades/usePropiedades';
 import { cant, fechaCorta } from '../../components/propiedades/format';
 import { hoyISO } from '../../utils/fecha';
 import type { Salida } from '../../components/propiedades/types';
-import { etiquetaLote, ordenarLotes } from '../../components/propiedades/types';
+import { etiquetaLote, ordenarLotes } from '../../components/propiedades/types';
+import { Boton } from '../../components/ui/Boton';
 
 interface Form {
   depositoId: string;
@@ -98,13 +99,12 @@ export const SalidasPage: React.FC = () => {
       meta={`${filas.length} salida${filas.length === 1 ? '' : 's'}`}
       acciones={
         p.puede.registrar && (
-          <button
+          <Boton
             type="button"
             onClick={() => setForm({ depositoId: p.depositosVisibles.length === 1 ? String(p.depositosVisibles[0].id) : '', fecha: hoyISO(), responsableId: '', equipoId: '', loteId: '', labor: '', lineas: [{ itemId: '', cantidad: '' }], confirmaCompat: false })}
-            className="btn btn-md btn-primary"
           >
             <VscAdd className="h-4 w-4" /> Nueva salida
-          </button>
+          </Boton>
         )
       }
     >
@@ -152,54 +152,63 @@ export const SalidasPage: React.FC = () => {
 
       {det && (
         <ModalBase isOpen titulo={`Salida ${det.numero}`} subtitulo={`${fechaCorta(det.fecha)} · ${p.e.depositos.find((d) => d.id === det.depositoId)?.nombre ?? ''}`} icono={VscArrowUp} ancho="lg" onClose={() => setDetalle(null)}
-          pie={<button type="button" onClick={() => setDetalle(null)} className="btn btn-md btn-secondary">Cerrar</button>}
+          pie={<Boton type="button" onClick={() => setDetalle(null)} variante="secondary">Cerrar</Boton>}
         >
           <div className="grid gap-3 sm:grid-cols-3">
             <Dato etiqueta="Entregado a">{p.persona(det.responsableId)}</Dato>
             <Dato etiqueta="Para">{destino(det)}</Dato>
             <Dato etiqueta="Estado">{det.estado === 'anulada' ? 'Anulada' : 'Emitida'}</Dato>
           </div>
-          {det.estado === 'anulada' && <p className="rounded-xl bg-red-500/10 p-3 text-xs text-red-700 dark:text-red-300">Motivo de la anulación: {det.motivoAnulacion}</p>}
-          <ul className="divide-y divide-stroke text-xs dark:divide-stroke-dark">
-            {det.items.map((l) => {
-              const it = p.e.items.find((i) => i.id === l.itemId);
-              const resta = l.cantidad - l.devuelto;
-              return (
-                <li key={l.itemId} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                  <span>
-                    <b className="text-black dark:text-white">{it?.nombre}</b>
-                    <span className="ml-2 text-body-color dark:text-body-color-dark">{cant(l.cantidad)} {it ? p.lista(it.unidadId).toLowerCase() : ''}</span>
-                    {l.devuelto > 0 && <span className="ml-2 text-primary dark:text-white">· devuelto {cant(l.devuelto)}</span>}
-                  </span>
-                  {det.estado === 'emitida' && resta > 0 && p.puede.registrar && (
-                    <span className="flex items-center gap-1.5">
-                      <input type="number" min="0" step="any" max={resta} placeholder={String(resta)} value={devol[l.itemId] ?? ''} onChange={(e) => setDevol({ ...devol, [l.itemId]: e.target.value })} className="campo campo-sm w-20" aria-label={`Cantidad a devolver de ${it?.nombre}`} />
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-soft"
-                        onClick={async () => {
-                          const r = await p.a.devolverItem(det.id, l.itemId, Number(devol[l.itemId] || resta));
-                          if (!r.ok) return toast.error('No se pudo devolver', r.error);
-                          toast.success('Devolución registrada');
-                          setDevol({ ...devol, [l.itemId]: '' });
-                        }}
-                      >
-                        Devolver
-                      </button>
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          {det.estado === 'anulada' && <p className="rounded-xl bg-red-500/10 p-3 text-xs font-semibold text-red-700 dark:bg-red-500/20 dark:text-red-200">Motivo de la anulación: {det.motivoAnulacion}</p>}
+          <div className="tabla-modal">
+            <TablaDatos
+              compacta
+              sinMarco
+              filas={det.items}
+              clave={(l) => l.itemId}
+              porPagina={1000}
+              nombre="ítems"
+              tituloAcciones="Devolver"
+              columnas={[
+                { titulo: 'Ítem', render: (l) => <b>{p.e.items.find((i) => i.id === l.itemId)?.nombre}</b> },
+                { titulo: 'Cantidad', derecha: true, render: (l) => { const it = p.e.items.find((i) => i.id === l.itemId); return `${cant(l.cantidad)} ${it ? p.lista(it.unidadId).toLowerCase() : ''}`; } },
+                { titulo: 'Devuelto', derecha: true, render: (l) => (l.devuelto > 0 ? <span className="text-primary dark:text-white">{cant(l.devuelto)}</span> : '—') },
+              ]}
+              acciones={
+                det.estado === 'emitida' && p.puede.registrar
+                  ? (l) => {
+                      const it = p.e.items.find((i) => i.id === l.itemId);
+                      const resta = l.cantidad - l.devuelto;
+                      return resta > 0 ? (
+                        <span className="flex items-center gap-1.5">
+                                        <input type="number" min="0" step="any" max={resta} placeholder={String(resta)} value={devol[l.itemId] ?? ''} onChange={(e) => setDevol({ ...devol, [l.itemId]: e.target.value })} className="campo campo-sm w-20" aria-label={`Cantidad a devolver de ${it?.nombre}`} />
+                                        <Boton
+                                          type="button"
+                                          variante="soft" tamano="sm"
+                                          onClick={async () => {
+                                            const r = await p.a.devolverItem(det.id, l.itemId, Number(devol[l.itemId] || resta));
+                                            if (!r.ok) return toast.error('No se pudo devolver', r.error);
+                                            toast.success('Devolución registrada');
+                                            setDevol({ ...devol, [l.itemId]: '' });
+                                          }}
+                                        >
+                                          Devolver
+                                        </Boton>
+                                      </span>
+                      ) : null;
+                    }
+                  : undefined
+              }
+            />
+          </div>
           {det.estado === 'emitida' && p.puede.registrar && (
-            <div className="space-y-2 rounded-2xl border border-stroke p-3 dark:border-stroke-dark">
+            <div className="space-y-2 bloque">
               <CampoFormulario etiqueta="Anular esta salida" ayuda="El stock vuelve al depósito. Queda el registro con el motivo.">
                 <input type="text" value={anulando} onChange={(e) => setAnulando(e.target.value)} placeholder="Motivo de la anulación" className="campo" />
               </CampoFormulario>
-              <button
+              <Boton
                 type="button"
-                className="btn btn-sm btn-danger"
+                variante="danger" tamano="sm"
                 onClick={async () => {
                   const r = await p.a.anularSalida(det.id, anulando);
                   if (!r.ok) return toast.warning('Falta el motivo', r.error);
@@ -208,7 +217,7 @@ export const SalidasPage: React.FC = () => {
                 }}
               >
                 Anular salida
-              </button>
+              </Boton>
             </div>
           )}
         </ModalBase>

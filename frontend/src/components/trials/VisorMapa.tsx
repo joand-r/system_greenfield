@@ -1,6 +1,7 @@
 import React, { forwardRef, ReactNode, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { VscAdd, VscRemove, VscScreenFull, VscScreenNormal, VscTarget } from 'react-icons/vsc';
 import type { Caja, Punto } from './geometria';
+import { BotonLibre } from '../ui/Controles';
 
 export interface VistaMapa {
   k: number;
@@ -384,7 +385,7 @@ export const ControlesZoom: React.FC<{ visor: React.RefObject<VisorMapaRef>; onR
   return (
     <div className={`vidrio flex flex-col overflow-hidden ${className}`} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
       {botones.map((b) => (
-        <button
+        <BotonLibre
           key={b.titulo}
           type="button"
           title={b.titulo}
@@ -393,7 +394,7 @@ export const ControlesZoom: React.FC<{ visor: React.RefObject<VisorMapaRef>; onR
           className="flex h-9 w-9 items-center justify-center text-base text-black/70 transition-colors hover:bg-white/60 hover:text-black focus:outline-none focus-visible:bg-white/60 dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white"
         >
           <b.icono />
-        </button>
+        </BotonLibre>
       ))}
     </div>
   );

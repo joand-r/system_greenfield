@@ -19,7 +19,9 @@ import { bs, cant, fechaCorta } from '../../components/propiedades/format';
 import { hoyISO } from '../../utils/fecha';
 import { ESTADOS_EQUIPO } from './EquiposPage';
 import type { CargaCombustible, EstadoEquipo, MantenimientoEquipo } from '../../components/propiedades/types';
-import { etiquetaLote, ordenarLotes } from '../../components/propiedades/types';
+import { etiquetaLote, ordenarLotes } from '../../components/propiedades/types';
+import { Boton } from '../../components/ui/Boton';
+import { BotonLink } from '../../components/ui/Controles';
 
 type Vista = 'resumen' | 'bitacora' | 'plan' | 'mantenimientos' | 'combustible';
 type Modal = null | 'bitacora' | 'tarea' | 'mantenimiento' | 'carga';
@@ -147,14 +149,14 @@ export const EquipoDetallePage: React.FC = () => {
 
       {vista === 'bitacora' && (
         <>
-          {puede && <div><button type="button" className="btn btn-md btn-primary" onClick={() => { setBit({ fecha: hoyISO(), operadorId: '', origen: '', destino: '', loteId: '', labor: '', lecturaInicial: String(actual), lecturaFinal: '', nota: '' }); setModal('bitacora'); }}><VscAdd className="h-4 w-4" /> Registrar uso</button></div>}
+          {puede && <div><Boton type="button"  onClick={() => { setBit({ fecha: hoyISO(), operadorId: '', origen: '', destino: '', loteId: '', labor: '', lecturaInicial: String(actual), lecturaFinal: '', nota: '' }); setModal('bitacora'); }}><VscAdd className="h-4 w-4" /> Registrar uso</Boton></div>}
           <LineaTiempoEquipo equipo={q} />
         </>
       )}
 
       {vista === 'plan' && (
         <>
-          {puede && <div><button type="button" className="btn btn-md btn-primary" onClick={() => { setTar({ nombre: '', mide: 'medidor', cadaValor: '', cadaDias: '', ultimaFecha: hoyISO(), ultimaLectura: String(actual), kit: [] }); setModal('tarea'); }}><VscAdd className="h-4 w-4" /> Nueva tarea</button></div>}
+          {puede && <div><Boton type="button"  onClick={() => { setTar({ nombre: '', mide: 'medidor', cadaValor: '', cadaDias: '', ultimaFecha: hoyISO(), ultimaLectura: String(actual), kit: [] }); setModal('tarea'); }}><VscAdd className="h-4 w-4" /> Nueva tarea</Boton></div>}
           <div className="tarjeta space-y-2 p-5">
             <TareasLista tareas={tareas} un={un} />
             {p.e.planTareas.filter((t) => t.equipoId === q.id && !t.activo).length > 0 && (
@@ -168,14 +170,14 @@ export const EquipoDetallePage: React.FC = () => {
 
       {vista === 'mantenimientos' && (
         <>
-          {puede && <div><button type="button" className="btn btn-md btn-primary" onClick={() => { setModal('mantenimiento'); }}><VscAdd className="h-4 w-4" /> Registrar mantenimiento</button></div>}
+          {puede && <div><Boton type="button" onClick={() => { setModal('mantenimiento'); }}><VscAdd className="h-4 w-4" /> Registrar mantenimiento</Boton></div>}
           <TablaDatos filas={mants} columnas={colMant} clave={(m) => m.id} nombre="mantenimientos" vacio="Todavía no hay mantenimientos registrados." />
         </>
       )}
 
       {vista === 'combustible' && (
         <>
-          {p.puede.combustibleRegistrar && q.combustibleItemId && <div><button type="button" className="btn btn-md btn-primary" onClick={() => setModal('carga')}><VscAdd className="h-4 w-4" /> Cargar combustible</button></div>}
+          {p.puede.combustibleRegistrar && q.combustibleItemId && <div><Boton type="button" onClick={() => setModal('carga')}><VscAdd className="h-4 w-4" /> Cargar combustible</Boton></div>}
           <TablaDatos filas={cargas} columnas={colCarga} clave={(c) => c.id} nombre="cargas" vacio="Todavía no hay cargas de combustible." />
         </>
       )}
@@ -248,9 +250,9 @@ export const EquipoDetallePage: React.FC = () => {
               <CuandoToca tarea={t} tipoMedidor={q.tipoMedidor} ocultarCada />
               <EstadoTareaCelda tarea={t} tipoMedidor={q.tipoMedidor} />
               {puede && (
-                <button type="button" className="text-[11px] font-bold text-body-color underline hover:text-black dark:text-body-color-dark dark:hover:text-white" onClick={async () => { const r = await p.a.alternarTarea(t.tarea.id); if (!r.ok) toast.error('No se pudo cambiar', r.error); }}>
+                <BotonLink tono="neutro" tamano="xs" subrayado type="button" onClick={async () => { const r = await p.a.alternarTarea(t.tarea.id); if (!r.ok) toast.error('No se pudo cambiar', r.error); }}>
                   Desactivar
-                </button>
+                </BotonLink>
               )}
             </span>
           </li>

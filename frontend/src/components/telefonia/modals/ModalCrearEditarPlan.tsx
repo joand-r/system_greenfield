@@ -1,6 +1,7 @@
 import React from 'react';
 import { Telefonia, PlanTelefonia } from '../../../services/telefonia/linea.service';
-import { VscClose } from 'react-icons/vsc';
+import { VscClose } from 'react-icons/vsc';
+import { Boton, BotonIcono } from '../../ui/Boton';
 
 interface ModalCrearEditarPlanProps {
   isOpen: boolean;
@@ -48,13 +49,13 @@ export const ModalCrearEditarPlan: React.FC<ModalCrearEditarPlanProps> = ({
                 : 'Registra un nuevo plan telefónico corporativo.'}
             </p>
           </div>
-          <button
+          <BotonIcono
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
+            etiqueta="Cerrar"
           >
             <VscClose className="w-5 h-5" />
-          </button>
+          </BotonIcono>
         </div>
 
         {/* Form */}
@@ -151,20 +152,19 @@ export const ModalCrearEditarPlan: React.FC<ModalCrearEditarPlanProps> = ({
 
           {/* Footer Fijo */}
           <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-white/5 shrink-0">
-            <button
+            <Boton
               type="button"
               onClick={onClose}
-              className="btn btn-md btn-secondary"
+              variante="secondary"
             >
               Cancelar
-            </button>
-            <button
+            </Boton>
+            <Boton
               type="submit"
-              disabled={guardando}
-              className="btn btn-md btn-primary"
+              cargando={guardando}
             >
               {guardando ? 'Guardando...' : modoEdicion ? 'Guardar Cambios' : 'Crear Plan'}
-            </button>
+            </Boton>
           </div>
         </form>
       </div>

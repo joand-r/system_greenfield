@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { VscBell, VscBellSlash } from 'react-icons/vsc';
-import { notificacionesService, type EstadoPush } from '../../services/notificaciones.service';
+import { notificacionesService, type EstadoPush } from '../../services/notificaciones.service';
+import { Boton } from '../ui/Boton';
 
 const TEXTO: Record<Exclude<EstadoPush, 'DESACTIVADO' | 'ACTIVADO'>, string> = {
   NO_SOPORTADO: 'Este navegador no permite recibir avisos. Prueba con Chrome.',
@@ -59,14 +60,14 @@ export const AvisoNotificaciones: React.FC = () => {
         {error && <p className="mt-1 text-xs font-semibold text-red-600">{error}</p>}
       </div>
       {estado === 'DESACTIVADO' && (
-        <button type="button" onClick={activar} disabled={trabajando} className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-60">
+        <Boton type="button" onClick={activar} cargando={trabajando}>
           {trabajando ? 'Activando…' : 'Activar avisos'}
-        </button>
+        </Boton>
       )}
       {activado && (
-        <button type="button" onClick={desactivar} disabled={trabajando} className="rounded-xl border border-stroke px-4 py-2 text-xs font-bold text-body-color transition-colors hover:bg-gray-light disabled:opacity-60 dark:border-stroke-dark dark:text-body-color-dark dark:hover:bg-white/5">
+        <Boton type="button" onClick={desactivar} cargando={trabajando} variante="secondary">
           Desactivar
-        </button>
+        </Boton>
       )}
     </div>
   );

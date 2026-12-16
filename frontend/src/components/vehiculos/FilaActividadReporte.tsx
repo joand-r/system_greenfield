@@ -2,7 +2,9 @@ import React from 'react';
 import { VscCheck, VscClose } from 'react-icons/vsc';
 import SearchableSelect from '../ui/SearchableSelect';
 import type { ActividadDetalle } from './types';
-import { esPdfUrl } from '../../utils/archivo';
+import { esPdfUrl } from '../../utils/archivo';
+import { BotonIcono } from '../ui/Boton';
+import { BotonLibre } from '../ui/Controles';
 
 interface Props {
   numero: number;
@@ -26,9 +28,9 @@ export const FilaActividadReporte: React.FC<Props> = ({ numero, opciones, activi
     <div className="mb-2 flex items-center justify-between">
       <p className="text-[10px] font-bold uppercase text-gray-400">Actividad {numero}</p>
       {onQuitar && (
-        <button type="button" onClick={onQuitar} className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-red-500 dark:hover:bg-white/10" aria-label="Quitar actividad">
+        <BotonIcono type="button" onClick={onQuitar} etiqueta="Quitar actividad" tamano="sm">
           <VscClose className="h-4 w-4" />
-        </button>
+        </BotonIcono>
       )}
     </div>
     <SearchableSelect placeholder="Elige la actividad" value={actividadId} options={opciones} onChange={onElegirActividad} />
@@ -46,7 +48,7 @@ export const FilaActividadReporte: React.FC<Props> = ({ numero, opciones, activi
               {fotos.map((f) => {
                 const activa = fotosElegidas.includes(f.url);
                 return (
-                  <button
+                  <BotonLibre
                     key={String(f.id)}
                     type="button"
                     onClick={() => onAlternarFoto(f.url)}
@@ -59,7 +61,7 @@ export const FilaActividadReporte: React.FC<Props> = ({ numero, opciones, activi
                         <VscCheck className="h-3 w-3" />
                       </span>
                     )}
-                  </button>
+                  </BotonLibre>
                 );
               })}
             </div>

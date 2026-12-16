@@ -11,7 +11,8 @@ import { useToast } from '../../contexts/ToastContext';
 import { usePropiedades } from '../../services/propiedades/usePropiedades';
 import { estadoTareas, esCombustible, lecturaActual } from '../../services/propiedades/store';
 import { cant } from '../../components/propiedades/format';
-import type { EstadoEquipo } from '../../components/propiedades/types';
+import type { EstadoEquipo } from '../../components/propiedades/types';
+import { Boton } from '../../components/ui/Boton';
 
 export const ESTADOS_EQUIPO: Record<EstadoEquipo, { texto: string; tono: TonoInsignia }> = {
   operativo: { texto: 'Operativo', tono: 'ok' },
@@ -69,9 +70,9 @@ export const EquiposPage: React.FC = () => {
       meta={`${equipos.length} equipo${equipos.length === 1 ? '' : 's'}`}
       acciones={
         p.puede.equiposRegistrar && (
-          <button type="button" onClick={() => setForm({ activoId: '', propiedadId: p.propiedadPorDefecto, claseId: '', tipoMedidor: 'horas', lecturaInicial: '0', combustibleItemId: '', consumoRef: '', responsableId: '' })} className="btn btn-md btn-primary">
+          <Boton type="button" onClick={() => setForm({ activoId: '', propiedadId: p.propiedadPorDefecto, claseId: '', tipoMedidor: 'horas', lecturaInicial: '0', combustibleItemId: '', consumoRef: '', responsableId: '' })}>
             <VscAdd className="h-4 w-4" /> Habilitar equipo
-          </button>
+          </Boton>
         )
       }
     >

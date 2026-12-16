@@ -10,7 +10,8 @@ import { useToast } from '../../contexts/ToastContext';
 import { usePropiedades, type DatosPropiedades } from '../../services/propiedades/usePropiedades';
 import { bs, cant, fechaCorta } from '../../components/propiedades/format';
 import { hoyISO } from '../../utils/fecha';
-import { estaDividido, etiquetaLote, ordenarLotes, type Lote } from '../../components/propiedades/types';
+import { estaDividido, etiquetaLote, ordenarLotes, type Lote } from '../../components/propiedades/types';
+import { Boton, BotonIcono } from '../../components/ui/Boton';
 
 /** Gasto de un lote: insumos entregados (a costo promedio) + diésel cargado */
 const gastoLote = (p: DatosPropiedades, loteId: number) => {
@@ -130,13 +131,13 @@ export const LotesPage: React.FC = () => {
         p.puede.lotesRegistrar ? (
           <span className="flex justify-end gap-1.5">
           {l.padreId == null && l.activo && (
-            <button type="button" onClick={(e) => { e.stopPropagation(); setDividir({ loteId: l.id, partes: armarPartes(l, 2) }); }} title="Dividir en sublotes" aria-label={`Dividir ${l.codigo}`} className="cursor-pointer rounded-lg p-1.5 text-primary transition-colors hover:bg-primary/10 dark:text-white dark:hover:bg-white/10">
+            <BotonIcono type="button" onClick={(e) => { e.stopPropagation(); setDividir({ loteId: l.id, partes: armarPartes(l, 2) }); }}   etiqueta={`Dividir ${l.codigo}`} tono="primario">
               <VscSplitHorizontal className="h-4 w-4" />
-            </button>
+            </BotonIcono>
           )}
-          <button type="button" onClick={(e) => { e.stopPropagation(); setLote(editarLote(l)); }} title="Editar" aria-label={`Editar ${l.nombre}`} className="cursor-pointer rounded-lg p-1.5 text-amber-500 transition-colors hover:bg-amber-500/10">
+          <BotonIcono type="button" onClick={(e) => { e.stopPropagation(); setLote(editarLote(l)); }} etiqueta={`Editar ${l.nombre}`} tono="aviso">
             <VscEdit className="h-4 w-4" />
-          </button>
+          </BotonIcono>
           </span>
         ) : null,
     },
@@ -150,9 +151,9 @@ export const LotesPage: React.FC = () => {
       meta={`${lotes.length} lote${lotes.length === 1 ? '' : 's'}`}
       acciones={
         p.puede.lotesRegistrar && (
-          <button type="button" className="btn btn-md btn-primary" onClick={() => setLote(nuevoLote())}>
+          <Boton type="button" onClick={() => setLote(nuevoLote())}>
             <VscAdd className="h-4 w-4" /> Nuevo lote
-          </button>
+          </Boton>
         )
       }
     >
@@ -227,15 +228,15 @@ export const LotesPage: React.FC = () => {
                 <div key={i} className="grid grid-cols-[1fr_7rem_auto] items-end gap-2">
                   <CampoFormulario etiqueta={i === 0 ? 'Código' : ''}><input type="text" value={q.codigo} maxLength={30} onChange={(e) => setParte(i, { codigo: e.target.value.toUpperCase() })} className="campo uppercase" aria-label={`Código del sublote ${i + 1}`} /></CampoFormulario>
                   <CampoFormulario etiqueta={i === 0 ? 'Superficie (ha)' : ''}><input type="number" min="0" step="any" value={q.sup} onChange={(e) => setParte(i, { sup: e.target.value })} className="campo" aria-label={`Superficie del sublote ${i + 1}`} /></CampoFormulario>
-                  <button type="button" disabled={dividir.partes.length <= 1} onClick={() => setDividir({ ...dividir, partes: dividir.partes.filter((_, k) => k !== i) })} aria-label="Quitar sublote" title="Quitar" className="mb-1 cursor-pointer rounded-lg p-2 text-body-color transition-colors hover:bg-red-50 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:bg-red-500/10">
+                  <BotonIcono type="button" disabled={dividir.partes.length <= 1} onClick={() => setDividir({ ...dividir, partes: dividir.partes.filter((_, k) => k !== i) })} etiqueta="Quitar sublote" tamano="lg" className="mb-1">
                     <VscClose className="h-4 w-4" />
-                  </button>
+                  </BotonIcono>
                 </div>
               ))}
               {dividir.partes.length < 10 && (
-                <button type="button" className="btn btn-sm btn-soft" onClick={() => setDividir({ ...dividir, partes: [...dividir.partes, ...armarPartes(madre, dividir.partes.length + 1).slice(dividir.partes.length).map((q) => ({ ...q, sup: '' }))] })}>
+                <Boton type="button" variante="soft" tamano="sm" onClick={() => setDividir({ ...dividir, partes: [...dividir.partes, ...armarPartes(madre, dividir.partes.length + 1).slice(dividir.partes.length).map((q) => ({ ...q, sup: '' }))] })}>
                   <VscAdd className="h-3.5 w-3.5" /> Agregar sublote
-                </button>
+                </Boton>
               )}
             </div>
             <div className={`flex items-center justify-between rounded-2xl px-4 py-3 text-xs font-bold ${pasa ? 'bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400' : 'bg-primary/5 text-primary dark:bg-white/5 dark:text-white'}`}>
@@ -247,7 +248,7 @@ export const LotesPage: React.FC = () => {
       })()}
 
       {det && (
-        <ModalBase isOpen titulo={det.codigo} subtitulo={`${det.nombre !== det.codigo ? `${det.nombre} · ` : ''}${det.padreId != null ? `Sublote de ${p.e.lotes.find((m) => m.id === det.padreId)?.codigo ?? ''} · ` : ''}${p.propiedad(det.propiedadId)} · ${cant(det.superficieHa)} ha · ${p.lista(det.usoId)}`} icono={VscSymbolField} ancho="lg" onClose={() => setDetalle(null)} pie={<button type="button" onClick={() => setDetalle(null)} className="btn btn-md btn-secondary">Cerrar</button>}>
+        <ModalBase isOpen titulo={det.codigo} subtitulo={`${det.nombre !== det.codigo ? `${det.nombre} · ` : ''}${det.padreId != null ? `Sublote de ${p.e.lotes.find((m) => m.id === det.padreId)?.codigo ?? ''} · ` : ''}${p.propiedad(det.propiedadId)} · ${cant(det.superficieHa)} ha · ${p.lista(det.usoId)}`} icono={VscSymbolField} ancho="lg" onClose={() => setDetalle(null)} pie={<Boton type="button" onClick={() => setDetalle(null)} variante="secondary">Cerrar</Boton>}>
           {p.puede.costos && (
             <div className="grid gap-3 sm:grid-cols-3">
               <Dato etiqueta="Insumos">{bs(gastoLote(p, det.id).insumos)}</Dato>
@@ -258,39 +259,63 @@ export const LotesPage: React.FC = () => {
           {estaDividido(p.e.lotes, det.id) && (
             <div>
               <h3 className="mb-1.5 text-xs font-bold text-black dark:text-white">Sublotes</h3>
-              <ul className="divide-y divide-stroke text-xs dark:divide-stroke-dark">
-                {ordenarLotes(p.e.lotes.filter((h) => h.padreId === det.id)).map((h) => (
-                  <li key={h.id} className="flex justify-between gap-3 py-2">
-                    <b>{h.codigo}</b>
-                    <span className="text-right text-body-color dark:text-body-color-dark">{cant(h.superficieHa)} ha · {cultivoActual(h) ?? 'Sin cultivo'}{p.puede.costos ? ` · ${bs(gastoLote(p, h.id).total)}` : ''}</span>
-                  </li>
-                ))}
-              </ul>
+              <div className="tabla-modal">
+                <TablaDatos
+                  compacta
+                  sinMarco
+                  filas={ordenarLotes(p.e.lotes.filter((h) => h.padreId === det.id))}
+                  clave={(h) => h.id}
+                  porPagina={1000}
+                  nombre="sublotes"
+                  columnas={[
+                    { titulo: 'Sublote', render: (h) => <b>{h.codigo}</b> },
+                    { titulo: 'Superficie', derecha: true, render: (h) => `${cant(h.superficieHa)} ha` },
+                    { titulo: 'Cultivo', render: (h) => cultivoActual(h) ?? 'Sin cultivo' },
+                    ...(p.puede.costos ? [{ titulo: 'Gasto', derecha: true, render: (h: Lote) => bs(gastoLote(p, h.id).total) }] : []),
+                  ]}
+                />
+              </div>
             </div>
           )}
           <div>
             <h3 className="mb-1.5 text-xs font-bold text-black dark:text-white">Campañas</h3>
-            <ul className="divide-y divide-stroke text-xs dark:divide-stroke-dark">
-              {p.e.lotesCampana.filter((x) => x.loteId === det.id).map((x) => (
-                <li key={x.id} className="flex justify-between py-2">
-                  <b>{p.e.campanas.find((c) => c.id === x.campanaId)?.nombre}</b>
-                  <span className="text-body-color dark:text-body-color-dark">{p.lista(x.cultivoId)} · siembra {fechaCorta(x.siembra)}{x.cosecha ? ` · cosecha ${fechaCorta(x.cosecha)}` : ''}</span>
-                </li>
-              ))}
-              {p.e.lotesCampana.filter((x) => x.loteId === det.id).length === 0 && <li className="py-2 text-body-color">Sin campañas todavía.</li>}
-            </ul>
+            <div className="tabla-modal">
+              <TablaDatos
+                compacta
+                sinMarco
+                filas={p.e.lotesCampana.filter((x) => x.loteId === det.id)}
+                clave={(x) => x.id}
+                porPagina={1000}
+                nombre="campañas"
+                vacio="Sin campañas todavía."
+                columnas={[
+                  { titulo: 'Campaña', render: (x) => <b>{p.e.campanas.find((c) => c.id === x.campanaId)?.nombre}</b> },
+                  { titulo: 'Cultivo', render: (x) => p.lista(x.cultivoId) },
+                  { titulo: 'Siembra', render: (x) => fechaCorta(x.siembra) },
+                  { titulo: 'Cosecha', render: (x) => (x.cosecha ? fechaCorta(x.cosecha) : '—') },
+                ]}
+              />
+            </div>
           </div>
           <div>
             <h3 className="mb-1.5 text-xs font-bold text-black dark:text-white">Insumos entregados</h3>
-            <ul className="divide-y divide-stroke text-xs dark:divide-stroke-dark">
-              {p.e.salidas.filter((s) => s.estado === 'emitida' && s.loteId === det.id).map((s) => (
-                <li key={s.id} className="flex justify-between gap-3 py-2">
-                  <span><b>{s.numero}</b> · {fechaCorta(s.fecha)}{s.labor ? ` · ${s.labor}` : ''}</span>
-                  <span className="text-right text-body-color dark:text-body-color-dark">{s.items.map((l) => `${p.e.items.find((i) => i.id === l.itemId)?.nombre} ${cant(l.cantidad - l.devuelto)}`).join(', ')}</span>
-                </li>
-              ))}
-              {p.e.salidas.filter((s) => s.estado === 'emitida' && s.loteId === det.id).length === 0 && <li className="py-2 text-body-color">Sin entregas todavía.</li>}
-            </ul>
+            <div className="tabla-modal">
+              <TablaDatos
+                compacta
+                sinMarco
+                filas={p.e.salidas.filter((s) => s.estado === 'emitida' && s.loteId === det.id)}
+                clave={(s) => s.id}
+                porPagina={1000}
+                nombre="entregas"
+                vacio="Sin entregas todavía."
+                columnas={[
+                  { titulo: 'Salida', render: (s) => <b>{s.numero}</b> },
+                  { titulo: 'Fecha', render: (s) => fechaCorta(s.fecha) },
+                  { titulo: 'Labor', ocultarMovil: true, render: (s) => s.labor || '—' },
+                  { titulo: 'Insumos', render: (s) => s.items.map((l) => `${p.e.items.find((i) => i.id === l.itemId)?.nombre} ${cant(l.cantidad - l.devuelto)}`).join(', ') },
+                ]}
+              />
+            </div>
           </div>
         </ModalBase>
       )}

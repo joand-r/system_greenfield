@@ -5,6 +5,7 @@ import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina';
 import { Campania, CenterTrials, trialsService } from '../../services/trials/trials.service';
 import { EditorCenter } from '../../components/trials/EditorCenter';
 import { CampaniasAdmin } from '../../components/trials/CampaniasAdmin';
+import { Chip } from '../../components/ui/Controles';
 
 type Pestana = 'centers' | 'campanias';
 
@@ -58,18 +59,13 @@ export const TrialsConfiguracionPage: React.FC = () => {
           { k: 'centers', t: 'Centers, lotes y fases', i: VscMap },
           { k: 'campanias', t: 'Campañas', i: VscCalendar },
         ] as const).map((p) => (
-          <button
+          <Chip rol="tab" activo={pestana === p.k} className="gap-2 px-4 py-2"
             key={p.k}
             type="button"
-            role="tab"
-            aria-selected={pestana === p.k}
             onClick={() => setPestana(p.k)}
-            className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition-colors ${
-              pestana === p.k ? 'bg-primary text-white dark:bg-white dark:text-primary' : 'bg-white text-black/60 shadow-sm hover:text-black dark:bg-white/10 dark:text-white/70 dark:hover:text-white'
-            }`}
           >
             <p.i /> {p.t}
-          </button>
+          </Chip>
         ))}
         {pestana === 'centers' && centers.length > 1 && (
           <select

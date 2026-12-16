@@ -7,7 +7,8 @@ import type { EstadoFilaDetalle, FilaDetalleCamioneta, GuardarSeguimiento } from
 import { reportesService } from '../../services/vehiculos/reportes.service';
 import { useToast } from '../../contexts/ToastContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { hoyISO } from '../../utils/fecha';
+import { hoyISO } from '../../utils/fecha';
+import { Boton } from '../../components/ui/Boton';
 
 const ORDEN: EstadoFilaDetalle[] = ['EN_TALLER', 'RESERVADA', 'FIRMADA', 'PENDIENTE'];
 
@@ -63,10 +64,10 @@ export const ReporteDetalleCamionetasPage: React.FC = () => {
             </p>
           </div>
         </div>
-        <button type="button" disabled={!filas?.length} onClick={() => filas && generarReporteDetalleCamionetasPdf(filas)} className="btn btn-md btn-primary">
+        <Boton type="button" disabled={!filas?.length} onClick={() => filas && generarReporteDetalleCamionetasPdf(filas)}>
           <VscCloudDownload className="h-4 w-4" />
           Descargar PDF
-        </button>
+        </Boton>
       </div>
 
       {conteo.length > 0 && (

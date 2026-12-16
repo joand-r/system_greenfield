@@ -17,6 +17,8 @@ import {
 import type { Dock } from '../../config/menu';
 import { useNavegacion, type ModuloVisible } from './useNavegacion';
 import { useSolicitudesPendientes } from './useSolicitudesPendientes';
+import { BotonIcono, Boton } from '../ui/Boton';
+import { BotonLibre } from '../ui/Controles';
 
 /** Pantalla del menú que lleva la insignia roja con las solicitudes de mantenimiento por atender */
 const RUTA_SOLICITUDES = '/admin/panel/vehiculos/control/solicitudes';
@@ -144,29 +146,23 @@ export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColaps
       active ? 'bg-primary text-white' : 'bg-primary/10 text-primary dark:bg-primary/50 dark:text-white'
     }`;
 
-  const botonIcono =
-    'flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-body-color transition-colors hover:bg-gray-light hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:text-body-color-dark dark:hover:bg-white/10 dark:hover:text-white';
-
   // Flecha que apunta hacia donde se esconde el menú (o hacia donde se abre si está contraído)
   const flechaLado = (contraido: boolean) =>
     (dock === 'left') !== contraido ? <VscChevronLeft className="h-4 w-4" /> : <VscChevronRight className="h-4 w-4" />;
 
   const toggleBoton = (
-    <button
+    <BotonIcono etiqueta={colapsado ? 'Expandir el menú' : 'Contraer el menú'} className="h-8 w-8 rounded-xl p-0"
       type="button"
       onClick={onToggleColapsado}
       aria-expanded={!colapsado}
-      aria-label={colapsado ? 'Expandir el menú' : 'Contraer el menú'}
-      title={colapsado ? 'Expandir el menú' : 'Contraer el menú'}
-      className={botonIcono}
     >
       {vertical ? flechaLado(colapsado) : colapsado ? <VscChevronDown className="h-4 w-4" /> : <VscChevronUp className="h-4 w-4" />}
-    </button>
+    </BotonIcono>
   );
 
   const grip = (clase: string) =>
     canDock && (
-      <button
+      <BotonLibre
         type="button"
         onPointerDown={startDrag}
         title="Arrastra para mover el menú"
@@ -174,7 +170,7 @@ export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColaps
         className={`cursor-grab touch-none items-center justify-center rounded-md text-body-color/60 hover:bg-gray-light hover:text-body-color active:cursor-grabbing dark:hover:bg-white/10 ${clase}`}
       >
         <VscGripper className={vertical ? 'h-4 w-4 rotate-90' : 'h-4 w-4'} />
-      </button>
+      </BotonLibre>
     );
 
   const userBlock = (compacto: boolean) => (
@@ -195,24 +191,21 @@ export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColaps
   );
 
   const themeButton = (
-    <button type="button" onClick={toggleTheme} title={theme === 'dark' ? 'Tema claro' : 'Tema oscuro'} aria-label={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'} className={botonIcono}>
+    <BotonIcono etiqueta={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'} className="h-8 w-8 rounded-xl p-0" type="button" onClick={toggleTheme}>
       <VscColorMode className="h-4 w-4" />
-    </button>
+    </BotonIcono>
   );
 
   const sessionButton = (compacto: boolean) => (
-    <button
+    <Boton variante="primary" className={`whitespace-nowrap text-sm ${compacto ? 'h-9 w-9 shrink-0 !p-0' : `px-3 py-2 ${vertical ? 'w-full' : 'h-9 sm:px-4'}`}`}
       type="button"
       onClick={handleSession}
       title={user ? 'Cerrar sesión' : 'Iniciar sesión'}
       aria-label={user ? 'Cerrar sesión' : 'Iniciar sesión'}
-      className={`flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary text-sm font-bold text-white shadow-btn transition-colors hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
-        compacto ? 'h-9 w-9 shrink-0' : `px-3 py-2 ${vertical ? 'w-full' : 'h-9 sm:px-4'}`
-      }`}
     >
       {user ? <VscSignOut className="h-4 w-4" /> : <VscSignIn className="h-4 w-4" />}
       {!compacto && <span className={vertical ? '' : 'hidden sm:inline'}>{user ? 'Cerrar sesión' : 'Iniciar sesión'}</span>}
-    </button>
+    </Boton>
   );
 
   // ---------- Menú principal ----------
@@ -235,7 +228,7 @@ export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColaps
             const esActivo = activo?.key === m.key;
             return (
               <li key={m.key}>
-                <button
+                <BotonLibre
                   type="button"
                   onClick={() => irAlModulo(m)}
                   title={m.title}
@@ -253,7 +246,7 @@ export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColaps
                     <Icon className="h-4 w-4" />
                   </span>
                   {!colapsado && <span className="min-w-0 flex-1 truncate">{m.corto}</span>}
-                </button>
+                </BotonLibre>
               </li>
             );
           })}
@@ -295,7 +288,7 @@ export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColaps
           const Icon = m.icon;
           const esActivo = activo?.key === m.key;
           return (
-            <button
+            <BotonLibre
               key={m.key}
               type="button"
               onClick={() => irAlModulo(m)}
@@ -314,7 +307,7 @@ export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColaps
                 <Icon className="h-4 w-4" />
               </span>
               {!colapsado && <span>{m.corto}</span>}
-            </button>
+            </BotonLibre>
           );
         })}
       </nav>
@@ -334,16 +327,13 @@ export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColaps
     hayPanel && activo ? (
       secundarioColapsado ? (
         <nav aria-label={`Menú de ${activo.title}`} className={`flex max-h-full shrink-0 animate-fadeIn flex-col items-center gap-2 self-start rounded-3xl p-2 ${surfaceSolida}`}>
-          <button
+          <BotonIcono etiqueta={`Mostrar el menú de ${activo.title}`} className="h-8 w-8 rounded-xl p-0"
             type="button"
             onClick={onToggleSecundario}
             aria-expanded={false}
-            aria-label={`Mostrar el menú de ${activo.title}`}
-            title={`Mostrar el menú de ${activo.title}`}
-            className={botonIcono}
           >
             {flechaLado(true)}
-          </button>
+          </BotonIcono>
           <span className={iconBox(true)} title={activo.title}>
             <activo.icon className="h-4 w-4" />
           </span>
@@ -358,9 +348,9 @@ export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColaps
               <activo.icon className="h-4 w-4" />
             </span>
             <p className="min-w-0 flex-1 truncate font-titulo text-base font-bold text-black dark:text-white">{activo.title}</p>
-            <button type="button" onClick={onToggleSecundario} aria-expanded aria-label={`Contraer el menú de ${activo.title}`} title="Contraer" className={botonIcono}>
+            <BotonIcono etiqueta={`Contraer el menú de ${activo.title}`} className="h-8 w-8 rounded-xl p-0" type="button" onClick={onToggleSecundario} aria-expanded>
               {flechaLado(false)}
-            </button>
+            </BotonIcono>
           </div>
           <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-0.5 [scrollbar-width:thin]" aria-label={`Secciones de ${activo.title}`}>
             {activo.secciones.map((s, i) => {
@@ -431,16 +421,13 @@ export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColaps
             </ul>
           </>
         )}
-        <button
+        <BotonIcono etiqueta={secundarioColapsado ? `Mostrar el menú de ${activo.title}` : `Contraer el menú de ${activo.title}`} className="ml-auto h-8 w-8 rounded-xl p-0"
           type="button"
           onClick={onToggleSecundario}
           aria-expanded={!secundarioColapsado}
-          aria-label={secundarioColapsado ? `Mostrar el menú de ${activo.title}` : `Contraer el menú de ${activo.title}`}
-          title={secundarioColapsado ? 'Mostrar' : 'Contraer'}
-          className={`${botonIcono} ml-auto`}
         >
           {secundarioColapsado ? <VscChevronDown className="h-4 w-4" /> : <VscChevronUp className="h-4 w-4" />}
-        </button>
+        </BotonIcono>
       </nav>
     ) : null;
 

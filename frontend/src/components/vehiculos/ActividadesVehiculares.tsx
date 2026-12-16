@@ -4,6 +4,7 @@ import { HistorialTimeline } from '../historial';
 import type { HistorialItem } from '../historial';
 import { ESTADO_ACTIVIDAD, ESTADO_VALIDACION, getTipoActividad } from './tipos';
 import type { ActividadResumen } from './types';
+import { Boton } from '../ui/Boton';
 
 /** Convierte una actividad al formato común del historial (línea de tiempo / tabla) */
 const aItem = (a: ActividadResumen, abrir: (id: string | number) => void): HistorialItem => {
@@ -42,9 +43,9 @@ export const ActividadesVehiculares: React.FC<Props> = ({ actividades, vacio = '
     <>
       <HistorialTimeline items={items} vacio={vacio} vistaPorDefecto="tabla" />
       {actividades.length > limite && (
-        <button type="button" onClick={() => setTodas((t) => !t)} className="mt-3 w-full rounded-xl py-2 text-xs font-bold text-primary hover:bg-primary/5 dark:text-white dark:hover:bg-white/5">
+        <Boton variante="soft" tamano="sm" anchoCompleto className="mt-3" type="button" onClick={() => setTodas((t) => !t)}>
           {todas ? 'Ver menos' : `Ver todas (${actividades.length})`}
-        </button>
+        </Boton>
       )}
     </>
   );

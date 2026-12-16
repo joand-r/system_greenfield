@@ -5,7 +5,8 @@ import { ModalBase } from '../../ui/ModalBase';
 import { useToast } from '../../../contexts/ToastContext';
 import { ReciboVistaPrevia } from './ReciboVistaPrevia';
 import { descargarReciboPdf, FORMATO_IMPRESION_TEXTO, imprimirRecibo } from './reciboSalida';
-import type { DatosRecibo } from './reciboCanvas';
+import type { DatosRecibo } from './reciboCanvas';
+import { Boton } from '../../ui/Boton';
 
 interface Props {
   recibo: DatosRecibo | null;
@@ -39,13 +40,13 @@ export const ReciboModal: React.FC<Props> = ({ recibo, onClose }) => {
       onClose={onClose}
       pie={
         <>
-          <button type="button" onClick={onClose} className="btn btn-md btn-secondary">Cerrar</button>
-          <button type="button" disabled={ocupado} onClick={() => ejecutar(descargarReciboPdf)} className="btn btn-md btn-secondary">
+          <Boton type="button" onClick={onClose} variante="secondary">Cerrar</Boton>
+          <Boton type="button" cargando={ocupado} onClick={() => ejecutar(descargarReciboPdf)} variante="secondary">
             <VscFilePdf className="h-4 w-4" /> Descargar PDF
-          </button>
-          <button type="button" disabled={ocupado} onClick={() => ejecutar(imprimirRecibo)} className="btn btn-md btn-primary">
+          </Boton>
+          <Boton type="button" cargando={ocupado} onClick={() => ejecutar(imprimirRecibo)}>
             <BsPrinter className="h-4 w-4" /> Imprimir
-          </button>
+          </Boton>
         </>
       }
     >

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { VscInfo } from 'react-icons/vsc';
 import { bs } from './format';
+import { BotonIcono } from '../ui/Boton';
 
 type Color = 'red' | 'amber' | 'emerald';
 
@@ -65,16 +66,13 @@ export const LeyendaAlertas: React.FC<Props> = ({ limite, saldoMinimo }) => {
 
   return (
     <div ref={caja} className="relative">
-      <button
+      <BotonIcono etiqueta="Qué significa cada alerta" className="h-7 w-7 rounded-full p-0"
         type="button"
         onClick={() => setAbierta((v) => !v)}
         aria-expanded={abierta}
-        aria-label="Qué significa cada alerta"
-        title="Qué significa cada alerta"
-        className="flex h-7 w-7 items-center justify-center rounded-full text-body-color transition hover:bg-primary/10 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:text-body-color-dark dark:hover:bg-white/10 dark:hover:text-white"
       >
         <VscInfo className="h-5 w-5" />
-      </button>
+      </BotonIcono>
 
       {abierta && (
         <div role="dialog" aria-label="Tipos de alerta" className="absolute left-0 top-9 z-30 w-[min(22rem,calc(100vw-2rem))] space-y-3 rounded-2xl border border-black/10 bg-white p-4 shadow-xl dark:border-white/10 dark:bg-gray-dark">

@@ -3,7 +3,9 @@ import { VscAdd, VscArrowDown, VscArrowUp, VscClose, VscCloudUpload, VscFileMedi
 import { ModalBase } from '../../ui/ModalBase';
 import { CampoFormulario } from '../../ui/CampoFormulario';
 import { MAX_FOTOS, MAX_MB_FOTO, MAX_MB_PDF, MAX_MB_SUBIDA, tamanoLegible } from './types';
-import type { SubirDocumento, SubirFotos } from './types';
+import type { SubirDocumento, SubirFotos } from './types';
+import { Boton, BotonIcono } from '../../ui/Boton';
+import { BotonLibre } from '../../ui/Controles';
 
 interface Props {
   isOpen: boolean;
@@ -15,8 +17,6 @@ interface Props {
 const esPdf = (f: File) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
 const esFoto = (f: File) => /^image\/(jpeg|png|webp)$/.test(f.type) || /\.(jpe?g|png|webp)$/i.test(f.name);
 const sinExtension = (n: string) => n.replace(/\.[a-z0-9]{2,5}$/i, '').slice(0, 120);
-
-const botonIcono = 'rounded-lg p-1.5 text-body-color transition-colors hover:bg-gray-100 disabled:opacity-30 disabled:hover:bg-transparent dark:text-body-color-dark dark:hover:bg-white/10';
 
 /** Subir un documento: un PDF, o varias fotos que el servidor junta en un solo PDF (una por página) */
 export const ModalSubirDocumento: React.FC<Props> = ({ isOpen, guardando, onClose, onGuardar }) => {
@@ -101,12 +101,12 @@ export const ModalSubirDocumento: React.FC<Props> = ({ isOpen, guardando, onClos
       onSubmit={enviar}
       pie={
         <>
-          <button type="button" onClick={onClose} disabled={guardando} className="btn btn-md btn-secondary">
+          <Boton type="button" onClick={onClose} cargando={guardando} variante="secondary">
             Cancelar
-          </button>
-          <button type="submit" disabled={guardando} className="btn btn-md btn-primary">
+          </Boton>
+          <Boton type="submit" cargando={guardando}>
             {guardando ? (fotos.length ? 'Convirtiendo y subiendo...' : 'Subiendo...') : 'Guardar'}
-          </button>
+          </Boton>
         </>
       }
     >
@@ -114,7 +114,7 @@ export const ModalSubirDocumento: React.FC<Props> = ({ isOpen, guardando, onClos
         <input ref={entrada} type="file" multiple accept="application/pdf,.pdf,image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => elegir(e.target.files)} />
 
         {!fotos.length ? (
-          <button type="button" onClick={() => entrada.current?.click()} className="flex w-full items-center gap-3 rounded-xl border-2 border-dashed border-stroke p-4 text-left transition-colors hover:border-primary/50 dark:border-stroke-dark">
+          <BotonLibre type="button" onClick={() => entrada.current?.click()} className="flex w-full items-center gap-3 rounded-xl border-2 border-dashed border-stroke p-4 text-left transition-colors hover:border-primary/50 dark:border-stroke-dark">
             {pdf ? <VscFilePdf className="h-6 w-6 shrink-0 text-primary dark:text-white/70" /> : <VscFileMedia className="h-6 w-6 shrink-0 text-primary dark:text-white/70" />}
             <span className="min-w-0">
               <span className="block truncate text-xs font-bold text-black dark:text-white">{pdf ? pdf.name : 'Elegir un PDF o fotos'}</span>
@@ -122,7 +122,7 @@ export const ModalSubirDocumento: React.FC<Props> = ({ isOpen, guardando, onClos
                 {pdf ? `${tamanoLegible(pdf.size)}. Se optimiza al guardar; si pasa de ${MAX_MB_PDF} MB se aligeran un poco sus imágenes` : `Puedes elegir varias fotos (JPG, PNG o WebP, hasta ${MAX_FOTOS}) y se guardan como un solo PDF`}
               </span>
             </span>
-          </button>
+          </BotonLibre>
         ) : (
           <div className="space-y-2">
             <ul className="space-y-1.5">
@@ -135,15 +135,15 @@ export const ModalSubirDocumento: React.FC<Props> = ({ isOpen, guardando, onClos
                       Página {i + 1} · {tamanoLegible(f.size)}
                     </span>
                   </span>
-                  <button type="button" className={botonIcono} onClick={() => mover(i, -1)} disabled={guardando || i === 0} aria-label="Subir de posición" title="Subir">
+                  <BotonIcono etiqueta="Subir de posición" tamano="sm" type="button" onClick={() => mover(i, -1)} disabled={guardando || i === 0}>
                     <VscArrowUp className="h-4 w-4" />
-                  </button>
-                  <button type="button" className={botonIcono} onClick={() => mover(i, 1)} disabled={guardando || i === fotos.length - 1} aria-label="Bajar de posición" title="Bajar">
+                  </BotonIcono>
+                  <BotonIcono etiqueta="Bajar de posición" tamano="sm" type="button" onClick={() => mover(i, 1)} disabled={guardando || i === fotos.length - 1}>
                     <VscArrowDown className="h-4 w-4" />
-                  </button>
-                  <button type="button" className={botonIcono} onClick={() => quitar(i)} disabled={guardando} aria-label="Quitar foto" title="Quitar">
+                  </BotonIcono>
+                  <BotonIcono etiqueta="Quitar foto" tamano="sm" type="button" onClick={() => quitar(i)} disabled={guardando}>
                     <VscClose className="h-4 w-4" />
-                  </button>
+                  </BotonIcono>
                 </li>
               ))}
             </ul>
@@ -151,10 +151,10 @@ export const ModalSubirDocumento: React.FC<Props> = ({ isOpen, guardando, onClos
               <p className="text-[11px] text-body-color dark:text-body-color-dark">
                 Se guardarán como <b>un PDF de {fotos.length} {fotos.length === 1 ? 'página' : 'páginas'}</b>, en este orden.
               </p>
-              <button type="button" onClick={() => entrada.current?.click()} disabled={guardando || fotos.length >= MAX_FOTOS} className="btn btn-sm btn-secondary inline-flex shrink-0 items-center gap-1">
+              <Boton type="button" onClick={() => entrada.current?.click()} cargando={guardando} disabled={fotos.length>= MAX_FOTOS} variante="secondary" tamano="sm" className="inline-flex shrink-0 items-center gap-1">
                 <VscAdd className="h-3.5 w-3.5" />
                 Agregar más
-              </button>
+              </Boton>
             </div>
           </div>
         )}

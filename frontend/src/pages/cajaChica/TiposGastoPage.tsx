@@ -6,7 +6,8 @@ import { CampoFormulario } from '../../components/ui/CampoFormulario';
 import { useToast } from '../../contexts/ToastContext';
 import { cajaConfigService } from '../../services/cajaChica.service';
 import type { TipoGasto } from '../../components/cajaChica/types';
-import { usePaginada } from '../../hooks/usePaginada';
+import { TablaDatos, BotonFila, EstadoPill } from '../../components/ui/TablaDatos';
+import { Boton } from '../../components/ui/Boton';
 
 interface FormTipo {
   nombre: string;
@@ -77,8 +78,6 @@ export const TiposGastoPage: React.FC = () => {
     }
   };
 
-  const pag = usePaginada(tipos, 10, 'tipos de gasto');
-
   return (
     <div className="space-y-6 font-fruitela">
       <EncabezadoPagina
@@ -88,53 +87,29 @@ export const TiposGastoPage: React.FC = () => {
         regresarA="/admin/gestion"
         meta={<>{tipos.length} tipo{tipos.length === 1 ? '' : 's'}</>}
         acciones={
-          <button type="button" onClick={abrirNuevo} className="btn btn-md btn-primary">
+          <Boton type="button" onClick={abrirNuevo}>
             <VscAdd className="h-4 w-4" /> Nuevo tipo
-          </button>
+          </Boton>
         }
       />
 
       {error && <div className="rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-xs text-red-600 dark:text-red-400">{error}</div>}
 
-      <div className="tarjeta overflow-hidden">
-        {cargando ? (
-          <div className="h-48 animate-pulse bg-gray-light/60 dark:bg-white/5" aria-busy="true" />
-        ) : (
-          <>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-stroke bg-gray-light/50 font-bold uppercase tracking-wider text-body-color dark:border-stroke-dark dark:bg-gray-dark/50 dark:text-body-color-dark">
-                <tr>
-                  <th className="px-6 py-4">Tipo de gasto</th>
-                  <th className="px-6 py-4">Pide origen y destino</th>
-                  <th className="px-6 py-4">Estado</th>
-                  <th className="px-6 py-4 text-right">Acciones</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-stroke dark:divide-stroke-dark">
-                {pag.visibles.map((t) => (
-                  <tr key={t.id} className="transition-colors hover:bg-gray-light/30 dark:hover:bg-gray-dark/30">
-                    <td className="px-6 py-4 font-bold text-primary dark:text-white">{t.nombre}</td>
-                    <td className="px-6 py-4 text-black dark:text-white">{t.pide_origen_destino ? 'Sí' : 'No'}</td>
-                    <td className="px-6 py-4">
-                      <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${t.activo ? 'bg-primary/10 text-primary dark:bg-white/10 dark:text-white' : 'bg-gray-light text-body-color dark:bg-white/5'}`}>
-                        {t.activo ? 'Activo' : 'Desactivado'}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <button type="button" onClick={() => abrirEditar(t)} title="Editar" aria-label={`Editar ${t.nombre}`} className="cursor-pointer rounded-lg p-1.5 text-amber-500 transition-colors hover:bg-amber-500/10">
-                        <VscEdit className="h-4 w-4" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {pag.pie}
-          </>
-        )}
-      </div>
+      <TablaDatos
+        filas={tipos}
+        cargando={cargando}
+        clave={(t) => t.id}
+        nombre="tipos de gasto"
+        iconoVacio={VscChecklist}
+        vacio="Aún no hay tipos de gasto"
+        colorFila={(t) => (t.activo ? 'ok' : 'neutro')}
+        columnas={[
+          { titulo: 'Tipo de gasto', render: (t) => <span className="font-bold text-primary dark:text-white">{t.nombre}</span> },
+          { titulo: 'Pide origen y destino', render: (t) => (t.pide_origen_destino ? 'Sí' : 'No') },
+          { titulo: 'Estado', render: (t) => <EstadoPill tono={t.activo ? 'ok' : 'neutro'}>{t.activo ? 'Activo' : 'Desactivado'}</EstadoPill> },
+        ]}
+        acciones={(t) => <BotonFila icono={VscEdit} titulo={`Editar ${t.nombre}`} tono="aviso" onClick={() => abrirEditar(t)} />}
+      />
 
       <ModalBase
         isOpen={!!modal}
@@ -145,8 +120,8 @@ export const TiposGastoPage: React.FC = () => {
         onSubmit={guardar}
         pie={
           <>
-            <button type="button" onClick={() => setModal(null)} className="btn btn-md btn-secondary">Cancelar</button>
-            <button type="submit" disabled={guardando} className="btn btn-md btn-primary">{guardando ? 'Guardando...' : 'Guardar'}</button>
+            <Boton type="button" onClick={() => setModal(null)} variante="secondary">Cancelar</Boton>
+            <Boton type="submit" cargando={guardando}>{guardando ? 'Guardando...' : 'Guardar'}</Boton>
           </>
         }
       >

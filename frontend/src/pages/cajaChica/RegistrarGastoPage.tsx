@@ -11,7 +11,9 @@ import { bs, constanciaTexto, datosReciboDeGasto, fechaCorta } from '../../compo
 import { ReciboVistaPrevia } from '../../components/cajaChica/recibo/ReciboVistaPrevia';
 import { ReciboModal } from '../../components/cajaChica/recibo/ReciboModal';
 import { RECIBO_CONCEPTO_MAX } from '../../components/cajaChica/recibo/reciboCanvas';
-import type { Aprobador, Caja, Gasto, OpcionesCaja } from '../../components/cajaChica/types';
+import type { Aprobador, Caja, Gasto, OpcionesCaja } from '../../components/cajaChica/types';
+import { Boton } from '../../components/ui/Boton';
+import { Chip } from '../../components/ui/Controles';
 
 interface Formulario {
   cajaId: string;
@@ -183,13 +185,6 @@ export const RegistrarGastoPage: React.FC = () => {
     setF(vacio(f.cajaId, f.fecha));
   };
 
-  const claseTipo = (activo: boolean) =>
-    `cursor-pointer rounded-xl border px-4 py-2.5 text-xs font-bold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
-      activo
-        ? 'border-primary bg-primary text-white shadow-btn'
-        : 'border-stroke bg-white text-black hover:border-primary/50 dark:border-stroke-dark dark:bg-transparent dark:text-white'
-    }`;
-
   const aprobadoresActivos = useMemo(() => aprobadores.filter((a) => a.activo), [aprobadores]);
 
   return (
@@ -232,17 +227,17 @@ export const RegistrarGastoPage: React.FC = () => {
               </p>
               <ReciboVistaPrevia datos={datosReciboDeGasto(registrado)} />
               <div className="text-center">
-                <button type="button" onClick={() => setVerRecibo(true)} className="btn btn-md btn-primary">
+                <Boton type="button" onClick={() => setVerRecibo(true)}>
                   <BsPrinter className="h-4 w-4" /> Imprimir o descargar recibo
-                </button>
+                </Boton>
               </div>
               <ReciboModal recibo={verRecibo ? datosReciboDeGasto(registrado) : null} onClose={() => setVerRecibo(false)} />
             </div>
           )}
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <button type="button" onClick={otro} className="btn btn-md btn-primary">
+            <Boton type="button" onClick={otro}>
               <VscAdd className="h-4 w-4" /> Registrar otro gasto
-            </button>
+            </Boton>
             <Link to={`/admin/caja-chica/ver?caja=${registrado.caja_id}`} className="btn btn-md btn-secondary">
               <VscNotebook className="h-4 w-4" /> Ver Caja Chica
             </Link>
@@ -273,9 +268,9 @@ export const RegistrarGastoPage: React.FC = () => {
           <CampoFormulario etiqueta="Tipo de gasto" requerido error={errores.tipoId}>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Tipo de gasto">
               {opciones?.tipos_gasto.map((t) => (
-                <button key={t.id} type="button" role="radio" aria-checked={String(t.id) === f.tipoId} onClick={() => poner('tipoId', String(t.id))} className={claseTipo(String(t.id) === f.tipoId)}>
+                <Chip rol="radio" activo={String(t.id) === f.tipoId} className="rounded-xl px-4 py-2.5" key={t.id} type="button" onClick={() => poner('tipoId', String(t.id))}>
                   {t.nombre}
-                </button>
+                </Chip>
               ))}
             </div>
           </CampoFormulario>
@@ -406,10 +401,10 @@ export const RegistrarGastoPage: React.FC = () => {
           )}
 
           <div className="flex justify-end">
-            <button type="submit" disabled={enviando} className="btn btn-lg btn-primary">
+            <Boton type="submit" cargando={enviando} tamano="lg">
               <VscCheck className="h-4 w-4" />
               {enviando ? 'Registrando...' : 'Registrar gasto'}
-            </button>
+            </Boton>
           </div>
         </form>
       )}

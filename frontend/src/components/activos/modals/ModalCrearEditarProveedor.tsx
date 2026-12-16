@@ -1,6 +1,7 @@
 import React from "react";
 import { Proveedor } from "@/services/activos/proveedor.service";
-import { VscBriefcase, VscClose } from "react-icons/vsc";
+import { VscBriefcase, VscClose } from "react-icons/vsc";
+import { Boton, BotonIcono } from '../../ui/Boton';
 
 export interface DatosProveedor {
   nombre: string;
@@ -49,13 +50,13 @@ export const ModalCrearEditarProveedor: React.FC<ModalCrearEditarProveedorProps>
               </p>
             </div>
           </div>
-          <button
+          <BotonIcono
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1.5 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
+            etiqueta="Cerrar"
           >
             <VscClose className="h-5 w-5" />
-          </button>
+          </BotonIcono>
         </div>
 
         <form onSubmit={onSubmit}>
@@ -111,20 +112,19 @@ export const ModalCrearEditarProveedor: React.FC<ModalCrearEditarProveedorProps>
           </div>
 
           <div className="flex justify-end items-center gap-2 border-t border-gray-200 dark:border-gray-800 px-6 py-4 text-xs bg-gray-50/50 dark:bg-white/5">
-            <button
+            <Boton
               type="button"
               onClick={onClose}
-              className="btn btn-md btn-secondary"
+              variante="secondary"
             >
               Cancelar
-            </button>
-            <button
+            </Boton>
+            <Boton
               type="submit"
-              disabled={guardando}
-              className="btn btn-md btn-primary"
+              cargando={guardando}
             >
               {guardando ? "Guardando..." : modoEdicion ? "Guardar Cambios" : "Registrar Proveedor"}
-            </button>
+            </Boton>
           </div>
         </form>
       </div>

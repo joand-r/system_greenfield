@@ -1,6 +1,7 @@
 import React from 'react';
 import { useToast, Toast as ToastType } from '@/contexts/ToastContext';
 import { VscCheck, VscWarning, VscError, VscInfo, VscClose } from 'react-icons/vsc';
+import { BotonIcono } from '../Boton';
 
 const ToastItem: React.FC<{ toast: ToastType }> = ({ toast }) => {
   const { removeToast } = useToast();
@@ -48,12 +49,11 @@ const ToastItem: React.FC<{ toast: ToastType }> = ({ toast }) => {
         {toast.message && <p className="text-[11px] opacity-80 mt-0.5">{toast.message}</p>}
       </div>
 
-      <button
+      <BotonIcono etiqueta="Cerrar notificación" tamano="sm" className="shrink-0"
         onClick={() => removeToast(toast.id)}
-        className="flex-shrink-0 text-gray-400 hover:text-black dark:text-gray-400 dark:hover:text-white opacity-60 hover:opacity-100 transition-all rounded p-0.5"
       >
         <VscClose className="h-4 w-4" />
-      </button>
+      </BotonIcono>
 
       {duration > 0 && (
         <div className="absolute bottom-0 left-0 w-full h-[3px] bg-black/5 dark:bg-white/5">

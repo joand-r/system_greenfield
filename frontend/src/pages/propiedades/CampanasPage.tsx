@@ -10,7 +10,8 @@ import { useToast } from '../../contexts/ToastContext';
 import { usePropiedades } from '../../services/propiedades/usePropiedades';
 import { fechaCorta } from '../../components/propiedades/format';
 import { hoyISO } from '../../utils/fecha';
-import type { Campana } from '../../components/propiedades/types';
+import type { Campana } from '../../components/propiedades/types';
+import { Boton } from '../../components/ui/Boton';
 
 const TIPOS: Record<Campana['tipo'], string> = { verano: 'Verano', invierno: 'Invierno', otra: 'Otra' };
 
@@ -52,9 +53,9 @@ export const CampanasPage: React.FC = () => {
       derecha: true,
       render: (c) =>
         p.puede.config && c.estado === 'abierta' ? (
-          <button type="button" className="btn btn-sm btn-secondary" onClick={(ev) => { ev.stopPropagation(); void cerrar(c); }}>
+          <Boton type="button" variante="secondary" tamano="sm" onClick={(ev) => { ev.stopPropagation(); void cerrar(c); }}>
             Cerrar
-          </button>
+          </Boton>
         ) : null,
     },
   ];
@@ -68,9 +69,9 @@ export const CampanasPage: React.FC = () => {
       meta={`${p.e.campanas.length} campaña${p.e.campanas.length === 1 ? '' : 's'}`}
       acciones={
         p.puede.config && (
-          <button type="button" className="btn btn-md btn-primary" onClick={() => setForm({ nombre: '', tipo: 'verano', inicio: hoyISO(), fin: '' })}>
+          <Boton type="button" onClick={() => setForm({ nombre: '', tipo: 'verano', inicio: hoyISO(), fin: '' })}>
             <VscAdd className="h-4 w-4" /> Nueva campaña
-          </button>
+          </Boton>
         )
       }
     >

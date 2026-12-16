@@ -11,7 +11,8 @@ import { TablaDatos, type Columna } from '../../components/ui/TablaDatos';
 import { useToast } from '../../contexts/ToastContext';
 import { usePropiedades } from '../../services/propiedades/usePropiedades';
 import { cant } from '../../components/propiedades/format';
-import type { ClaseItem, CompatItem, Item } from '../../components/propiedades/types';
+import type { ClaseItem, CompatItem, Item } from '../../components/propiedades/types';
+import { Boton, BotonIcono } from '../../components/ui/Boton';
 
 interface Form {
   id?: number;
@@ -149,13 +150,13 @@ export const ItemsPage: React.FC = () => {
         p.puede.registrar ? (
           <div className="flex justify-end gap-1">
             {i.clase === 'herramienta' && i.activo && (
-              <button type="button" onClick={() => setIncidenteDe(i.id)} title="Registrar incidente" aria-label={`Registrar incidente de ${i.nombre}`} className="cursor-pointer rounded-lg p-1.5 text-red-500 transition-colors hover:bg-red-500/10">
+              <BotonIcono type="button" onClick={() => setIncidenteDe(i.id)} etiqueta={`Registrar incidente de ${i.nombre}`} tono="peligro">
                 <VscWarning className="h-4 w-4" />
-              </button>
+              </BotonIcono>
             )}
-            <button type="button" onClick={() => abrirEditar(i)} title="Editar" aria-label={`Editar ${i.nombre}`} className="cursor-pointer rounded-lg p-1.5 text-amber-500 transition-colors hover:bg-amber-500/10">
+            <BotonIcono type="button" onClick={() => abrirEditar(i)} etiqueta={`Editar ${i.nombre}`} tono="aviso">
               <VscEdit className="h-4 w-4" />
-            </button>
+            </BotonIcono>
           </div>
         ) : null,
     },
@@ -174,9 +175,9 @@ export const ItemsPage: React.FC = () => {
       meta={`${p.e.items.length} ítem${p.e.items.length === 1 ? '' : 's'}`}
       acciones={
         p.puede.registrar && (
-          <button type="button" onClick={() => setForm(nuevo())} className="btn btn-md btn-primary">
+          <Boton type="button" onClick={() => setForm(nuevo())}>
             <VscAdd className="h-4 w-4" /> Nuevo ítem
-          </button>
+          </Boton>
         )
       }
     >

@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { VscAdd, VscChevronDown } from 'react-icons/vsc';
 import { TIPOS_NUEVO_EVENTO } from './tipos';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../contexts/AuthContext';
+import { Boton } from '../ui/Boton';
 
 interface Props {
   /** Si hay un vehículo elegido, el formulario ya viene con él */
@@ -33,11 +34,11 @@ export const MenuNuevoEvento: React.FC<Props> = ({ vehiculoId }) => {
 
   return (
     <div ref={ref} className="relative">
-      <button type="button" aria-haspopup="menu" aria-expanded={abierto} onClick={() => setAbierto((a) => !a)} className="btn btn-md btn-primary">
+      <Boton type="button" aria-haspopup="menu" aria-expanded={abierto} onClick={() => setAbierto((a) => !a)}>
         <VscAdd className="h-4 w-4" />
         Nuevo evento
         <VscChevronDown className={`h-3.5 w-3.5 transition-transform ${abierto ? 'rotate-180' : ''}`} />
-      </button>
+      </Boton>
       {abierto && (
         <div role="menu" className="absolute right-0 z-30 mt-2 w-64 overflow-hidden rounded-2xl border border-stroke bg-white p-1.5 shadow-two dark:border-stroke-dark dark:bg-dark">
           {tipos.map((t) => {

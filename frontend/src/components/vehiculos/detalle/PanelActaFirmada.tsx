@@ -4,7 +4,8 @@ import { FotosActividad } from '../registro';
 import type { FotoItem } from '../registro';
 import { CARPETAS_IMAGEN } from '../../../config';
 import { MiniaturaArchivo } from '../MiniaturaArchivo';
-import type { ActividadDetalle } from '../types';
+import type { ActividadDetalle } from '../types';
+import { Boton } from '../../ui/Boton';
 
 interface Props {
   actividad: ActividadDetalle;
@@ -51,7 +52,7 @@ export const PanelActaFirmada: React.FC<Props> = ({ actividad, onDescargar, onGu
         {firmada && !cambiando ? (
           <div className="flex flex-wrap items-center gap-4">
             <MiniaturaArchivo url={firmada} alt="Acta de entrega firmada" className="block w-fit overflow-hidden rounded-xl" claseImagen="max-h-48 rounded-xl border border-stroke dark:border-stroke-dark" />
-            {!anulada && <button type="button" onClick={() => setCambiando(true)} className="btn btn-md btn-secondary">Reemplazar</button>}
+            {!anulada && <Boton type="button" onClick={() => setCambiando(true)} variante="secondary">Reemplazar</Boton>}
           </div>
         ) : (
           !anulada && (
@@ -64,9 +65,9 @@ export const PanelActaFirmada: React.FC<Props> = ({ actividad, onDescargar, onGu
 
         {!anulada && (!firmada || cambiando) && (
           <div className="flex flex-wrap justify-end gap-2">
-            <button type="button" onClick={onDescargar} className="btn btn-md btn-secondary"><VscCloudDownload className="h-4 w-4" />Descargar acta para imprimir</button>
-            {cambiando && <button type="button" onClick={() => { setCambiando(false); setArchivo([]); setError(''); }} className="btn btn-md btn-secondary">Cancelar</button>}
-            <button type="button" onClick={guardar} className="btn btn-md btn-primary"><VscCheck className="h-4 w-4" />Guardar acta firmada</button>
+            <Boton type="button" onClick={onDescargar} variante="secondary"><VscCloudDownload className="h-4 w-4" />Descargar acta para imprimir</Boton>
+            {cambiando && <Boton type="button" onClick={() => { setCambiando(false); setArchivo([]); setError(''); }} variante="secondary">Cancelar</Boton>}
+            <Boton type="button" onClick={guardar}><VscCheck className="h-4 w-4" />Guardar acta firmada</Boton>
           </div>
         )}
       </div>

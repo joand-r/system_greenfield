@@ -1,5 +1,6 @@
 import React from "react";
 import { VscCloudUpload, VscTrash, VscLoading } from "react-icons/vsc";
+import { BotonIcono } from '../ui/Boton';
 
 interface ActivoImagenUploaderProps {
   imagenPreview: string;
@@ -41,7 +42,7 @@ export const ActivoImagenUploader: React.FC<ActivoImagenUploaderProps> = ({
                   <p className="mb-2 text-sm text-gray-600 dark:text-gray-300">
                     <span className="font-bold text-primary">Click para subir</span> o arrastra la imagen
                   </p>
-                  <p className="text-xs text-gray-400">PNG, JPG, JPEG (MAX. 5MB)</p>
+                  <p className="text-xs text-gray-400">PNG o JPG hasta 25 MB (se reduce sola antes de subir)</p>
                 </>
               )}
             </div>
@@ -68,15 +69,13 @@ export const ActivoImagenUploader: React.FC<ActivoImagenUploaderProps> = ({
               <p className="text-sm font-semibold">Subiendo imagen...</p>
             </div>
           )}
-          <button
+          <BotonIcono etiqueta="Eliminar imagen" tono="peligroSolido" redondo className="absolute right-3 top-3 p-2 disabled:hidden"
             type="button"
             onClick={onEliminarImagen}
             disabled={subiendoImagen}
-            className="absolute top-3 right-3 bg-red-500 hover:bg-red-600 text-white rounded-full p-2 shadow-lg transition-all cursor-pointer disabled:hidden"
-            title="Eliminar imagen"
           >
             <VscTrash className="w-5 h-5" />
-          </button>
+          </BotonIcono>
           <div className={`mt-2 text-xs font-semibold ${subiendoImagen ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
             {subiendoImagen ? 'Subiendo… espera antes de guardar' : '✓ Imagen subida correctamente'}
           </div>

@@ -4,7 +4,8 @@ import { ModalBase } from '../../ui/ModalBase';
 import { CampoFormulario } from '../../ui/CampoFormulario';
 import { hoyISO, horaAhora } from '../../../utils/fecha';
 import { getTipoActividad } from '../tipos';
-import type { ActividadDetalle, CerrarActividad } from '../types';
+import type { ActividadDetalle, CerrarActividad } from '../types';
+import { Boton } from '../../ui/Boton';
 
 interface Props {
   actividad: ActividadDetalle;
@@ -39,8 +40,8 @@ export const ModalCerrarActividad: React.FC<Props> = ({ actividad, isOpen, onClo
       onSubmit={enviar}
       pie={
         <>
-          <button type="button" onClick={onClose} className="btn btn-md btn-secondary">Cancelar</button>
-          <button type="submit" className="btn btn-md btn-primary"><VscCheck className="h-4 w-4" />Confirmar</button>
+          <Boton type="button" onClick={onClose} variante="secondary">Cancelar</Boton>
+          <Boton type="submit"><VscCheck className="h-4 w-4" />Confirmar</Boton>
         </>
       }
     >
