@@ -1,3 +1,11 @@
+/**
+ * Zona horaria del servidor = Bolivia (UTC-4, sin horario de verano).
+ * Las columnas DATE llegan de PostgreSQL como "medianoche en la zona del servidor". Render corre en UTC, así que
+ * una fecha 2026-12-15 viajaba como 2026-12-15T00:00Z y el navegador (UTC-4) la mostraba como el 14.
+ * En local el servidor ya está en hora de Bolivia y por eso no se notaba. Debe ejecutarse antes de cualquier fecha.
+ */
+process.env.TZ = 'America/La_Paz';
+
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';

@@ -7,16 +7,21 @@
  * Opciones:
  *   --crear-talleres                                    crea un taller por cada texto distinto del Excel (por defecto solo los conocidos; el resto va a "Otro taller (migrado)")
  *   --alias="Hilux BH=1234-ABC;Moto Roja BH=5678-XYZ"   placa del Excel que no es una placa → placa real del sistema
+ *   --persona="MAYRA CADIMA=MAIRA CADIMA"                nombre del Excel mal escrito → nombre real en Personal (varios, separados por ;)
  *   --usuario=ID                                         usuario que figura como autor (por defecto, el primer Administrador)
  *   --forzar                                             permite importar otra vez aunque ya haya filas migradas
+ *
+ * Tipos de mantenimiento: además de los 6 del catálogo, si el Excel trae Alineamiento y balanceo, Aire acondicionado,
+ * Chaperío y pintura o Suspensión, esos tipos se CREAN (solo los que falten) y se asignan a cada mantenimiento.
  *
  * Qué crea por cada fila del Excel:
  *   · Rechazada            → solicitud RECHAZADA.
  *   · Cualquier otro caso  → solicitud COMPLETADA + actividad de MANTENIMIENTO finalizada y validada (histórico, sin factura).
  *     (Las que decían Aprobado / En el taller / Pendiente se cargan cerradas: casi todas son de meses atrás.)
  *   · Filas repetidas (misma placa, fecha y kilometraje) se unen en una sola: se conserva la más avanzada.
- *   · Quien pidió el servicio: si su nombre coincide con un usuario del sistema, la solicitud queda a su nombre;
- *     si no, queda como solicitud del encargado con el nombre escrito (colaborador_nombre).
+ *   · Quien pidió el servicio: se busca su nombre en PERSONAL (aunque esté inactivo) y de ahí su usuario (usuario.personal_id).
+ *     Con usuario → la solicitud queda a su nombre. Sin usuario (ya no está en la empresa, p. ej.) → solicitud del encargado
+ *     con su nombre guardado (colaborador_nombre), así el historial no pierde quién la pidió.
  *
  * Durante la carga se apagan dos validaciones que solo tienen sentido para datos nuevos (kilometraje que no retrocede y
  * cruce de fechas entre actividades) y se vuelven a encender en la misma transacción.
@@ -66,6 +71,9 @@ const resolverTaller = (texto, existentes) => {
   return OTRO_TALLER;
 };
 
+/** Tipos que no están en el catálogo base: el importador los crea si el Excel los usa */
+const TIPOS_NUEVOS = ['Alineamiento y balanceo', 'Aire acondicionado', 'Chaperío y pintura', 'Suspensión'];
+
 /** Tipos del catálogo (por nombre) que corresponden a cada servicio del formulario */
 const tipoDeServicio = (servicio) => {
   const n = norm(servicio);
@@ -75,6 +83,10 @@ const tipoDeServicio = (servicio) => {
   if (/llanta/.test(n)) return 'Llantas';
   if (/bateria/.test(n)) return 'Batería';
   if (/reparaci|correctivo/.test(n)) return 'Correctivo';
+  if (/alinea|balanceo/.test(n)) return 'Alineamiento y balanceo';
+  if (/aire acond/.test(n)) return 'Aire acondicionado';
+  if (/chaper|pintur/.test(n)) return 'Chaperío y pintura';
+  if (/suspension/.test(n)) return 'Suspensión';
   return null;
 };
 
@@ -88,6 +100,7 @@ if (!archivo || !fs.existsSync(archivo)) { console.error('Indica el archivo: --a
 const ejecutar = process.argv.includes('--ejecutar');
 const forzar = process.argv.includes('--forzar');
 const alias = parseAlias(argumento('alias', ''));
+const aliasPersona = Object.fromEntries(String(argumento('persona', '')).split(';').map((p) => p.split('=')).filter((p) => p.length === 2).map(([a, b]) => [norm(a), b.trim()]));
 
 const filas = JSON.parse(fs.readFileSync(archivo, 'utf8'));
 const grupos = new Map();
@@ -116,8 +129,36 @@ try {
   const vehiculos = new Map((await db.query(`SELECT mo.activo_id, mo.placa FROM motorizados mo JOIN activo a ON a.id = mo.activo_id WHERE a.tipo_activo = 'VEHICULO' AND mo.placa IS NOT NULL`)).rows.map((r) => [placaClave(r.placa), Number(r.activo_id)]));
   const talleres = new Map((await db.query(`SELECT id, nombre FROM taller`)).rows.map((r) => [norm(r.nombre), { id: Number(r.id), nombre: r.nombre }]));
   const tipos = new Map((await db.query(`SELECT id, nombre FROM tipo_mantenimiento`)).rows.map((r) => [norm(r.nombre), Number(r.id)]));
-  const usuarios = new Map((await db.query(`SELECT id, nombre, personal_id FROM usuario`)).rows.map((r) => [norm(r.nombre), { id: Number(r.id), personal_id: r.personal_id ? Number(r.personal_id) : null }]));
-  const personal = new Map((await db.query(`SELECT id, nombre FROM personal`)).rows.map((r) => [norm(r.nombre), Number(r.id)]));
+  const filasUsuario = (await db.query(`SELECT id, nombre, personal_id FROM usuario ORDER BY id`)).rows;
+  const usuarioPorNombre = new Map(filasUsuario.map((r) => [norm(r.nombre), { id: Number(r.id), personal_id: r.personal_id ? Number(r.personal_id) : null }]));
+  const usuarioPorPersonal = new Map();
+  for (const r of filasUsuario) if (r.personal_id && !usuarioPorPersonal.has(Number(r.personal_id))) usuarioPorPersonal.set(Number(r.personal_id), { id: Number(r.id), personal_id: Number(r.personal_id) });
+  const tokens = (x) => norm(x).split(' ').filter(Boolean);
+  const personalRows = (await db.query(`SELECT id, nombre, estado FROM personal`)).rows.map((r) => ({ id: Number(r.id), nombre: r.nombre, estado: r.estado, n: norm(r.nombre), t: tokens(r.nombre) }));
+
+  /** Busca a la persona en Personal: nombre igual, o (si tiene 2+ palabras) uno contenido en el otro. Si hay varias, prefiere la única ACTIVA. */
+  const buscarPersonal = (nombre) => {
+    const n = norm(nombre);
+    let cand = personalRows.filter((p) => p.n === n);
+    if (!cand.length) {
+      const t = tokens(nombre);
+      if (t.length < 2) return {};
+      cand = personalRows.filter((p) => p.t.length >= 2 && (t.every((x) => p.t.includes(x)) || p.t.every((x) => t.includes(x))));
+    }
+    if (cand.length > 1) { const act = cand.filter((p) => p.estado === 'ACTIVO'); if (act.length === 1) cand = act; }
+    if (cand.length === 1) return { p: cand[0] };
+    return cand.length ? { ambiguo: cand } : {};
+  };
+  const personaCache = new Map();
+  const resolverPersona = (nombreExcel) => {
+    if (personaCache.has(nombreExcel)) return personaCache.get(nombreExcel);
+    const nombre = aliasPersona[norm(nombreExcel)] || nombreExcel;
+    const { p, ambiguo } = buscarPersonal(nombre);
+    const usuario = (p && usuarioPorPersonal.get(p.id)) || usuarioPorNombre.get(norm(nombre)) || null;
+    const res = { nombreMostrar: p?.nombre || nombre, personalId: p?.id ?? usuario?.personal_id ?? null, usuario, enPersonal: !!p, estado: p?.estado, ambiguo };
+    personaCache.set(nombreExcel, res);
+    return res;
+  };
   const autorId = argumento('usuario')
     ? Number(argumento('usuario'))
     : Number((await db.query(`SELECT u.id FROM usuario u JOIN roles r ON r.id = u.rol_id WHERE r.nombre = 'Administrador' ORDER BY u.id LIMIT 1`)).rows[0]?.id);
@@ -130,7 +171,6 @@ try {
   const talleresNuevos = new Map(); // nombre canónico → cantidad
   const textosOtro = new Map(); // textos que cayeron en el taller genérico
   const tallerExcel = new Map(); // texto del Excel → canónico
-  const personasSinUsuario = new Map();
   const serviciosSinTipo = new Map();
   const plan = [];
   for (const r of registros) {
@@ -144,16 +184,16 @@ try {
     const tallerExistente = talleres.get(norm(canon));
     if (!tallerExistente) talleresNuevos.set(canon, (talleresNuevos.get(canon) || 0) + 1);
 
-    const u = usuarios.get(norm(r.nombre));
-    if (!u) personasSinUsuario.set(r.nombre, (personasSinUsuario.get(r.nombre) || 0) + 1);
+    const persona = resolverPersona(r.nombre);
+    const u = persona.usuario;
 
-    const tiposIds = [];
+    const tiposNombres = [];
     for (const s of r.servicios) {
       const t = tipoDeServicio(s);
-      const id = t ? tipos.get(norm(t)) : null;
-      if (id) tiposIds.push(id); else serviciosSinTipo.set(s, (serviciosSinTipo.get(s) || 0) + 1);
+      if (t && (tipos.has(norm(t)) || TIPOS_NUEVOS.includes(t))) tiposNombres.push(t);
+      else serviciosSinTipo.set(s, (serviciosSinTipo.get(s) || 0) + 1);
     }
-    plan.push({ r, activoId, canon, tallerExistente, usuario: u, personalId: u?.personal_id ?? personal.get(norm(r.nombre)) ?? null, tiposIds: [...new Set(tiposIds)] });
+    plan.push({ r, activoId, canon, tallerExistente, usuario: u, personalId: persona.personalId, nombreMostrar: persona.nombreMostrar, tiposNombres: [...new Set(tiposNombres)] });
   }
 
   // ---------- informe ----------
@@ -177,8 +217,36 @@ try {
     for (const [t, c] of cuenta(textosOtro).slice(0, 15)) console.log(`  ${String(c).padStart(4)}  ${t.slice(0, 60)}`);
     if (textosOtro.size > 15) console.log(`  … y ${textosOtro.size - 15} más`);
   }
-  console.log(`\nPERSONAS: ${plan.filter((p) => p.usuario).length} solicitudes con usuario del sistema; ${plan.filter((p) => !p.usuario).length} quedan como "solicitud del encargado" con el nombre escrito:`);
-  for (const [n, c] of cuenta(personasSinUsuario).slice(0, 40)) console.log(`  ${n.padEnd(28)} ${c}`);
+  const porTipo = new Map();
+  for (const p of plan) for (const t of p.tiposNombres) porTipo.set(t, (porTipo.get(t) || 0) + 1);
+  const tiposPorCrear = TIPOS_NUEVOS.filter((t) => !tipos.has(norm(t)) && porTipo.has(t));
+  console.log('\nTIPOS DE MANTENIMIENTO que se asignan:');
+  for (const [t, n] of cuenta(porTipo)) console.log(`  ${t.padEnd(26)} ${String(n).padStart(4)} solicitudes  ${tipos.has(norm(t)) ? 'ya existe' : 'SE CREARÁ'}`);
+
+  const solicitudesDe = new Map();
+  for (const p of plan) solicitudesDe.set(p.r.nombre, (solicitudesDe.get(p.r.nombre) || 0) + 1);
+  const grupos2 = { conUsuario: [], sinUsuario: [], noEstan: [], ambiguas: [] };
+  for (const [nombre, n] of solicitudesDe) {
+    const pe = resolverPersona(nombre);
+    const fila = { nombre, n, pe };
+    if (pe.ambiguo) grupos2.ambiguas.push(fila);
+    else if (pe.usuario) grupos2.conUsuario.push(fila);
+    else if (pe.enPersonal) grupos2.sinUsuario.push(fila);
+    else grupos2.noEstan.push(fila);
+  }
+  const suma = (a) => a.reduce((t, f) => t + f.n, 0);
+  console.log(`\nPERSONAS (${solicitudesDe.size} nombres en el Excel; se buscan en Personal y de ahí su usuario):`);
+  console.log(`  ✅ Con usuario:                         ${String(grupos2.conUsuario.length).padStart(3)} personas · ${suma(grupos2.conUsuario)} solicitudes (quedan a su nombre)`);
+  console.log(`  🕘 En Personal, sin usuario:            ${String(grupos2.sinUsuario.length).padStart(3)} personas · ${suma(grupos2.sinUsuario)} solicitudes (se guarda su nombre en el historial)`);
+  for (const f of grupos2.sinUsuario.sort((a, b) => b.n - a.n)) console.log(`       ${f.nombre.padEnd(28)} ${String(f.n).padStart(3)}  → ${f.pe.nombreMostrar} (${f.pe.estado})`);
+  if (grupos2.noEstan.length) {
+    console.log(`  ⚠️  NO están en Personal:                ${String(grupos2.noEstan.length).padStart(3)} personas · ${suma(grupos2.noEstan)} solicitudes (se guarda el nombre escrito en el Excel)`);
+    for (const f of grupos2.noEstan.sort((a, b) => b.n - a.n)) console.log(`       ${f.nombre.padEnd(28)} ${String(f.n).padStart(3)}   (si es un error de escritura: --persona="${f.nombre}=NOMBRE EN PERSONAL")`);
+  }
+  if (grupos2.ambiguas.length) {
+    console.log(`  ⚠️  Coinciden con VARIAS personas:        ${String(grupos2.ambiguas.length).padStart(3)}`);
+    for (const f of grupos2.ambiguas) console.log(`       ${f.nombre.padEnd(28)} ${String(f.n).padStart(3)}  → ${f.pe.ambiguo.map((x) => `${x.nombre} (${x.estado})`).join(' | ')}`);
+  }
   console.log(`\nSERVICIOS sin tipo del catálogo (quedan en las observaciones): ${serviciosSinTipo.size}`);
   for (const [s, c] of cuenta(serviciosSinTipo).slice(0, 12)) console.log(`  ${String(c).padStart(4)}  ${s.slice(0, 70)}`);
   console.log(`\nKilometraje en 0 o vacío: ${plan.filter((p) => p.r.km === 0).length} · Autor de la carga: usuario ${autorId}`);
@@ -188,7 +256,10 @@ try {
   if (yaMigradas && !forzar) { console.error('\nAbortado: ya existen solicitudes migradas.'); process.exit(1); }
 
   // ---------- carga ----------
+  // Todo en una transacción. Si otra conexión tiene bloqueadas las tablas, falla a los 20 s en vez de quedarse esperando.
+  console.log('\nGuardando (una sola transacción: si algo falla, no se guarda nada)…');
   await db.query('BEGIN');
+  await db.query(`SET LOCAL lock_timeout = '20s'`);
   await db.query('ALTER TABLE actividad_vehicular DISABLE TRIGGER trg_actvehic_km');
   await db.query('ALTER TABLE actividad_mantenimiento DISABLE TRIGGER trg_mant_cruce');
 
@@ -198,10 +269,29 @@ try {
     idTaller.set(norm(nombre), Number(rows[0].id));
   }
 
-  let nSol = 0, nAct = 0, nRech = 0;
+  const idTipo = new Map(tipos);
+  for (const nombre of tiposPorCrear) {
+    const { rows } = await db.query(`INSERT INTO tipo_mantenimiento (nombre, detalle) VALUES ($1, 'Creado al migrar el Excel 2023-2026') RETURNING id`, [nombre]);
+    idTipo.set(norm(nombre), Number(rows[0].id));
+  }
+
+  // Se arma todo en memoria y se escribe en bloques: unas 15 consultas en vez de miles (clave cuando la base es remota).
+  const idsDe = async (tabla, n) => {
+    if (!n) return [];
+    const { rows } = await db.query(`SELECT nextval(pg_get_serial_sequence($1, 'id')) AS id FROM generate_series(1, $2::int)`, [tabla, n]);
+    const ids = rows.map((x) => Number(x.id)).sort((a, b) => a - b);
+    if (ids.length !== n || ids.some((x) => !Number.isFinite(x))) throw new Error(`No se pudieron reservar ids para ${tabla}`);
+    return ids;
+  };
+  const idsAct = await idsDe('actividad_vehicular', plan.filter((p) => p.r.estado !== 'RECHAZADA').length);
+  const idsSol = await idsDe('solicitud_mantenimiento', plan.length);
+
+  const acts = [], mants = [], mdet = [], sols = [], sdet = [];
+  let iAct = 0, iSol = 0, nSol = 0, nAct = 0, nRech = 0;
   for (const p of plan) {
     const r = p.r;
     const tallerId = idTaller.get(norm(p.canon));
+    const tiposIds = p.tiposNombres.map((n) => idTipo.get(norm(n)));
     const rutinario = r.servicios.some((s) => /rutinario|preventivo/i.test(sinTildes(s)));
     const reparacion = !rutinario || r.servicios.some((s) => !/rutinario|preventivo/i.test(sinTildes(s)));
     const otros = r.proveedores.slice(1);
@@ -223,46 +313,51 @@ try {
 
     let actividadId = null;
     if (!rechazada) {
-      const a = await db.query(
-        `INSERT INTO actividad_vehicular (tipo, activo_id, kilometraje, motivo, estado, usuario_id, personal_id, created_at, updated_at)
-         VALUES ('MANTENIMIENTO', $1, $2, $3, 'FINALIZADA', $4, $5, $6, $6) RETURNING id`,
-        [p.activoId, r.km, r.servicios.join(', ') || null, autorId, p.personalId, `${fechaServicio} ${horaIni}:00`],
-      );
-      actividadId = Number(a.rows[0].id);
-      await db.query(
-        `INSERT INTO actividad_mantenimiento (actividad_id, fecha_inicio, hora_inicio, fecha_fin, hora_fin, observacion, taller_id, validacion, validacion_nota, validado_por, validado_at)
-         VALUES ($1, $2, $3, $2, $4, $5, $6, 'VALIDADO', 'Histórico migrado desde el Excel (sin factura)', $7, $8)`,
-        [actividadId, fechaServicio, horaIni, horaFin > horaIni ? horaFin : '23:59', r.observaciones, tallerId, autorId, `${fechaServicio} ${horaFin}:00`],
-      );
-      for (const t of p.tiposIds) await db.query(`INSERT INTO mantenimiento_detalle (mantenimiento_id, tipo_mantenimiento_id, realizado) VALUES ($1, $2, TRUE) ON CONFLICT DO NOTHING`, [actividadId, t]);
+      actividadId = idsAct[iAct++];
+      const creado = `${fechaServicio} ${horaIni}:00`;
+      acts.push({ id: actividadId, tipo: 'MANTENIMIENTO', activo_id: p.activoId, kilometraje: r.km, motivo: r.servicios.join(', ') || null, estado: 'FINALIZADA', usuario_id: autorId, personal_id: p.personalId, created_at: creado, updated_at: creado });
+      mants.push({ actividad_id: actividadId, fecha_inicio: fechaServicio, hora_inicio: horaIni, fecha_fin: fechaServicio, hora_fin: horaFin > horaIni ? horaFin : '23:59', observacion: r.observaciones ?? null, taller_id: tallerId, validacion: 'VALIDADO', validacion_nota: 'Histórico migrado desde el Excel (sin factura)', validado_por: autorId, validado_at: `${fechaServicio} ${horaFin}:00` });
+      for (const t of tiposIds) mdet.push({ mantenimiento_id: actividadId, tipo_mantenimiento_id: t, realizado: true });
       nAct++;
     }
 
     const esDeUsuario = !!p.usuario;
-    const s = await db.query(
-      `INSERT INTO solicitud_mantenimiento
-         (activo_id, estado, kilometraje, es_rutinario, es_reparacion, taller_id, observaciones, fecha_agenda, hora_agenda_inicio, hora_agenda_fin,
-          firmada_at, reservada_at, motivo_rechazo, actividad_id, created_at, updated_at, comercial_id, origen, creada_por, colaborador_nombre)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $15, $16, $17, $18, $19) RETURNING id`,
-      [
-        p.activoId, rechazada ? 'RECHAZADA' : 'COMPLETADA', r.km, rutinario, reparacion, tallerId, obs,
-        r.agenda_fecha || (rechazada ? null : fechaServicio), r.agenda_inicio ? horaIni : null, r.agenda_inicio ? (horaFin > horaIni ? horaFin : null) : null,
-        rechazada ? null : aprobTs, rechazada ? null : aprobTs, rechazada ? (r.observaciones || 'Rechazada (migrado desde el Excel)') : null, actividadId, envioTs,
-        esDeUsuario ? p.usuario.id : autorId, esDeUsuario ? 'COMERCIAL' : 'ENCARGADO', esDeUsuario ? null : autorId, esDeUsuario ? null : r.nombre,
-      ],
-    );
-    const solId = Number(s.rows[0].id);
-    for (const t of p.tiposIds) await db.query(`INSERT INTO solicitud_mantenimiento_detalle (solicitud_id, tipo_mantenimiento_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [solId, t]);
+    const solId = idsSol[iSol++];
+    sols.push({
+      id: solId, activo_id: p.activoId, estado: rechazada ? 'RECHAZADA' : 'COMPLETADA', kilometraje: r.km, es_rutinario: rutinario, es_reparacion: reparacion, taller_id: tallerId, observaciones: obs,
+      fecha_agenda: r.agenda_fecha || (rechazada ? null : fechaServicio), hora_agenda_inicio: r.agenda_inicio ? horaIni : null, hora_agenda_fin: r.agenda_inicio ? (horaFin > horaIni ? horaFin : null) : null,
+      firmada_at: rechazada ? null : aprobTs, reservada_at: rechazada ? null : aprobTs, motivo_rechazo: rechazada ? (r.observaciones || 'Rechazada (migrado desde el Excel)') : null, actividad_id: actividadId,
+      created_at: envioTs, updated_at: envioTs, comercial_id: esDeUsuario ? p.usuario.id : autorId, origen: esDeUsuario ? 'COMERCIAL' : 'ENCARGADO',
+      creada_por: esDeUsuario ? null : autorId, colaborador_nombre: esDeUsuario ? null : p.nombreMostrar,
+    });
+    for (const t of tiposIds) sdet.push({ solicitud_id: solId, tipo_mantenimiento_id: t });
     nSol++; if (rechazada) nRech++;
   }
+
+  /** Inserta las filas en trozos; json_populate_recordset convierte cada valor al tipo real de la columna (enum, fecha, hora…) */
+  const escribir = async (etiqueta, tabla, columnas, filas, sufijo = '') => {
+    const cols = columnas.join(', ');
+    for (let k = 0; k < filas.length; k += 250) {
+      await db.query(`INSERT INTO ${tabla} (${cols}) SELECT ${cols} FROM json_populate_recordset(NULL::${tabla}, $1::json) ${sufijo}`, [JSON.stringify(filas.slice(k, k + 250))]);
+      console.log(`  · ${etiqueta}: ${Math.min(k + 250, filas.length)}/${filas.length}`);
+    }
+  };
+  await escribir('Actividades', 'actividad_vehicular', ['id', 'tipo', 'activo_id', 'kilometraje', 'motivo', 'estado', 'usuario_id', 'personal_id', 'created_at', 'updated_at'], acts);
+  await escribir('Mantenimientos', 'actividad_mantenimiento', ['actividad_id', 'fecha_inicio', 'hora_inicio', 'fecha_fin', 'hora_fin', 'observacion', 'taller_id', 'validacion', 'validacion_nota', 'validado_por', 'validado_at'], mants);
+  await escribir('Tipos de los mantenimientos', 'mantenimiento_detalle', ['mantenimiento_id', 'tipo_mantenimiento_id', 'realizado'], mdet, 'ON CONFLICT DO NOTHING');
+  await escribir('Solicitudes', 'solicitud_mantenimiento', ['id', 'activo_id', 'estado', 'kilometraje', 'es_rutinario', 'es_reparacion', 'taller_id', 'observaciones', 'fecha_agenda', 'hora_agenda_inicio', 'hora_agenda_fin', 'firmada_at', 'reservada_at', 'motivo_rechazo', 'actividad_id', 'created_at', 'updated_at', 'comercial_id', 'origen', 'creada_por', 'colaborador_nombre'], sols);
+  await escribir('Tipos de las solicitudes', 'solicitud_mantenimiento_detalle', ['solicitud_id', 'tipo_mantenimiento_id'], sdet, 'ON CONFLICT DO NOTHING');
+  console.log('  · Reactivando validaciones y confirmando…');
 
   await db.query('ALTER TABLE actividad_vehicular ENABLE TRIGGER trg_actvehic_km');
   await db.query('ALTER TABLE actividad_mantenimiento ENABLE TRIGGER trg_mant_cruce');
   await db.query('COMMIT');
-  console.log(`\n✅ Listo: ${nSol} solicitudes (${nRech} rechazadas) y ${nAct} mantenimientos finalizados. Talleres nuevos: ${talleresNuevos.size}.\n`);
+  console.log(`\n✅ Listo: ${nSol} solicitudes (${nRech} rechazadas) y ${nAct} mantenimientos finalizados. Talleres nuevos: ${talleresNuevos.size}. Tipos nuevos: ${tiposPorCrear.length}.\n`);
 } catch (e) {
   await db.query('ROLLBACK').catch(() => {});
-  console.error('\n❌ No se guardó nada:', e.message, '\n');
+  console.error('\n❌ No se guardó nada:', e.message);
+  if (e.code === '55P03') console.error('   Otra conexión tiene bloqueadas las tablas de vehículos (¿otra copia del importador abierta?). Ciérrala y vuelve a intentar.');
+  console.error('');
   process.exitCode = 1;
 } finally {
   db.release();
