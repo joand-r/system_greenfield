@@ -3,7 +3,9 @@ import { VscClose, VscSearch } from 'react-icons/vsc';
 import { vehiculoService } from '../../../services/vehiculos/vehiculos.service';
 import { useDebounce } from '../../../hooks/useDebounce';
 import { SITUACION_VEHICULO } from '../tipos';
-import type { VehiculoControl } from '../types';
+import type { VehiculoControl } from '../types';
+import { BotonIcono } from '../../ui/Boton';
+import { BotonTarjeta } from '../../ui/Controles';
 
 interface Props {
   value: VehiculoControl | null;
@@ -49,14 +51,14 @@ export const SelectorVehiculo: React.FC<Props> = ({ value, onChange, filtro, tex
             <span className="rounded-md bg-black px-2 py-0.5 font-mono text-xs font-bold tracking-wider text-white dark:bg-white dark:text-black">{value.placa}</span>
             <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${sit.clase}`}>{sit.label}</span>
           </div>
-          <p className="mt-1.5 truncate text-sm font-bold text-black dark:text-white">{value.nombre}</p>
+          <p className="mt-1.5 truncate text-sm font-bold text-black dark:text-white">{value.comercial_actual ? `Asignado: ${value.comercial_actual}` : 'Sin asignar'}</p>
           <p className="text-[11px] text-body-color dark:text-body-color-dark">
-            {value.codigo} · Último kilometraje: <b>{value.kilometraje_actual.toLocaleString('es-BO')} km</b>
+            Último kilometraje: <b>{value.kilometraje_actual.toLocaleString('es-BO')} km</b>
           </p>
         </div>
-        <button type="button" onClick={() => onChange(null)} aria-label="Cambiar vehículo" className="shrink-0 rounded-lg p-1.5 text-body-color hover:bg-black/5 dark:hover:bg-white/10">
+        <BotonIcono type="button" onClick={() => onChange(null)} etiqueta="Cambiar vehículo" className="shrink-0">
           <VscClose className="h-5 w-5" />
-        </button>
+        </BotonIcono>
       </div>
     );
   }
@@ -73,21 +75,20 @@ export const SelectorVehiculo: React.FC<Props> = ({ value, onChange, filtro, tex
             <p className="px-4 py-3 text-xs text-body-color dark:text-body-color-dark">{textoVacio}</p>
           ) : (
             resultados.map((v) => (
-              <button
+              <BotonTarjeta variante="fila" className="flex items-center justify-between gap-3 px-4 py-2.5"
                 key={v.id}
                 type="button"
                 onClick={() => {
                   onChange(v);
                   setQ('');
                 }}
-                className="flex w-full items-center justify-between gap-3 rounded-xl px-4 py-2.5 text-left hover:bg-gray-light dark:hover:bg-white/10"
               >
                 <span>
                   <span className="font-mono text-xs font-bold text-black dark:text-white">{v.placa}</span>
-                  <span className="ml-2 text-xs text-body-color dark:text-body-color-dark">{v.nombre}</span>
+                  <span className="ml-2 text-xs text-body-color dark:text-body-color-dark">{v.comercial_actual || 'Sin asignar'}</span>
                 </span>
                 <span className="text-[11px] text-body-color dark:text-body-color-dark">{v.kilometraje_actual.toLocaleString('es-BO')} km</span>
-              </button>
+              </BotonTarjeta>
             ))
           )}
         </div>

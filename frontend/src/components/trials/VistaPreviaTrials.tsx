@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { VscArrowRight, VscBeaker } from 'react-icons/vsc';
 import { CenterTrials, MapaCenter, trialsService } from '../../services/trials/trials.service';
 import { CapaLotes } from './CapasMapa';
-import { USO } from './geometria';
+import { USO } from './geometria';
+import { Boton } from '../ui/Boton';
+import { Chip } from '../ui/Controles';
 
 /**
  * Vista previa del center para la pestaña "Trials" del Panel: la imagen del center con sus lotes
@@ -60,21 +62,16 @@ export const VistaPreviaTrials: React.FC<{ onEntrar: () => void }> = ({ onEntrar
       {centers.length > 1 && (
         <div role="tablist" aria-label="Centers" className="mb-3 flex flex-wrap justify-center gap-2">
           {centers.map((c) => (
-            <button
+            <Chip rol="tab" activo={c.id === centerId}
               key={c.id}
               type="button"
-              role="tab"
-              aria-selected={c.id === centerId}
               onClick={() => {
                 setMapa(null);
                 setCenterId(c.id);
               }}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                c.id === centerId ? 'bg-primary text-white dark:bg-white dark:text-primary' : 'bg-black/5 text-black/60 hover:bg-black/10 dark:bg-white/10 dark:text-white/70 dark:hover:bg-white/15'
-              }`}
             >
               {c.nombre}
-            </button>
+            </Chip>
           ))}
         </div>
       )}
@@ -114,9 +111,9 @@ export const VistaPreviaTrials: React.FC<{ onEntrar: () => void }> = ({ onEntrar
       </div>
 
       <div className="mt-5 flex flex-wrap justify-center gap-3">
-        <button type="button" onClick={onEntrar} className="btn btn-lg btn-primary dark:bg-white dark:text-primary dark:hover:bg-white/90">
+        <Boton type="button" onClick={onEntrar} tamano="lg" className="dark:bg-white dark:text-primary dark:hover:bg-white/90">
           Entrar a Trials <VscArrowRight />
-        </button>
+        </Boton>
       </div>
     </div>
   );

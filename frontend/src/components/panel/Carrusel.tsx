@@ -4,7 +4,9 @@ import { VscArrowRight } from 'react-icons/vsc';
 import { TarjetaItem } from './panel.types';
 import { ImagenConSkeleton } from './ImagenConSkeleton';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
-import { Skeleton } from '../ui/Skeleton';
+import { Skeleton } from '../ui/Skeleton';
+import { Boton } from '../ui/Boton';
+import { BotonLibre } from '../ui/Controles';
 
 interface Props {
   items: TarjetaItem[];
@@ -77,7 +79,7 @@ export const Carrusel: React.FC<Props> = ({ items, icono: Icono, cargando, etiqu
             const d = distancia(i);
             const esCentro = d === 0;
             return (
-              <button
+              <BotonLibre
                 key={it.id}
                 type="button"
                 tabIndex={Math.abs(d) <= alcance ? 0 : -1}
@@ -102,7 +104,7 @@ export const Carrusel: React.FC<Props> = ({ items, icono: Icono, cargando, etiqu
                   <p className="truncate text-base font-bold">{it.titulo}</p>
                   {it.subtitulo && <p className="truncate text-xs text-white/70">{it.subtitulo}</p>}
                 </div>
-              </button>
+              </BotonLibre>
             );
           })}
       </div>
@@ -112,7 +114,7 @@ export const Carrusel: React.FC<Props> = ({ items, icono: Icono, cargando, etiqu
         {n > 1 && (
           <div className="flex max-w-full flex-wrap justify-center gap-1.5 px-4" aria-hidden="true">
             {items.slice(0, 14).map((it, i) => (
-              <button
+              <BotonLibre
                 key={it.id}
                 type="button"
                 tabIndex={-1}
@@ -124,14 +126,14 @@ export const Carrusel: React.FC<Props> = ({ items, icono: Icono, cargando, etiqu
         )}
         {central && <p className="max-w-md truncate text-center text-sm text-black/60 dark:text-white/60">{central.detalle || central.subtitulo}</p>}
         {onEntrar && etiquetaEntrar && (
-          <button
+          <Boton
             type="button"
             onClick={onEntrar}
-            className="flex items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-bold text-white shadow-btn ring-1 ring-white/20 transition hover:brightness-125 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            tamano="lg"
           >
             {etiquetaEntrar}
             <VscArrowRight className="h-4 w-4" />
-          </button>
+          </Boton>
         )}
       </div>
     </div>

@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { VscChevronDown, VscFilePdf } from 'react-icons/vsc';
-import { REPORTES } from './catalogo';
+import { REPORTES } from './catalogo';
+import { Boton } from '../../ui/Boton';
 
 /** Botón "Reporte": elige qué reporte abrir */
 export const MenuReportes: React.FC = () => {
@@ -22,11 +23,11 @@ export const MenuReportes: React.FC = () => {
 
   return (
     <div ref={ref} className="relative">
-      <button type="button" aria-haspopup="menu" aria-expanded={abierto} onClick={() => setAbierto((a) => !a)} className="btn btn-md btn-primary">
+      <Boton type="button" aria-haspopup="menu" aria-expanded={abierto} onClick={() => setAbierto((a) => !a)}>
         <VscFilePdf className="h-4 w-4" />
         Reporte
         <VscChevronDown className={`h-3.5 w-3.5 transition-transform ${abierto ? 'rotate-180' : ''}`} />
-      </button>
+      </Boton>
       {abierto && (
         <div role="menu" className="absolute right-0 z-30 mt-2 w-64 overflow-hidden rounded-2xl border border-stroke bg-white p-1.5 shadow-two dark:border-stroke-dark dark:bg-dark">
           {REPORTES.map((r) => {

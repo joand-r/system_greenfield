@@ -12,7 +12,9 @@ import { bs, constanciaTexto, datosReciboDeGasto, fechaCorta, periodoActual, per
 import { ReciboModal } from '../../components/cajaChica/recibo/ReciboModal';
 import { RendicionModal } from '../../components/cajaChica/RendicionModal';
 import type { Caja, Gasto } from '../../components/cajaChica/types';
-import { usePaginada } from '../../hooks/usePaginada';
+import { TablaDatos, BotonFila } from '../../components/ui/TablaDatos';
+import { Boton } from '../../components/ui/Boton';
+import { Chip } from '../../components/ui/Controles';
 
 /** Ver Caja Chica: saldo, gastos del período, anulaciones y rendición mensual en PDF */
 export const VerCajaChicaPage: React.FC = () => {
@@ -79,11 +81,6 @@ export const VerCajaChicaPage: React.FC = () => {
   const esMesAnterior = desde === rangoDelMes(periodoAnterior(hoyMes)).desde && hasta === rangoDelMes(periodoAnterior(hoyMes)).hasta;
   const esTodo = !desde && !hasta;
 
-  const claseChip = (activo: boolean) =>
-    `cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
-      activo ? 'border-primary bg-primary text-white' : 'border-stroke bg-white text-black hover:border-primary/50 dark:border-stroke-dark dark:bg-transparent dark:text-white'
-    }`;
-
   const anular = async (ev: React.FormEvent) => {
     ev.preventDefault();
     if (!anulando || guardando) return;
@@ -102,7 +99,6 @@ export const VerCajaChicaPage: React.FC = () => {
     }
   };
 
-  const pag = usePaginada(gastos, 10, 'gastos');
 
   return (
     <div className="space-y-6 font-fruitela">
@@ -118,9 +114,9 @@ export const VerCajaChicaPage: React.FC = () => {
                 <VscAdd className="h-4 w-4" /> Registrar gasto
               </Link>
             )}
-            <button type="button" onClick={() => setVerRendicion(true)} disabled={!caja} className="btn btn-md btn-primary">
+            <Boton type="button" onClick={() => setVerRendicion(true)} disabled={!caja}>
               <VscFilePdf className="h-4 w-4" /> Rendición mensual
-            </button>
+            </Boton>
           </>
         }
       />
@@ -158,9 +154,9 @@ export const VerCajaChicaPage: React.FC = () => {
           {/* Período */}
           <div className="flex flex-wrap items-end gap-3">
             <div className="flex flex-wrap gap-2" role="group" aria-label="Período">
-              <button type="button" className={claseChip(esEsteMes)} onClick={() => setRango(rangoDelMes(hoyMes))}>Este mes</button>
-              <button type="button" className={claseChip(esMesAnterior)} onClick={() => setRango(rangoDelMes(periodoAnterior(hoyMes)))}>Mes anterior</button>
-              <button type="button" className={claseChip(esTodo)} onClick={() => setRango({ desde: '', hasta: '' })}>Todo</button>
+              <Chip activo={esEsteMes} type="button" onClick={() => setRango(rangoDelMes(hoyMes))}>Este mes</Chip>
+              <Chip activo={esMesAnterior} type="button" onClick={() => setRango(rangoDelMes(periodoAnterior(hoyMes)))}>Mes anterior</Chip>
+              <Chip activo={esTodo} type="button" onClick={() => setRango({ desde: '', hasta: '' })}>Todo</Chip>
             </div>
             <label className="text-[11px] font-bold text-black dark:text-white">
               Desde
@@ -176,80 +172,43 @@ export const VerCajaChicaPage: React.FC = () => {
           </div>
 
           {/* Gastos */}
-          <div className="tarjeta overflow-hidden">
-            {cargando ? (
-              <div className="h-56 animate-pulse bg-gray-light/60 dark:bg-white/5" aria-busy="true" />
-            ) : gastos.length === 0 ? (
-              <div className="flex h-56 flex-col items-center justify-center gap-2 text-body-color">
-                <VscNotebook className="h-10 w-10 stroke-1" />
-                <p className="text-sm font-semibold">No hay gastos en este período</p>
-              </div>
-            ) : (
+          <TablaDatos
+            filas={gastos}
+            cargando={cargando}
+            clave={(g) => g.id}
+            nombre="gastos"
+            iconoVacio={VscNotebook}
+            vacio="No hay gastos en este período"
+            colorFila={(g) => (g.estado === 'ANULADO' ? 'peligro' : g.reposicion_id != null ? 'ok' : g.sobre_fondo ? 'aviso' : 'neutro')}
+            claseFila={(g) => (g.estado === 'ANULADO' ? 'opacity-60' : '')}
+            columnas={[
+              { titulo: 'Fecha', render: (g) => <span className="whitespace-nowrap font-semibold">{fechaCorta(g.fecha)}</span> },
+              { titulo: 'Tipo de gasto', render: (g) => g.tipo_gasto },
+              {
+                titulo: 'Detalle',
+                className: 'max-w-xs',
+                render: (g) => (
+                  <div className="text-body-color dark:text-body-color-dark">
+                    <p className="text-black dark:text-white">{g.detalle}</p>
+                    {g.origen && <p className="mt-0.5 text-[11px]">De {g.origen} a {g.destino}</p>}
+                    {g.estado === 'ANULADO' && g.motivo_anulacion && <p className="mt-0.5 text-[11px] text-red-600 dark:text-red-400">Anulado: {g.motivo_anulacion}</p>}
+                  </div>
+                ),
+              },
+              { titulo: 'Constancia', render: (g) => <span className="text-body-color dark:text-body-color-dark">{constanciaTexto(g)}</span> },
+              { titulo: 'Aprobado por', render: (g) => <span className="text-body-color dark:text-body-color-dark">{g.aprobado_por || '—'}</span> },
+              { titulo: 'Monto', derecha: true, render: (g) => <span className={`whitespace-nowrap font-bold ${g.estado === 'ANULADO' ? 'line-through' : ''}`}>{bs(g.monto)}</span> },
+              { titulo: 'Estado', render: (g) => <InsigniaEstadoGasto gasto={g} /> },
+            ]}
+            acciones={(g) => (
               <>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-stroke bg-gray-light/50 font-bold uppercase tracking-wider text-body-color dark:border-stroke-dark dark:bg-gray-dark/50 dark:text-body-color-dark">
-                    <tr>
-                      <th className="px-4 py-3">Fecha</th>
-                      <th className="px-4 py-3">Tipo de gasto</th>
-                      <th className="px-4 py-3">Detalle</th>
-                      <th className="px-4 py-3">Constancia</th>
-                      <th className="px-4 py-3">Aprobado por</th>
-                      <th className="px-4 py-3 text-right">Monto</th>
-                      <th className="px-4 py-3">Estado</th>
-                      <th className="px-4 py-3" />
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-stroke dark:divide-stroke-dark">
-                    {pag.visibles.map((g) => {
-                      const anulado = g.estado === 'ANULADO';
-                      return (
-                        <tr key={g.id} className={`align-top transition-colors hover:bg-gray-light/30 dark:hover:bg-gray-dark/30 ${anulado ? 'opacity-60' : ''}`}>
-                          <td className="whitespace-nowrap px-4 py-3 font-semibold text-black dark:text-white">{fechaCorta(g.fecha)}</td>
-                          <td className="px-4 py-3 text-black dark:text-white">{g.tipo_gasto}</td>
-                          <td className="max-w-xs px-4 py-3 text-body-color dark:text-body-color-dark">
-                            <p className="text-black dark:text-white">{g.detalle}</p>
-                            {g.origen && <p className="mt-0.5 text-[11px]">De {g.origen} a {g.destino}</p>}
-                            {anulado && g.motivo_anulacion && <p className="mt-0.5 text-[11px] text-red-600 dark:text-red-400">Anulado: {g.motivo_anulacion}</p>}
-                          </td>
-                          <td className="px-4 py-3 text-body-color dark:text-body-color-dark">{constanciaTexto(g)}</td>
-                          <td className="px-4 py-3 text-body-color dark:text-body-color-dark">{g.aprobado_por || '—'}</td>
-                          <td className={`whitespace-nowrap px-4 py-3 text-right font-bold text-black dark:text-white ${anulado ? 'line-through' : ''}`}>{bs(g.monto)}</td>
-                          <td className="px-4 py-3"><InsigniaEstadoGasto gasto={g} /></td>
-                          <td className="whitespace-nowrap px-4 py-3 text-right">
-                            {g.recibo_generado && (
-                              <button
-                                type="button"
-                                onClick={() => setReciboVer(g)}
-                                title="Ver, imprimir o descargar el recibo"
-                                aria-label={`Ver el recibo ${g.recibo_numero ?? ''} de ${bs(g.monto)}`}
-                                className="cursor-pointer rounded-lg p-1.5 text-primary transition-colors hover:bg-primary/10 dark:text-white"
-                              >
-                                <BsPrinter className="h-4 w-4" />
-                              </button>
-                            )}
-                            {caja?.puede_registrar && g.estado === 'VIGENTE' && g.reposicion_id == null && (
-                              <button
-                                type="button"
-                                onClick={() => { setMotivo(''); setAnulando(g); }}
-                                title="Anular gasto"
-                                aria-label={`Anular el gasto de ${bs(g.monto)}`}
-                                className="cursor-pointer rounded-lg p-1.5 text-red-500 transition-colors hover:bg-red-500/10"
-                              >
-                                <VscCircleSlash className="h-4 w-4" />
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-              {pag.pie}
+                {g.recibo_generado && <BotonFila icono={BsPrinter} titulo={`Ver el recibo ${g.recibo_numero ?? ''} de ${bs(g.monto)}`} tono="info" onClick={() => setReciboVer(g)} />}
+                {caja?.puede_registrar && g.estado === 'VIGENTE' && g.reposicion_id == null && (
+                  <BotonFila icono={VscCircleSlash} titulo={`Anular el gasto de ${bs(g.monto)}`} tono="peligro" onClick={() => { setMotivo(''); setAnulando(g); }} />
+                )}
               </>
             )}
-          </div>
+          />
         </>
       )}
 
@@ -265,8 +224,8 @@ export const VerCajaChicaPage: React.FC = () => {
         onSubmit={anular}
         pie={
           <>
-            <button type="button" onClick={() => setAnulando(null)} className="btn btn-md btn-secondary">Cancelar</button>
-            <button type="submit" disabled={guardando} className="btn btn-md btn-danger">{guardando ? 'Anulando...' : 'Anular gasto'}</button>
+            <Boton type="button" onClick={() => setAnulando(null)} variante="secondary">Cancelar</Boton>
+            <Boton type="submit" cargando={guardando} variante="danger">{guardando ? 'Anulando...' : 'Anular gasto'}</Boton>
           </>
         }
       >

@@ -3,7 +3,8 @@ import { VscAdd, VscCheck, VscClose, VscDebugRestart, VscEdit, VscLock, VscSetti
 import { PaginaProp } from '../../components/propiedades/comunes';
 import { useToast } from '../../contexts/ToastContext';
 import { usePropiedades, type DatosPropiedades } from '../../services/propiedades/usePropiedades';
-import { DEFINICIONES_LISTAS, type DefinicionLista, type ListaValor } from '../../components/propiedades/types';
+import { DEFINICIONES_LISTAS, type DefinicionLista, type ListaValor } from '../../components/propiedades/types';
+import { Boton, BotonIcono } from '../../components/ui/Boton';
 
 /** Cuántos registros usan un valor de lista (para avisar antes de desactivarlo) */
 const enUso = (p: DatosPropiedades, v: ListaValor): number => {
@@ -68,8 +69,8 @@ const TarjetaLista: React.FC<{ def: DefinicionLista }> = ({ def }) => {
                   }}
                 >
                   <input autoFocus value={editando.nombre} onChange={(e) => setEditando({ id: v.id, nombre: e.target.value })} className="campo campo-sm" aria-label="Nuevo nombre" />
-                  <button type="submit" aria-label="Guardar nombre" className="cursor-pointer rounded-lg p-1.5 text-primary hover:bg-primary/10 dark:text-white"><VscCheck className="h-4 w-4" /></button>
-                  <button type="button" aria-label="Cancelar" onClick={() => setEditando(null)} className="cursor-pointer rounded-lg p-1.5 text-body-color hover:bg-gray-light dark:hover:bg-white/10"><VscClose className="h-4 w-4" /></button>
+                  <BotonIcono type="submit" etiqueta="Guardar nombre" tono="primario"><VscCheck className="h-4 w-4" /></BotonIcono>
+                  <BotonIcono type="button" onClick={() => setEditando(null)} etiqueta="Cancelar"><VscClose className="h-4 w-4" /></BotonIcono>
                 </form>
               ) : (
                 <>
@@ -80,16 +81,13 @@ const TarjetaLista: React.FC<{ def: DefinicionLista }> = ({ def }) => {
                   </span>
                   {!v.sistema && (
                     <span className="flex shrink-0 items-center">
-                      <button type="button" onClick={() => setEditando({ id: v.id, nombre: v.nombre })} title="Renombrar" aria-label={`Renombrar ${v.nombre}`} className="cursor-pointer rounded-lg p-1.5 text-amber-500 transition-colors hover:bg-amber-500/10"><VscEdit className="h-4 w-4" /></button>
-                      <button
+                      <BotonIcono type="button" onClick={() => setEditando({ id: v.id, nombre: v.nombre })} etiqueta={`Renombrar ${v.nombre}`} tono="aviso"><VscEdit className="h-4 w-4" /></BotonIcono>
+                      <BotonIcono etiqueta={v.activo ? (usos ? 'Desactivar (los registros que lo usan se conservan)' : 'Desactivar') : 'Volver a activar'} tono={v.activo ? 'peligro' : 'primario'}
                         type="button"
                         onClick={async () => { const r = await p.a.alternarValor(v.id); if (!r.ok) toast.error('No se pudo cambiar', r.error); }}
-                        title={v.activo ? (usos ? 'Desactivar (los registros que lo usan se conservan)' : 'Desactivar') : 'Volver a activar'}
-                        aria-label={`${v.activo ? 'Desactivar' : 'Activar'} ${v.nombre}`}
-                        className={`cursor-pointer rounded-lg p-1.5 transition-colors ${v.activo ? 'text-red-500 hover:bg-red-500/10' : 'text-primary hover:bg-primary/10 dark:text-white'}`}
                       >
                         {v.activo ? <VscClose className="h-4 w-4" /> : <VscDebugRestart className="h-4 w-4" />}
-                      </button>
+                      </BotonIcono>
                     </span>
                   )}
                 </>
@@ -100,7 +98,7 @@ const TarjetaLista: React.FC<{ def: DefinicionLista }> = ({ def }) => {
       </ul>
       <form onSubmit={agregar} className="flex gap-2">
         <input type="text" value={nuevo} maxLength={60} onChange={(e) => setNuevo(e.target.value)} placeholder="Nuevo valor…" aria-label={`Nuevo valor de ${def.titulo}`} className="campo campo-sm" />
-        <button type="submit" disabled={!nuevo.trim()} className="btn btn-sm btn-soft shrink-0"><VscAdd className="h-4 w-4" /> Agregar</button>
+        <Boton type="submit" disabled={!nuevo.trim()} variante="soft" tamano="sm" className="shrink-0"><VscAdd className="h-4 w-4" /> Agregar</Boton>
       </form>
     </section>
   );

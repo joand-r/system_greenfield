@@ -17,9 +17,9 @@ export const CampoFormulario: React.FC<Props> = ({ etiqueta, requerido, error, a
     </label>
     {children}
     {error ? (
-      <p className="mt-1 text-[11px] font-semibold text-red-600 dark:text-red-400">{error}</p>
+      <p className="mt-1 text-[11px] font-semibold text-red-600 dark:text-red-300">{error}</p>
     ) : (
-      ayuda && <p className="mt-1 text-[11px] text-body-color dark:text-body-color-dark">{ayuda}</p>
+      ayuda && <p className="mt-1 text-[11px] text-body-color dark:text-gray-300">{ayuda}</p>
     )}
   </div>
 );

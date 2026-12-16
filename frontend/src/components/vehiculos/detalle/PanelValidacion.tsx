@@ -7,7 +7,8 @@ import { ESTADO_VALIDACION } from '../tipos';
 import { formatFechaHoraTexto } from '../../../utils/fecha';
 import type { ActividadDetalle, ValidarMantenimiento } from '../types';
 import { CARPETAS_IMAGEN } from '../../../config';
-import { MiniaturaArchivo } from '../MiniaturaArchivo';
+import { MiniaturaArchivo } from '../MiniaturaArchivo';
+import { Boton } from '../../ui/Boton';
 
 interface Props {
   actividad: ActividadDetalle;
@@ -131,8 +132,8 @@ export const PanelValidacion: React.FC<Props> = ({ actividad, puedeValidar, sinP
             </p>
           ) : (
             <div className="flex flex-wrap justify-end gap-2">
-              <button type="button" onClick={() => enviar('OBSERVADO')} className="btn btn-md btn-secondary"><VscWarning className="h-4 w-4" />Marcar observado</button>
-              <button type="button" onClick={() => enviar('VALIDADO')} className="btn btn-md btn-primary"><VscCheck className="h-4 w-4" />Validar mantenimiento</button>
+              <Boton type="button" onClick={() => enviar('OBSERVADO')} variante="secondary"><VscWarning className="h-4 w-4" />Marcar observado</Boton>
+              <Boton type="button" onClick={() => enviar('VALIDADO')}><VscCheck className="h-4 w-4" />Validar mantenimiento</Boton>
             </div>
           )}
         </div>

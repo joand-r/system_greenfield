@@ -1,6 +1,7 @@
 import React from 'react';
 import { Linea, CelularLinea, Personal, PlanTelefonia } from '../../../services/telefonia/linea.service';
-import { VscEdit, VscClose } from 'react-icons/vsc';
+import { VscEdit, VscClose } from 'react-icons/vsc';
+import { Boton, BotonIcono } from '../../ui/Boton';
 
 interface ModalEdicionLineaProps {
   isOpen: boolean;
@@ -61,13 +62,13 @@ export const ModalEdicionLinea: React.FC<ModalEdicionLineaProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <BotonIcono
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
+            etiqueta="Cerrar"
           >
             <VscClose className="w-5 h-5" />
-          </button>
+          </BotonIcono>
         </div>
 
         {/* Form */}
@@ -248,19 +249,19 @@ export const ModalEdicionLinea: React.FC<ModalEdicionLineaProps> = ({
 
           {/* Footer */}
           <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-white/5 shrink-0">
-            <button
+            <Boton
               type="button"
               onClick={onClose}
-              className="btn btn-md btn-secondary"
+              variante="secondary"
             >
               Cancelar
-            </button>
-            <button
+            </Boton>
+            <Boton
               type="submit"
-              className="rounded-xl bg-amber-500 hover:bg-amber-600 px-5 py-2 text-xs font-bold text-white shadow-md transition-all cursor-pointer shadow-amber-500/20"
+              variante="aviso"
             >
               Guardar Cambios
-            </button>
+            </Boton>
           </div>
         </form>
       </div>

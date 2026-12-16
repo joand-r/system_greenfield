@@ -5,6 +5,8 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useToast } from '../../contexts/ToastContext';
 import { PasswordInput } from '../../components/auth';
 import { MarcaGreenfield } from '../../components/marca';
+import { Boton, BotonIcono } from '../../components/ui/Boton';
+import { BotonLink } from '../../components/ui/Controles';
 
 const inputClass =
   'h-12 w-full rounded-full border border-stroke bg-white px-5 text-sm font-medium text-black placeholder-body-color shadow-sm transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-stroke-dark dark:bg-gray-dark/40 dark:text-white dark:focus:border-white/40 dark:focus:ring-white/10';
@@ -61,9 +63,9 @@ export const CambiarClavePage: React.FC = () => {
       <div className="w-full max-w-md overflow-hidden rounded-[2rem] bg-white p-6 shadow-two dark:bg-dark sm:p-10">
         <header className="flex items-center justify-between">
           <MarcaGreenfield tono="oscuro" tamano="pequeno" />
-          <button onClick={toggleTheme} className="flex h-9 w-9 items-center justify-center rounded-full text-body-color transition-colors hover:text-black dark:text-body-color-dark dark:hover:text-white" title="Cambiar tema" aria-label="Cambiar tema">
+          <BotonIcono etiqueta="Cambiar tema" redondo className="h-9 w-9 p-0" onClick={toggleTheme}>
             <VscColorMode className="h-5 w-5" />
-          </button>
+          </BotonIcono>
         </header>
 
         <div className="mt-8 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary dark:bg-white/10 dark:text-white">
@@ -106,10 +108,10 @@ export const CambiarClavePage: React.FC = () => {
             className={inputClass}
           />
 
-          <button
+          <Boton
             type="submit"
-            disabled={enviando}
-            className="!mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-bold text-white shadow-btn transition-all duration-200 hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50"
+            cargando={enviando}
+            className="!mt-6 h-12 w-full rounded-full px-6 text-sm"
           >
             {enviando ? (
               <VscLoading className="h-5 w-5 animate-spin" />
@@ -119,12 +121,12 @@ export const CambiarClavePage: React.FC = () => {
                 <span>Guardar y continuar</span>
               </>
             )}
-          </button>
+          </Boton>
         </form>
 
-        <button type="button" onClick={logout} className="mt-5 w-full text-center text-xs font-bold text-body-color hover:underline dark:text-body-color-dark">
+        <BotonLink tono="neutro" tamano="xs" className="mt-5 w-full justify-center" type="button" onClick={logout}>
           Salir
-        </button>
+        </BotonLink>
       </div>
     </div>
   );

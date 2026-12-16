@@ -8,7 +8,9 @@ import {
 } from '../../../services/administracion/superadmin.service';
 import { useToast } from '../../../contexts/ToastContext';
 import { SkeletonTabla } from '../../ui/Skeleton';
-import ConfirmModal from '../../ui/ConfirmModal';
+import ConfirmModal from '../../ui/ConfirmModal';
+import { Boton, BotonIcono } from '../../ui/Boton';
+import { Interruptor as InterruptorUI, Segmento, BotonTarjeta, BotonLink } from '../../ui/Controles';
 
 type Vista = 'roles' | 'usuarios';
 
@@ -19,25 +21,9 @@ const Interruptor: React.FC<{ activo: boolean; bloqueado?: boolean; onChange?: (
   onChange,
   etiqueta,
 }) => (
-  <button
-    type="button"
-    role="switch"
-    aria-checked={activo}
-    aria-label={etiqueta}
-    disabled={bloqueado}
-    onClick={onChange}
-    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
-      activo ? 'bg-primary' : 'bg-gray-300 dark:bg-white/20'
-    } ${bloqueado ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
-  >
-    <span
-      className={`inline-flex h-5 w-5 items-center justify-center rounded-full bg-white shadow transition-transform ${
-        activo ? 'translate-x-[22px]' : 'translate-x-0.5'
-      }`}
-    >
-      {bloqueado && <VscLock className="h-3 w-3 text-primary" />}
-    </span>
-  </button>
+  <InterruptorUI activo={activo} etiqueta={etiqueta} disabled={bloqueado} onClick={onChange}>
+    {bloqueado && <VscLock className="h-3 w-3 text-primary" />}
+  </InterruptorUI>
 );
 
 /** Permisos de acción: cuelgan de otro y no sirven sin él (activarlos activa también el principal) */
@@ -243,15 +229,12 @@ export const MatrizPermisos: React.FC = () => {
         </div>
         <div className="flex gap-1 rounded-xl border border-stroke bg-white p-1 dark:border-stroke-dark dark:bg-dark">
           {([['roles', 'Por rol'], ['usuarios', 'Por usuario']] as const).map(([id, label]) => (
-            <button
+            <Segmento variante="primario" rol="toggle" activo={vista === id} className="px-4"
               key={id}
               onClick={() => setVista(id)}
-              className={`rounded-lg px-4 py-1.5 text-xs font-bold transition-colors ${
-                vista === id ? 'bg-primary text-white' : 'text-body-color hover:bg-gray-light dark:text-body-color-dark dark:hover:bg-white/10'
-              }`}
             >
               {label}
-            </button>
+            </Segmento>
           ))}
         </div>
       </div>
@@ -261,10 +244,10 @@ export const MatrizPermisos: React.FC = () => {
       ) : vista === 'roles' ? (
         <>
           <div className="flex justify-end">
-            <button onClick={() => setCreando(true)} className="btn btn-md btn-primary">
+            <Boton onClick={() => setCreando(true)}>
               <VscAdd className="h-4 w-4" />
               <span>Nuevo rol</span>
-            </button>
+            </Boton>
           </div>
 
           <div className="tarjeta overflow-x-auto">
@@ -277,13 +260,12 @@ export const MatrizPermisos: React.FC = () => {
                       <p className="flex items-center justify-center gap-1 text-sm font-bold text-black dark:text-white">
                         {r.nombre}
                         {!r.es_sistema && (
-                          <button
+                          <BotonIcono
                             onClick={() => setRolAEliminar(r)}
-                            title="Eliminar rol"
-                            className="rounded p-0.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30"
+                            etiqueta="Eliminar rol" tono="peligro" tamano="sm"
                           >
                             <VscTrash className="h-3.5 w-3.5" />
-                          </button>
+                          </BotonIcono>
                         )}
                       </p>
                       <p className="text-[11px] font-normal text-body-color dark:text-body-color-dark">
@@ -344,16 +326,15 @@ export const MatrizPermisos: React.FC = () => {
                   <p className="px-4 py-3 text-xs text-body-color dark:text-body-color-dark">Sin resultados</p>
                 ) : (
                   resultados.map((r) => (
-                    <button
+                    <BotonTarjeta variante="fila" className="flex flex-col px-4 py-2.5"
                       key={r.id}
                       onClick={() => elegirUsuario(r.id)}
-                      className="flex w-full flex-col rounded-xl px-4 py-2.5 text-left hover:bg-gray-light dark:hover:bg-white/10"
                     >
                       <span className="text-sm font-semibold text-black dark:text-white">{r.nombre}</span>
                       <span className="text-xs text-body-color dark:text-body-color-dark">
                         {r.email} · {r.rol || 'Sin rol'}
                       </span>
-                    </button>
+                    </BotonTarjeta>
                   ))
                 )}
               </div>
@@ -375,9 +356,9 @@ export const MatrizPermisos: React.FC = () => {
                     {usuario.email} · <span className="font-semibold">{usuario.rol || 'Sin rol'}</span>
                   </p>
                 </div>
-                <button onClick={() => setUsuario(null)} className="rounded-lg p-1.5 text-body-color hover:bg-gray-light dark:hover:bg-white/10" title="Cerrar">
+                <BotonIcono onClick={() => setUsuario(null)} etiqueta="Cerrar">
                   <VscClose className="h-5 w-5" />
-                </button>
+                </BotonIcono>
               </div>
               {grupos.map((g) => (
                 <div key={g.grupo}>
@@ -390,13 +371,12 @@ export const MatrizPermisos: React.FC = () => {
                         <NombrePermiso m={m} />
                         <div className="flex items-center gap-3">
                           {p?.origen === 'usuario' ? (
-                            <button
+                            <BotonLink tono="aviso" tamano="xs" className="gap-0.5"
                               onClick={() => cambiarUsuario(usuario, m.clave, null)}
                               title="Quitar la excepción y volver a lo que dice su rol"
-                              className="flex items-center gap-0.5 text-[11px] font-bold text-amber-600 hover:underline dark:text-amber-400"
                             >
                               <VscDiscard className="h-3.5 w-3.5" /> personalizado
-                            </button>
+                            </BotonLink>
                           ) : (
                             <span className="text-[11px] text-body-color/60 dark:text-body-color-dark/60">{esAdmin ? 'siempre' : 'del rol'}</span>
                           )}
@@ -423,9 +403,9 @@ export const MatrizPermisos: React.FC = () => {
           <form onSubmit={crearRol} onClick={(e) => e.stopPropagation()} className="tarjeta w-full max-w-md space-y-4 p-6">
             <div className="flex items-center justify-between">
               <h3 className="font-titulo text-lg font-bold text-black dark:text-white">Nuevo rol</h3>
-              <button type="button" onClick={() => setCreando(false)} className="rounded-lg p-1 text-body-color hover:bg-gray-light dark:hover:bg-white/10">
+              <BotonIcono type="button" onClick={() => setCreando(false)} etiqueta="Cerrar" tamano="sm">
                 <VscClose className="h-5 w-5" />
-              </button>
+              </BotonIcono>
             </div>
             <div>
               <label className="mb-1 block text-xs font-bold text-black dark:text-white">Nombre</label>
@@ -445,8 +425,8 @@ export const MatrizPermisos: React.FC = () => {
               </select>
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setCreando(false)} className="btn btn-md btn-secondary">Cancelar</button>
-              <button type="submit" className="btn btn-md btn-primary">Crear rol</button>
+              <Boton type="button" onClick={() => setCreando(false)} variante="secondary">Cancelar</Boton>
+              <Boton type="submit">Crear rol</Boton>
             </div>
           </form>
         </div>

@@ -6,7 +6,9 @@ import { vehiculoService } from '../../services/vehiculos/vehiculos.service';
 import { FilaActividadReporte } from './FilaActividadReporte';
 import { rotuloActividad } from './reporteVehiculoPersonalizadoPdf';
 import { descargarReporteVehiculo, descargarReportePersonalizado } from './reporteVehiculo';
-import type { ActividadDetalle, ActividadResumen, Id } from './types';
+import type { ActividadDetalle, ActividadResumen, Id } from './types';
+import { Boton } from '../ui/Boton';
+import { BotonTarjeta } from '../ui/Controles';
 
 interface Props {
   isOpen: boolean;
@@ -23,15 +25,13 @@ interface Fila {
 type Modo = 'COMPLETO' | 'PERSONALIZADO';
 
 const Opcion: React.FC<{ activa: boolean; titulo: string; texto: string; onClick: () => void }> = ({ activa, titulo, texto, onClick }) => (
-  <button
+  <BotonTarjeta variante="tarjeta" rol="toggle" activo={activa} className="border-2 p-3"
     type="button"
     onClick={onClick}
-    aria-pressed={activa}
-    className={`rounded-2xl border-2 p-3 text-left transition ${activa ? 'border-primary bg-primary/5' : 'border-gray-200 hover:border-primary/40 dark:border-gray-800'}`}
   >
     <p className="text-sm font-bold text-black dark:text-white">{titulo}</p>
     <p className="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">{texto}</p>
-  </button>
+  </BotonTarjeta>
 );
 
 /** Modal del botón "Reporte camioneta": reporte completo o personalizado (actividades e imágenes a elección) */
@@ -107,13 +107,13 @@ export const ModalReporteVehiculo: React.FC<Props> = ({ isOpen, vehiculoId, onCl
       ancho="lg"
       pie={
         <>
-          <button type="button" onClick={onClose} disabled={generando} className="btn btn-md btn-secondary">
+          <Boton type="button" onClick={onClose} cargando={generando} variante="secondary">
             Cancelar
-          </button>
-          <button type="button" onClick={generar} disabled={generando || (modo === 'PERSONALIZADO' && elegidas.length === 0)} className="btn btn-md btn-primary">
+          </Boton>
+          <Boton type="button" onClick={generar} cargando={generando} disabled={(modo === 'PERSONALIZADO' && elegidas.length === 0)}>
             <VscFilePdf className="h-4 w-4" />
             {generando ? 'Generando...' : 'Descargar PDF'}
-          </button>
+          </Boton>
         </>
       }
     >
@@ -141,10 +141,10 @@ export const ModalReporteVehiculo: React.FC<Props> = ({ isOpen, vehiculoId, onCl
               />
             ))}
           {actividades.length > 0 && (
-            <button type="button" onClick={agregarFila} disabled={!puedeAgregar} className="btn btn-md btn-secondary">
+            <Boton type="button" onClick={agregarFila} disabled={!puedeAgregar} variante="secondary">
               <VscAdd className="h-4 w-4" />
               Agregar otra actividad
-            </button>
+            </Boton>
           )}
         </div>
       )}

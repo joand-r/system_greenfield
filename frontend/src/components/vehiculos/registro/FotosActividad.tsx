@@ -5,6 +5,8 @@ import { useToast } from '../../../contexts/ToastContext';
 import { MAX_FOTOS } from '../tipos';
 import { CARPETAS_IMAGEN } from '../../../config';
 import { ACEPTA_FOTO_O_PDF, esImagenPermitida, esPdfArchivo, esPdfUrl } from '../../../utils/archivo';
+import { BotonIcono } from '../../ui/Boton';
+import { BotonLibre } from '../../ui/Controles';
 
 export interface FotoItem {
   id: string;
@@ -65,28 +67,26 @@ export const FotosActividad: React.FC<Props> = ({ fotos, onChange, max = MAX_FOT
             ) : (
               <img src={f.url} alt="Foto de la actividad" className="h-full w-full object-cover" />
             )}
-            <button
+            <BotonIcono etiqueta="Quitar archivo" tono="oscuro" redondo tamano="sm" className="absolute right-1 top-1 h-6 w-6 p-0 opacity-0 focus:opacity-100 group-hover:opacity-100"
               type="button"
               onClick={() => onChange(fotos.filter((x) => x.id !== f.id))}
-              aria-label="Quitar archivo"
-              className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/70 text-white opacity-0 transition-opacity focus:opacity-100 group-hover:opacity-100"
             >
               <VscClose className="h-3.5 w-3.5" />
-            </button>
+            </BotonIcono>
           </div>
         ))}
         {Array.from({ length: subiendo }).map((_, i) => (
           <div key={`s${i}`} className="h-24 w-24 animate-pulse rounded-xl bg-gray-200 dark:bg-white/10" />
         ))}
         {!lleno && (
-          <button
+          <BotonLibre
             type="button"
             onClick={() => input.current?.click()}
             className="flex h-24 w-24 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-stroke text-[11px] font-bold text-body-color transition-colors hover:border-primary hover:text-primary dark:border-stroke-dark dark:text-body-color-dark dark:hover:border-white dark:hover:text-white"
           >
             <VscCloudUpload className="h-6 w-6" />
             Agregar
-          </button>
+          </BotonLibre>
         )}
       </div>
       <p className="mt-1.5 text-[10px] text-body-color dark:text-body-color-dark">Formatos: JPG, PNG o PDF.</p>

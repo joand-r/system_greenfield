@@ -1,4 +1,3 @@
-import { CampoBusqueda } from '@/components/ui/CampoBusqueda';
 import React, { useState, useEffect } from 'react';
 import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina';
 import { useLoading } from '../../contexts/LoadingContext';
@@ -7,10 +6,10 @@ import { lugarService, Lugar, TipoLugar } from '../../services/activos/lugar.ser
 import { lineaService } from '../../services/telefonia/linea.service';
 import InfoModal from '../../components/ui/InfoModal';
 import { ModalCrearEditarLugar, DatosLugar, datosLugarVacios, datosLugarAApi, lugarADatos } from '../../components/activos/modals/ModalCrearEditarLugar';
-import { useModalState, useDataTable } from '../../hooks';
-import { PaginationControl } from '../../components/ui/PaginationControl';
-import { VscLocation, VscAdd, VscEdit, VscTrash } from 'react-icons/vsc';
-import { SkeletonTabla } from '../../components/ui/Skeleton';
+import { useModalState } from '../../hooks';
+import { TablaDatos, BotonFila, EstadoPill, TonoFila } from '../../components/ui/TablaDatos';
+import { VscLocation, VscAdd, VscEdit, VscTrash } from 'react-icons/vsc';
+import { Boton } from '../../components/ui/Boton';
 
 export const LugaresPage: React.FC = () => {
   const { showLoading, hideLoading } = useLoading();
@@ -38,22 +37,6 @@ export const LugaresPage: React.FC = () => {
     { id: 'CENTER', nombre: 'Center' },
     { id: 'PROPIEDAD', nombre: 'Propiedad' },
   ];
-
-  const {
-    searchTerm: busqueda,
-    setSearchTerm: setBusqueda,
-    paginatedData: lugaresPaginados,
-    totalFiltered,
-    pagination,
-  } = useDataTable<Lugar>({
-    data: lugares,
-    searchFields: ['nombre', 'inicial'],
-    pageSize: 10,
-    filterFn: (lugar) => {
-      if (filtroTipo && lugar.tipo !== filtroTipo) return false;
-      return true;
-    },
-  });
 
   const [cargando, setCargando] = useState(true);
 
@@ -129,22 +112,9 @@ export const LugaresPage: React.FC = () => {
     }
   };
 
-  const getColorTipo = (tipo: TipoLugar) => {
-    switch (tipo) {
-      case 'OFICINA':
-        return 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400';
-      case 'ALMACEN':
-        return 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400';
-      case 'VIVIENDA':
-        return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400';
-      case 'CENTER':
-        return 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400';
-      case 'PROPIEDAD':
-        return 'bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-400';
-      default:
-        return 'bg-gray-100 text-gray-800';
-    }
-  };
+  const lugaresFiltrados = lugares.filter((l) => !filtroTipo || l.tipo === filtroTipo);
+  const tonoTipo = (tipo: string): TonoFila =>
+    ({ OFICINA: 'info', ALMACEN: 'aviso', VIVIENDA: 'ok', CENTER: 'primario', PROPIEDAD: 'peligro' } as Record<string, TonoFila>)[tipo] ?? 'neutro';
 
   return (
     <div className="space-y-6 font-fruitela">
@@ -153,15 +123,14 @@ export const LugaresPage: React.FC = () => {
         titulo="Lugares y Ubicaciones"
         descripcion="Gestiona las sedes, almacenes y propiedades donde operan los activos"
         regresarA="/admin/panel"
-        meta={<>Total lugares: {totalFiltered}</>}
+        meta={<>Total lugares: {lugares.length}</>}
         acciones={
-            <button
+            <Boton
               onClick={() => modalRegistro.open()}
-              className="btn btn-md btn-primary"
             >
               <VscAdd className="h-4 w-4" />
               <span>Nuevo Lugar</span>
-            </button>
+            </Boton>
         }
       />
 
@@ -171,105 +140,50 @@ export const LugaresPage: React.FC = () => {
         </div>
       )}
 
-      {/* Buscador */}
-      <CampoBusqueda tamano="grande" value={busqueda} onChange={setBusqueda} placeholder="Buscar por nombre o inicial..." />
-
-      {/* Filtros */}
-      <div className="flex flex-col gap-3 tarjeta p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2">
-          <select
-            value={filtroTipo}
-            onChange={(e) => setFiltroTipo(e.target.value)}
-            className="campo campo-sm"
-          >
+      <TablaDatos
+        filas={lugaresFiltrados}
+        cargando={cargando}
+        clave={(l) => l.id}
+        busqueda={(l) => `${l.nombre} ${l.inicial ?? ''}`}
+        placeholder="Buscar por nombre o inicial..."
+        iconoVacio={VscLocation}
+        vacio="No se encontraron ubicaciones"
+        nombre="lugares"
+        colorFila={(l) => tonoTipo(l.tipo)}
+        barra={
+          <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className="campo campo-sm">
             <option value="">Todos los tipos</option>
             {tiposLugar.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.nombre}
-              </option>
+              <option key={t.id} value={t.id}>{t.nombre}</option>
             ))}
           </select>
-        </div>
-      </div>
-
-      {/* Tabla de Lugares */}
-      <div className="overflow-hidden tarjeta">
-        {cargando ? (
-          <SkeletonTabla sinMarco filas={8} columnas={5} />
-        ) : lugaresPaginados.length === 0 ? (
-          <div className="flex h-64 flex-col items-center justify-center gap-2 text-body-color">
-            <VscLocation className="h-10 w-10 stroke-1" />
-            <p className="text-sm font-semibold">No se encontraron ubicaciones</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-stroke bg-gray-light/50 font-bold uppercase tracking-wider text-body-color dark:border-stroke-dark dark:bg-gray-dark/50 dark:text-body-color-dark">
-                <tr>
-                  <th className="px-6 py-4">Inicial</th>
-                  <th className="px-6 py-4">Nombre de la Ubicación</th>
-                  <th className="px-6 py-4">Tipo</th>
-                  <th className="px-6 py-4 text-right">Acciones</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-stroke dark:divide-stroke-dark">
-                {lugaresPaginados.map((lugar) => (
-                  <tr
-                    key={lugar.id}
-                    className="transition-colors hover:bg-gray-light/30 dark:hover:bg-gray-dark/30"
-                  >
-                    <td className="px-6 py-4 font-mono font-bold text-primary dark:text-white">
-                      <span className="rounded-lg bg-primary/10 px-2.5 py-1 text-xs">
-                        {lugar.inicial}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 font-semibold text-black dark:text-white">
-                      {lugar.nombre}
-                      {lugar.tipo === 'CENTER' && (
-                        <p className="mt-0.5 text-[11px] font-normal text-body-color">
-                          {[lugar.zona, lugar.superficie_ha != null ? `${lugar.superficie_ha} ha` : null, lugar.suelo, lugar.responsable_nombre ? `Resp.: ${lugar.responsable_nombre}` : null]
-                            .filter(Boolean)
-                            .join(' · ') || 'Sin datos del center'}
-                        </p>
-                      )}
-                    </td>
-                    <td className="px-6 py-4">
-                      <span
-                        className={`inline-flex items-center rounded-xl px-2.5 py-0.5 text-[11px] font-bold ${getColorTipo(
-                          lugar.tipo as TipoLugar
-                        )}`}
-                      >
-                        {lugar.tipo}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          onClick={() => abrirModalEditar(lugar)}
-                          className="rounded-lg p-1.5 text-amber-500 hover:bg-amber-500/10 transition-colors cursor-pointer"
-                          title="Editar Lugar"
-                        >
-                          <VscEdit className="h-4 w-4" />
-                        </button>
-                        <button
-                          onClick={() => modalInfo.open()}
-                          className="rounded-lg p-1.5 text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
-                          title="Eliminar Lugar"
-                        >
-                          <VscTrash className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        }
+        columnas={[
+          { titulo: 'Inicial', render: (l) => <span className="rounded-lg bg-primary/10 px-2.5 py-1 font-mono text-xs font-bold text-primary dark:text-white">{l.inicial}</span> },
+          {
+            titulo: 'Nombre de la Ubicación',
+            render: (l) => (
+              <>
+                <span className="font-semibold">{l.nombre}</span>
+                {l.tipo === 'CENTER' && (
+                  <p className="mt-0.5 text-[11px] font-normal text-body-color">
+                    {[l.zona, l.superficie_ha != null ? `${l.superficie_ha} ha` : null, l.suelo, l.responsable_nombre ? `Resp.: ${l.responsable_nombre}` : null]
+                      .filter(Boolean)
+                      .join(' · ') || 'Sin datos del center'}
+                  </p>
+                )}
+              </>
+            ),
+          },
+          { titulo: 'Tipo', render: (l) => <EstadoPill tono={tonoTipo(l.tipo)}>{l.tipo}</EstadoPill> },
+        ]}
+        acciones={(l) => (
+          <>
+            <BotonFila icono={VscEdit} titulo="Editar Lugar" tono="aviso" onClick={() => abrirModalEditar(l)} />
+            <BotonFila icono={VscTrash} titulo="Eliminar Lugar" tono="peligro" onClick={() => modalInfo.open()} />
+          </>
         )}
-      </div>
-
-      {/* Paginación */}
-      {!cargando && <PaginationControl pagination={pagination} totalItems={totalFiltered} />}
+      />
 
       {/* Modales */}
       <ModalCrearEditarLugar

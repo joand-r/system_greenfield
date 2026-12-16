@@ -3,6 +3,7 @@ import { IconType } from 'react-icons';
 import { VscBell, VscWarning } from 'react-icons/vsc';
 import { TarjetaItem } from './panel.types';
 import { ImagenConSkeleton } from './ImagenConSkeleton';
+import { BotonLibre } from '../ui/Controles';
 
 interface Props {
   items: TarjetaItem[];
@@ -75,9 +76,9 @@ export const TarjetasGrid: React.FC<Props> = ({ items, icono: Icono, vacio, comp
         return (
           <li key={it.id}>
             {it.onClick ? (
-              <button type="button" onClick={it.onClick} className={`${base} focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 dark:focus-visible:ring-white/60`}>
+              <BotonLibre type="button" onClick={it.onClick} className={`${base} focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 dark:focus-visible:ring-white/60`}>
                 {Contenido}
-              </button>
+              </BotonLibre>
             ) : (
               <div className={base}>{Contenido}</div>
             )}

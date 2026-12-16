@@ -5,7 +5,8 @@ import { useToast } from '../../contexts/ToastContext';
 import { cajaChicaService } from '../../services/cajaChica.service';
 import { periodoActual } from './format';
 import { generarRendicionPdf } from './rendicionPdf';
-import type { Caja } from './types';
+import type { Caja } from './types';
+import { Boton } from '../ui/Boton';
 
 interface Props {
   caja: Caja | null;
@@ -43,10 +44,10 @@ export const RendicionModal: React.FC<Props> = ({ caja, onClose }) => {
       onSubmit={descargar}
       pie={
         <>
-          <button type="button" onClick={onClose} className="btn btn-md btn-secondary">Cancelar</button>
-          <button type="submit" disabled={generando} className="btn btn-md btn-primary">
+          <Boton type="button" onClick={onClose} variante="secondary">Cancelar</Boton>
+          <Boton type="submit" cargando={generando}>
             <VscFilePdf className="h-4 w-4" /> {generando ? 'Generando...' : 'Descargar PDF'}
-          </button>
+          </Boton>
         </>
       }
     >

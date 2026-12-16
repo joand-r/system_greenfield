@@ -2,7 +2,8 @@ import React from 'react';
 import { Lugar } from '../../../services/activos/lugar.service';
 import { Marca } from '../../../services/activos/marca.service';
 import { Proveedor } from '../../../services/activos/proveedor.service';
-import { VscDeviceMobile, VscClose } from 'react-icons/vsc';
+import { VscDeviceMobile, VscClose } from 'react-icons/vsc';
+import { Boton, BotonIcono } from '../../ui/Boton';
 
 export interface DatosNuevoCelular {
   nombre: string;
@@ -64,13 +65,13 @@ export const ModalCrearCelular: React.FC<ModalCrearCelularProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <BotonIcono
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
+            etiqueta="Cerrar"
           >
             <VscClose className="w-5 h-5" />
-          </button>
+          </BotonIcono>
         </div>
 
         {/* Formulario con cuerpo scrolleable y footer fijo */}
@@ -320,20 +321,19 @@ export const ModalCrearCelular: React.FC<ModalCrearCelularProps> = ({
 
           {/* Footer fijo */}
           <div className="flex justify-end gap-2 px-5 py-3 border-t border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-white/5 shrink-0">
-            <button
+            <Boton
               type="button"
               onClick={onClose}
-              className="btn btn-md btn-secondary"
+              variante="secondary"
             >
               Cancelar
-            </button>
-            <button
+            </Boton>
+            <Boton
               type="submit"
-              disabled={guardando}
-              className="btn btn-md btn-primary"
+              cargando={guardando}
             >
               {guardando ? 'Guardando...' : 'Guardar y Asignar Celular'}
-            </button>
+            </Boton>
           </div>
         </form>
       </div>

@@ -6,7 +6,8 @@ import { FotosActividad } from '../registro/FotosActividad';
 import type { FotoItem } from '../registro/FotosActividad';
 import { CARPETAS_IMAGEN } from '../../../config';
 import { hoyISO } from '../../../utils/fecha';
-import type { ReservarSolicitud, SolicitudMantenimiento } from './types';
+import type { ReservarSolicitud, SolicitudMantenimiento } from './types';
+import { Boton } from '../../ui/Boton';
 
 interface Props {
   s: SolicitudMantenimiento;
@@ -40,12 +41,12 @@ export const AccionesSolicitud: React.FC<Props> = ({ s, puedeValidar, onVistaPre
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={onVistaPrevia} className={`btn btn-md ${s.estado === 'PENDIENTE' ? 'btn-primary' : 'btn-secondary'}`}><VscOpenPreview className="h-4 w-4" />Vista previa e imprimir</button>
-        {puedeValidar && s.estado === 'PENDIENTE' && <button type="button" onClick={() => setModal('agendar')} className="btn btn-md btn-primary"><VscCalendar className="h-4 w-4" />Validar y agendar</button>}
-        {puedeValidar && s.estado === 'FIRMADA' && <button type="button" onClick={() => setModal('reservar')} className="btn btn-md btn-primary"><VscCalendar className="h-4 w-4" />Reservar fecha</button>}
-        {puedeValidar && s.estado === 'RESERVADA' && <button type="button" onClick={onConvertir} className="btn btn-md btn-primary"><VscTools className="h-4 w-4" />Ingresó al taller</button>}
-        {onDevolver && <button type="button" onClick={onDevolver} className="btn btn-md btn-primary"><VscCheck className="h-4 w-4" />Devolución del taller</button>}
-        {puedeValidar && enTramite && <button type="button" onClick={() => setModal('rechazar')} className="btn btn-md btn-secondary"><VscCircleSlash className="h-4 w-4" />Rechazar</button>}
+        <Boton type="button" onClick={onVistaPrevia} variante={s.estado === 'PENDIENTE' ? 'primary' : 'secondary'}><VscOpenPreview className="h-4 w-4" />Vista previa e imprimir</Boton>
+        {puedeValidar && s.estado === 'PENDIENTE' && <Boton type="button" onClick={() => setModal('agendar')}><VscCalendar className="h-4 w-4" />Validar y agendar</Boton>}
+        {puedeValidar && s.estado === 'FIRMADA' && <Boton type="button" onClick={() => setModal('reservar')}><VscCalendar className="h-4 w-4" />Reservar fecha</Boton>}
+        {puedeValidar && s.estado === 'RESERVADA' && <Boton type="button" onClick={onConvertir}><VscTools className="h-4 w-4" />Ingresó al taller</Boton>}
+        {onDevolver && <Boton type="button" onClick={onDevolver}><VscCheck className="h-4 w-4" />Devolución del taller</Boton>}
+        {puedeValidar && enTramite && <Boton type="button" onClick={() => setModal('rechazar')} variante="secondary"><VscCircleSlash className="h-4 w-4" />Rechazar</Boton>}
       </div>
 
       <ModalBase
@@ -56,7 +57,7 @@ export const AccionesSolicitud: React.FC<Props> = ({ s, puedeValidar, onVistaPre
           cerrar();
           onAgendar({ fecha_agenda: fecha, hora_agenda_inicio: desde, firmado_url: firmado[0]?.url });
         }}
-        pie={<><button type="button" onClick={cerrar} className="btn btn-md btn-secondary">Cancelar</button><button type="submit" className="btn btn-md btn-primary"><VscCheck className="h-4 w-4" />Confirmar</button></>}
+        pie={<><Boton type="button" onClick={cerrar} variante="secondary">Cancelar</Boton><Boton type="submit"><VscCheck className="h-4 w-4" />Confirmar</Boton></>}
       >
         <FotosActividad fotos={firmado} onChange={(f) => { setFirmado(f.slice(-1)); setError(''); }} max={1} etiqueta="Hoja firmada (opcional)" carpeta={CARPETAS_IMAGEN.ACTIVIDAD_VEHICULAR_SOLICITUDES} />
         <CampoFormulario etiqueta="Fecha del servicio" requerido>
@@ -74,7 +75,7 @@ export const AccionesSolicitud: React.FC<Props> = ({ s, puedeValidar, onVistaPre
           cerrar();
           onReservar({ fecha_agenda: fecha, hora_agenda_inicio: desde });
         }}
-        pie={<><button type="button" onClick={cerrar} className="btn btn-md btn-secondary">Cancelar</button><button type="submit" className="btn btn-md btn-primary"><VscCheck className="h-4 w-4" />Reservar</button></>}
+        pie={<><Boton type="button" onClick={cerrar} variante="secondary">Cancelar</Boton><Boton type="submit"><VscCheck className="h-4 w-4" />Reservar</Boton></>}
       >
         <CampoFormulario etiqueta="Fecha del servicio" requerido>
           <input type="date" className="campo" min={hoyISO()} value={fecha} onChange={(e) => { setFecha(e.target.value); setError(''); }} />
@@ -91,7 +92,7 @@ export const AccionesSolicitud: React.FC<Props> = ({ s, puedeValidar, onVistaPre
           cerrar();
           onRechazar(motivo.trim());
         }}
-        pie={<><button type="button" onClick={cerrar} className="btn btn-md btn-secondary">Cancelar</button><button type="submit" className="btn btn-md btn-primary">Rechazar</button></>}
+        pie={<><Boton type="button" onClick={cerrar} variante="secondary">Cancelar</Boton><Boton type="submit">Rechazar</Boton></>}
       >
         <CampoFormulario etiqueta="Motivo" requerido error={error}>
           <textarea rows={3} className="campo resize-none" value={motivo} onChange={(e) => { setMotivo(e.target.value); setError(''); }} placeholder="El comercial verá este motivo" />

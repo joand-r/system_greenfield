@@ -9,7 +9,8 @@ import ConfirmModal from '../../components/ui/ConfirmModal';
 import { useToast } from '../../contexts/ToastContext';
 import { catalogosService, DefinicionCatalogo, FilaCatalogo } from '../../services/administracion/catalogos.service';
 import { FormularioCatalogo } from '../../components/administracion/catalogos/FormularioCatalogo';
-import { TablaCatalogo } from '../../components/administracion/catalogos/TablaCatalogo';
+import { TablaCatalogo } from '../../components/administracion/catalogos/TablaCatalogo';
+import { Boton } from '../../components/ui/Boton';
 
 const msg = (e: any, d: string) => e?.response?.data?.message || e?.message || d;
 
@@ -154,9 +155,9 @@ export const CatalogoPage: React.FC<Props> = ({ clave: claveProp, regresarA, ico
         meta={def ? `${filas.length} ${filas.length === 1 ? 'registro' : 'registros'}` : undefined}
         acciones={
           def && (
-            <button type="button" className="btn btn-md btn-primary" onClick={() => setForm({ en: 'padre', fila: null })}>
+            <Boton type="button" onClick={() => setForm({ en: 'padre', fila: null })}>
               <VscAdd /> {def.femenino ? 'Nueva' : 'Nuevo'} {def.singular}
-            </button>
+            </Boton>
           )
         }
       />
@@ -188,9 +189,9 @@ export const CatalogoPage: React.FC<Props> = ({ clave: claveProp, regresarA, ico
             <div className="flex items-center justify-between gap-3 border-b border-stroke px-5 py-3.5 dark:border-stroke-dark">
               <p className="font-titulo text-sm font-bold text-black dark:text-white">{padreSel ? `${defHijo.titulo} de ${padreSel.nombre}` : defHijo.titulo}</p>
               {padreSel && (
-                <button type="button" className="btn btn-sm btn-soft" onClick={() => setForm({ en: 'hijo', fila: null })}>
+                <Boton type="button" variante="soft" tamano="sm" onClick={() => setForm({ en: 'hijo', fila: null })}>
                   <VscAdd /> {defHijo.femenino ? 'Nueva' : 'Nuevo'} {defHijo.singular}
-                </button>
+                </Boton>
               )}
             </div>
             {!padreSel ? vacio(`Elige un ${def?.singular} para ver sus ${defHijo.titulo.toLowerCase()}`) : hijas.length === 0 ? (

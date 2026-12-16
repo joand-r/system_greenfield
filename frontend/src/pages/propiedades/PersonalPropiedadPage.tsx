@@ -7,7 +7,8 @@ import { CampoFormulario } from '../../components/ui/CampoFormulario';
 import { Insignia } from '../../components/ui/Insignia';
 import { TablaDatos, type Columna } from '../../components/ui/TablaDatos';
 import { useToast } from '../../contexts/ToastContext';
-import { usePropiedades } from '../../services/propiedades/usePropiedades';
+import { usePropiedades } from '../../services/propiedades/usePropiedades';
+import { Boton, BotonIcono } from '../../components/ui/Boton';
 
 interface Fila {
   clave: string;
@@ -64,9 +65,9 @@ export const PersonalPropiedadPage: React.FC = () => {
       titulo: '',
       derecha: true,
       render: (f) => (
-        <button type="button" onClick={(ev) => { ev.stopPropagation(); void quitar(f); }} title="Quitar de la propiedad" aria-label={`Quitar a ${f.persona} de ${f.propiedad}`} className="cursor-pointer rounded-lg p-1.5 text-red-500 transition-colors hover:bg-red-500/10">
+        <BotonIcono type="button" onClick={(ev) => { ev.stopPropagation(); void quitar(f); }} etiqueta={`Quitar a ${f.persona} de ${f.propiedad}`} tono="peligro">
           <VscClose className="h-4 w-4" />
-        </button>
+        </BotonIcono>
       ),
     },
   ];
@@ -82,9 +83,9 @@ export const PersonalPropiedadPage: React.FC = () => {
       meta={`${filas.length} designación${filas.length === 1 ? '' : 'es'}`}
       acciones={
         p.e.propiedades.length > 0 && (
-          <button type="button" onClick={() => setForm({ propiedadId: propF || (p.e.propiedades.length === 1 ? String(p.e.propiedades[0].id) : ''), personaId: '' })} className="btn btn-md btn-primary">
+          <Boton type="button" onClick={() => setForm({ propiedadId: propF || (p.e.propiedades.length === 1 ? String(p.e.propiedades[0].id) : ''), personaId: '' })}>
             <VscAdd className="h-4 w-4" /> Designar personal
-          </button>
+          </Boton>
         )
       }
     >

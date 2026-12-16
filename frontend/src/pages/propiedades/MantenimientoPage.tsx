@@ -10,7 +10,8 @@ import { TablaDatos, type Columna } from '../../components/ui/TablaDatos';
 import { usePropiedades } from '../../services/propiedades/usePropiedades';
 import { estadoTareas, type EstadoTarea } from '../../services/propiedades/store';
 import { bs, fechaCorta } from '../../components/propiedades/format';
-import type { Equipo, MantenimientoEquipo } from '../../components/propiedades/types';
+import type { Equipo, MantenimientoEquipo } from '../../components/propiedades/types';
+import { Boton } from '../../components/ui/Boton';
 
 type Vista = 'pendientes' | 'historial';
 interface FilaTarea extends EstadoTarea {
@@ -51,9 +52,9 @@ export const MantenimientoPage: React.FC = () => {
       derecha: true,
       render: (t) =>
         p.puede.equiposRegistrar ? (
-          <button type="button" className="btn btn-sm btn-soft" onClick={() => setModal({ equipoId: t.equipo.id, tareaId: t.tarea.id })}>
+          <Boton type="button" variante="soft" tamano="sm" onClick={() => setModal({ equipoId: t.equipo.id, tareaId: t.tarea.id })}>
             Registrar
-          </button>
+          </Boton>
         ) : null,
     },
   ];
@@ -75,9 +76,9 @@ export const MantenimientoPage: React.FC = () => {
       icono={VscTools}
       acciones={
         p.puede.equiposRegistrar && (
-          <button type="button" className="btn btn-md btn-primary" onClick={() => setModal({})}>
+          <Boton type="button" onClick={() => setModal({})}>
             <VscAdd className="h-4 w-4" /> Registrar mantenimiento
-          </button>
+          </Boton>
         )
       }
     >

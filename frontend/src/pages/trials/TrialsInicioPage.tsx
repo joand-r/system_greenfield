@@ -9,6 +9,7 @@ import { VisorMapa, VisorMapaRef, ControlesZoom } from '../../components/trials/
 import { CapaLotes, CapaMapa, EtiquetasMapa } from '../../components/trials/CapasMapa';
 import { Caja, Celda, USO, cajaDe } from '../../components/trials/geometria';
 import { TarjetaResumen } from '../../components/trials/Tarjetas';
+import { BotonLibre, BotonVidrio } from '../../components/ui/Controles';
 
 const CAPAS: { key: CapaMapa; etiqueta: string }[] = [
   { key: 'lotes', etiqueta: 'Lotes' },
@@ -243,15 +244,15 @@ export const TrialsInicioPage: React.FC = () => {
           <div className={`pointer-events-none flex flex-col gap-2 ${inmersivo ? 'absolute' : 'absolute left-4 right-4 top-4'}`} style={estCabecera}>
             <div className="pointer-events-auto flex flex-wrap items-center gap-2">
               <nav aria-label="Nivel del mapa" className="vidrio flex items-center gap-1 px-3 py-1.5 text-xs font-bold">
-                <button type="button" onClick={verCenter} className={loteId ? 'hover:underline' : 'cursor-default'}>
+                <BotonLibre type="button" onClick={verCenter} className={loteId ? 'hover:underline' : 'cursor-default'}>
                   {center?.nombre ?? 'Center'}
-                </button>
+                </BotonLibre>
                 {lote && (
                   <>
                     <VscChevronRight className="vidrio-suave" />
-                    <button type="button" onClick={() => elegirLote(lote)} className={parcelaSel ? 'hover:underline' : 'cursor-default'}>
+                    <BotonLibre type="button" onClick={() => elegirLote(lote)} className={parcelaSel ? 'hover:underline' : 'cursor-default'}>
                       Lote {lote.numero}
-                    </button>
+                    </BotonLibre>
                   </>
                 )}
                 {parcelaSel && (
@@ -286,9 +287,9 @@ export const TrialsInicioPage: React.FC = () => {
             </div>
             <div className="pointer-events-auto flex flex-wrap gap-2">
               {CAPAS.map((c) => (
-                <button key={c.key} type="button" onClick={() => setCapa(c.key)} className={`vidrio-chip ${capa === c.key ? 'vidrio-chip-activo' : ''}`} aria-pressed={capa === c.key}>
+                <BotonVidrio activo={capa === c.key} key={c.key} type="button" onClick={() => setCapa(c.key)}>
                   {c.etiqueta}
-                </button>
+                </BotonVidrio>
               ))}
             </div>
           </div>
@@ -305,7 +306,7 @@ export const TrialsInicioPage: React.FC = () => {
             <div className={`absolute flex flex-col items-end gap-2 ${inmersivo ? '' : 'bottom-4 right-4'}`} style={estControles}>
               <ControlesZoom visor={visor} onReset={verCenter} pantallaCompleta={inmersivo} />
               {inmersivo && (
-                <button
+                <BotonLibre
                   type="button"
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={() => setTarjetas((t) => !t)}
@@ -314,7 +315,7 @@ export const TrialsInicioPage: React.FC = () => {
                   className="vidrio flex h-9 w-9 items-center justify-center text-base text-black/70 hover:bg-white/60 dark:text-white/70 dark:hover:bg-white/10"
                 >
                   {tarjetas ? <VscEyeClosed /> : <VscEye />}
-                </button>
+                </BotonLibre>
               )}
             </div>
           )}

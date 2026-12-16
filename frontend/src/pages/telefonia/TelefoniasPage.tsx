@@ -1,5 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
-import { CampoBusqueda } from '@/components/ui/CampoBusqueda';
+import React, { useState, useEffect } from "react";
 import { EncabezadoPagina } from '@/components/ui/EncabezadoPagina';
 import { useLoading } from "@/contexts/LoadingContext";
 import { lineaService, Telefonia } from "@/services/telefonia/linea.service";
@@ -10,8 +9,8 @@ import {
   ModalCrearEditarTelefonia,
 } from "@/components/telefonia/modals";
 import { VscAdd, VscEdit, VscBroadcast } from "react-icons/vsc";
-import { SkeletonTabla } from '../../components/ui/Skeleton';
-import { usePaginada } from '../../hooks/usePaginada';
+import { TablaDatos, BotonFila } from '../../components/ui/TablaDatos';
+import { Boton } from '../../components/ui/Boton';
 
 export const TelefoniasPage: React.FC = () => {
   const { showLoading, hideLoading } = useLoading();
@@ -20,7 +19,6 @@ export const TelefoniasPage: React.FC = () => {
   const puedeRegistrar = tienePermiso('lineas_registrar');
   
   const [telefonias, setTelefonias] = useState<Telefonia[]>([]);
-  const [busqueda, setBusqueda] = useState("");
   const [error, setError] = useState("");
   
   // Modales
@@ -119,17 +117,9 @@ export const TelefoniasPage: React.FC = () => {
     }
   };
 
-  const telefoniasFiltradas = useMemo(() => {
-    const q = busqueda.trim().toLowerCase();
-    if (!q) return telefonias || [];
-    return (telefonias || []).filter((t) => t.nombre?.toLowerCase().includes(q));
-  }, [telefonias, busqueda]);
-
-  const pag = usePaginada(telefoniasFiltradas, 10, 'telefonías');
-
   return (
     <div className="space-y-6 font-fruitela">
-      <EncabezadoPagina icono={VscBroadcast} titulo="Telefonías" descripcion="Gestión de empresas operadoras telefónicas (Tigo, Entel, Viva)" regresarA="/admin/lineas" acciones={puedeRegistrar ? <button onClick={abrirModalRegistro} className="btn btn-md btn-primary"><VscAdd className="h-4 w-4" />Nueva Telefonía</button> : undefined} />
+      <EncabezadoPagina icono={VscBroadcast} titulo="Telefonías" descripcion="Gestión de empresas operadoras telefónicas (Tigo, Entel, Viva)" regresarA="/admin/lineas" acciones={puedeRegistrar ? <Boton onClick={abrirModalRegistro}><VscAdd className="h-4 w-4" />Nueva Telefonía</Boton> : undefined} />
 
       <div className="space-y-6">
           {error && (
@@ -138,70 +128,21 @@ export const TelefoniasPage: React.FC = () => {
             </div>
           )}
 
-          {/* Barra superior con Filtros y Botón */}
-          <CampoBusqueda tamano="grande" value={busqueda} onChange={setBusqueda} placeholder="Buscar telefonía..." />
-
-          {/* Tabla de Telefonías */}
-          <div className="tarjeta overflow-hidden">
-            {cargando ? (
-              <SkeletonTabla sinMarco filas={8} columnas={4} />
-            ) : (
-              <>
-              <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead className="border-b border-stroke bg-gray-light/50 font-bold uppercase tracking-wider text-body-color dark:border-stroke-dark dark:bg-gray-dark/50 dark:text-body-color-dark">
-                  <tr>
-                    <th className="px-6 py-4 text-left">
-                      ID
-                    </th>
-                    <th className="px-6 py-4 text-left">
-                      Nombre Operadora
-                    </th>
-                    <th className="px-6 py-4 text-center">
-                      Acciones
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-stroke dark:divide-stroke-dark">
-                  {telefoniasFiltradas.length > 0 ? (
-                    pag.visibles.map((telefonia) => (
-                      <tr
-                        key={telefonia.id}
-                        className="hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-                      >
-                        <td className="px-6 py-4 font-mono font-medium text-gray-700 dark:text-gray-300">
-                          #{telefonia.id}
-                        </td>
-                        <td className="px-6 py-4 font-bold text-black dark:text-white text-sm">
-                          {telefonia.nombre}
-                        </td>
-                        <td className="px-6 py-4">
-                          <div className="flex items-center justify-center gap-3">
-                            {puedeRegistrar && <button
-                              onClick={() => abrirModalEdicion(telefonia)}
-                              className="group relative inline-flex items-center justify-center w-8 h-8 rounded-xl bg-amber-500 hover:bg-amber-600 dark:bg-amber-600 dark:hover:bg-amber-700 transition-all text-white shadow-sm hover:shadow-md cursor-pointer"
-                              title="Editar"
-                            >
-                              <VscEdit className="w-4 h-4 text-white" />
-                            </button>}
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan={3} className="px-6 py-8 text-center text-gray-500">
-                        No se encontraron empresas de telefonía registradas.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-            {pag.pie}
-            </>
-            )}
-          </div>
+          <TablaDatos
+            filas={telefonias}
+            cargando={cargando}
+            clave={(t) => t.id}
+            busqueda={(t) => t.nombre ?? ''}
+            placeholder="Buscar telefonía..."
+            iconoVacio={VscBroadcast}
+            vacio="No se encontraron empresas de telefonía registradas."
+            nombre="telefonías"
+            columnas={[
+              { titulo: 'ID', render: (t) => <span className="font-mono font-medium text-gray-700 dark:text-gray-300">#{t.id}</span> },
+              { titulo: 'Nombre Operadora', render: (t) => <span className="text-sm font-bold">{t.nombre}</span> },
+            ]}
+            acciones={puedeRegistrar ? (t) => <BotonFila icono={VscEdit} titulo="Editar" tono="aviso" onClick={() => abrirModalEdicion(t)} /> : undefined}
+          />
         </div>
 
       {/* Modales Modularizados de Telefonía */}

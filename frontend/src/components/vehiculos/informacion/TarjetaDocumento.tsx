@@ -2,7 +2,9 @@ import React from 'react';
 import { VscCloudDownload, VscEye, VscFilePdf, VscTrash } from 'react-icons/vsc';
 import { formatFecha } from '../../../utils/fecha';
 import { tamanoLegible } from './types';
-import type { DocumentoVehiculo } from './types';
+import type { DocumentoVehiculo } from './types';
+import { Boton } from '../../ui/Boton';
+import { BotonTarjeta } from '../../ui/Controles';
 
 interface Props {
   doc: Pick<DocumentoVehiculo, 'nombre' | 'tamano_bytes' | 'created_at' | 'subido_por'>;
@@ -20,7 +22,7 @@ export const TarjetaDocumento: React.FC<Props> = ({ doc, subtitulo, insignia, on
     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-white/10 dark:text-white/80">
       <VscFilePdf className="h-6 w-6" />
     </span>
-    <button type="button" onClick={onVer} className="min-w-0 flex-1 text-left">
+    <BotonTarjeta variante="plano" className="min-w-0 flex-1" type="button" onClick={onVer}>
       <p className="flex items-center gap-2 text-sm font-bold text-black dark:text-white">
         <span className="truncate">{doc.nombre}</span>
         {insignia}
@@ -28,19 +30,19 @@ export const TarjetaDocumento: React.FC<Props> = ({ doc, subtitulo, insignia, on
       <p className="text-[11px] text-body-color dark:text-body-color-dark">
         {subtitulo ?? `${tamanoLegible(doc.tamano_bytes)}${doc.created_at ? ` · ${formatFecha(doc.created_at)}` : ''}${doc.subido_por ? ` · ${doc.subido_por}` : ''}`}
       </p>
-    </button>
+    </BotonTarjeta>
     <div className="flex shrink-0 gap-1.5">
-      <button type="button" onClick={onVer} className="btn btn-sm btn-secondary" aria-label={`Ver ${doc.nombre}`}>
+      <Boton type="button" onClick={onVer} variante="secondary" tamano="sm" aria-label={`Ver ${doc.nombre}`}>
         <VscEye className="h-4 w-4" />
         Ver
-      </button>
-      <button type="button" onClick={onDescargar} className="btn btn-sm btn-secondary" aria-label={`Descargar ${doc.nombre}`}>
+      </Boton>
+      <Boton type="button" onClick={onDescargar} variante="secondary" tamano="sm" aria-label={`Descargar ${doc.nombre}`}>
         <VscCloudDownload className="h-4 w-4" />
-      </button>
+      </Boton>
       {onEliminar && (
-        <button type="button" onClick={onEliminar} className="btn btn-sm btn-secondary text-red-600" aria-label={`Eliminar ${doc.nombre}`}>
+        <Boton type="button" onClick={onEliminar} variante="secondary" tamano="sm" className="text-red-600" aria-label={`Eliminar ${doc.nombre}`}>
           <VscTrash className="h-4 w-4" />
-        </button>
+        </Boton>
       )}
     </div>
   </div>

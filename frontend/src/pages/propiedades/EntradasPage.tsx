@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { VscAdd, VscArrowDown } from 'react-icons/vsc';
+import { VscAdd, VscArrowDown, VscCheck } from 'react-icons/vsc';
 import { PaginaProp, Selector, PieModal, EditorLineas, lineasValidas, Dato, type LineaForm, FiltroDeposito } from '../../components/propiedades/comunes';
 import { ModalBase } from '../../components/ui/ModalBase';
 import { CampoFormulario } from '../../components/ui/CampoFormulario';
@@ -10,7 +10,8 @@ import { useToast } from '../../contexts/ToastContext';
 import { usePropiedades } from '../../services/propiedades/usePropiedades';
 import { bs, cant, fechaCorta } from '../../components/propiedades/format';
 import { hoyISO } from '../../utils/fecha';
-import type { Entrada } from '../../components/propiedades/types';
+import type { Entrada } from '../../components/propiedades/types';
+import { Boton } from '../../components/ui/Boton';
 
 interface Form {
   depositoId: string;
@@ -80,13 +81,12 @@ export const EntradasPage: React.FC = () => {
       meta={`${filas.length} entrada${filas.length === 1 ? '' : 's'}`}
       acciones={
         p.puede.registrar && (
-          <button
+          <Boton
             type="button"
             onClick={() => setForm({ depositoId: p.depositosVisibles.length === 1 ? String(p.depositosVisibles[0].id) : '', proveedorId: '', fecha: hoyISO(), nroDocumento: '', condicion: 'contado', vence: '', lineas: [{ itemId: '', cantidad: '', costo: '' }] })}
-            className="btn btn-md btn-primary"
           >
             <VscAdd className="h-4 w-4" /> Nueva entrada
-          </button>
+          </Boton>
         )
       }
     >
@@ -132,11 +132,12 @@ export const EntradasPage: React.FC = () => {
           pie={
             <>
               {p.puede.registrar && det.condicion === 'credito' && !det.pagada && (
-                <button type="button" onClick={async () => { const r = await p.a.marcarEntradaPagada(det.id); if (!r.ok) return toast.error('No se pudo marcar', r.error); toast.success('Entrada marcada como pagada'); }} className="btn btn-md btn-soft">
+                <Boton type="button" onClick={async () => { const r = await p.a.marcarEntradaPagada(det.id); if (!r.ok) return toast.error('No se pudo marcar', r.error); toast.success('Entrada marcada como pagada'); }}>
+                  <VscCheck className="h-4 w-4" />
                   Marcar como pagada
-                </button>
+                </Boton>
               )}
-              <button type="button" onClick={() => setDetalle(null)} className="btn btn-md btn-secondary">Cerrar</button>
+              <Boton type="button" onClick={() => setDetalle(null)} variante="secondary">Cerrar</Boton>
             </>
           }
         >
@@ -145,37 +146,27 @@ export const EntradasPage: React.FC = () => {
             <Dato etiqueta="Documento">{det.nroDocumento || '—'}</Dato>
             <Dato etiqueta="Pago">{det.condicion === 'contado' ? 'Contado' : det.pagada ? 'Crédito, pagado' : `Crédito, vence ${fechaCorta(det.vence)}`}</Dato>
           </div>
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-stroke font-bold uppercase text-body-color dark:border-stroke-dark">
-              <tr>
-                <th className="py-2">Ítem</th>
-                <th className="py-2 text-right">Cantidad</th>
-                {p.puede.costos && <th className="py-2 text-right">Costo unit.</th>}
-                {p.puede.costos && <th className="py-2 text-right">Subtotal</th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stroke dark:divide-stroke-dark">
-              {det.items.map((l) => {
-                const it = p.e.items.find((i) => i.id === l.itemId);
-                return (
-                  <tr key={l.itemId}>
-                    <td className="py-2 font-bold">{it?.nombre}</td>
-                    <td className="py-2 text-right">{cant(l.cantidad)} {it ? p.lista(it.unidadId).toLowerCase() : ''}</td>
-                    {p.puede.costos && <td className="py-2 text-right">{bs(l.costoUnit)}</td>}
-                    {p.puede.costos && <td className="py-2 text-right">{bs(l.cantidad * l.costoUnit)}</td>}
-                  </tr>
-                );
-              })}
-            </tbody>
-            {p.puede.costos && (
-              <tfoot>
-                <tr className="border-t border-stroke dark:border-stroke-dark">
-                  <td colSpan={3} className="py-2 text-right font-bold">Total</td>
-                  <td className="py-2 text-right font-bold">{bs(total(det))}</td>
-                </tr>
-              </tfoot>
-            )}
-          </table>
+          <div className="tabla-modal">
+            <TablaDatos
+              compacta
+              sinMarco
+              filas={det.items}
+              clave={(l) => l.itemId}
+              porPagina={1000}
+              nombre="ítems"
+              columnas={[
+                { titulo: 'Ítem', render: (l) => <b>{p.e.items.find((i) => i.id === l.itemId)?.nombre}</b> },
+                { titulo: 'Cantidad', derecha: true, render: (l) => { const it = p.e.items.find((i) => i.id === l.itemId); return `${cant(l.cantidad)} ${it ? p.lista(it.unidadId).toLowerCase() : ''}`; } },
+                ...(p.puede.costos
+                  ? [
+                      { titulo: 'Costo unit.', derecha: true, render: (l: (typeof det.items)[number]) => bs(l.costoUnit) },
+                      { titulo: 'Subtotal', derecha: true, render: (l: (typeof det.items)[number]) => bs(l.cantidad * l.costoUnit) },
+                    ]
+                  : []),
+              ]}
+              totales={p.puede.costos ? ['Total', null, null, bs(total(det))] : undefined}
+            />
+          </div>
         </ModalBase>
       )}
     </PaginaProp>

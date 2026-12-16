@@ -1,15 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { VscAdd, VscEdit, VscTrash } from 'react-icons/vsc';
 import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina';
-import { CampoBusqueda } from '../../components/ui/CampoBusqueda';
-import { PaginationControl } from '../../components/ui/PaginationControl';
-import { SkeletonTabla } from '../../components/ui/Skeleton';
+import { TablaDatos, BotonFila, EstadoPill } from '../../components/ui/TablaDatos';
 import ConfirmModal from '../../components/ui/ConfirmModal';
 import { CATALOGOS, ModalCatalogo } from '../../components/vehiculos/catalogos';
 import type { ItemCatalogo } from '../../components/vehiculos';
-import { useDataTable, useModalState } from '../../hooks';
+import { useModalState } from '../../hooks';
 import { useLoading } from '../../contexts/LoadingContext';
-import { useToast } from '../../contexts/ToastContext';
+import { useToast } from '../../contexts/ToastContext';
+import { Boton } from '../../components/ui/Boton';
 
 /** Página única de los catálogos de Control Vehicular (accesorios, tipos de mantenimiento y talleres) */
 export const CatalogoVehiculoPage: React.FC<{ catalogo: keyof typeof CATALOGOS }> = ({ catalogo }) => {
@@ -21,12 +20,6 @@ export const CatalogoVehiculoPage: React.FC<{ catalogo: keyof typeof CATALOGOS }
   const [cargando, setCargando] = useState(true);
   const modal = useModalState<ItemCatalogo | null>();
   const borrar = useModalState<ItemCatalogo>();
-
-  const { searchTerm, setSearchTerm, paginatedData, totalFiltered, pagination } = useDataTable<ItemCatalogo>({
-    data: items,
-    searchFields: config.buscar as (keyof ItemCatalogo)[],
-    pageSize: 10,
-  });
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -86,67 +79,43 @@ export const CatalogoVehiculoPage: React.FC<{ catalogo: keyof typeof CATALOGOS }
         titulo={config.titulo}
         descripcion={config.descripcion}
         regresarA="/admin/panel"
-        meta={<>Total: {totalFiltered}</>}
+        meta={<>Total: {items.length}</>}
         acciones={
-          <button onClick={() => modal.open(null)} className="btn btn-md btn-primary">
+          <Boton onClick={() => modal.open(null)}>
             <VscAdd className="h-4 w-4" />
             <span>Nuevo {config.singular}</span>
-          </button>
+          </Boton>
         }
       />
 
-      <CampoBusqueda tamano="grande" value={searchTerm} onChange={setSearchTerm} placeholder={`Buscar ${config.titulo.toLowerCase()}...`} />
-
-      <div className="tarjeta overflow-hidden">
-        {cargando ? (
-          <SkeletonTabla sinMarco filas={8} columnas={columnas.length + 2} />
-        ) : paginatedData.length === 0 ? (
-          <div className="flex h-64 flex-col items-center justify-center gap-2 text-body-color">
-            <Icono className="h-10 w-10 stroke-1" />
-            <p className="text-sm font-semibold">No se encontraron resultados</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-stroke bg-gray-light/50 font-bold uppercase tracking-wider text-body-color dark:border-stroke-dark dark:bg-gray-dark/50 dark:text-body-color-dark">
-                <tr>
-                  {columnas.map((c) => <th key={c.clave} className="px-6 py-4">{c.etiqueta}</th>)}
-                  <th className="px-6 py-4">Estado</th>
-                  <th className="px-6 py-4 text-right">Acciones</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-stroke dark:divide-stroke-dark">
-                {paginatedData.map((it) => (
-                  <tr key={it.id} className="transition-colors hover:bg-gray-light/30 dark:hover:bg-gray-dark/30">
-                    {columnas.map((c, i) => (
-                      <td key={c.clave} className={`px-6 py-4 ${i === 0 ? 'font-bold text-primary dark:text-white' : 'text-body-color dark:text-body-color-dark'}`}>
-                        {(it[c.clave] as string) || (c.clave === 'tipo_vehiculo' ? 'Todos' : '—')}
-                      </td>
-                    ))}
-                    <td className="px-6 py-4">
-                      <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${it.estado === 'ACTIVO' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400' : 'bg-gray-200 text-gray-600 dark:bg-white/10 dark:text-gray-300'}`}>
-                        {it.estado === 'ACTIVO' ? 'Activo' : 'Inactivo'}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button onClick={() => modal.open(it)} className="cursor-pointer rounded-lg p-1.5 text-amber-500 transition-colors hover:bg-amber-500/10" title="Editar" aria-label="Editar">
-                          <VscEdit className="h-4 w-4" />
-                        </button>
-                        <button onClick={() => borrar.open(it)} className="cursor-pointer rounded-lg p-1.5 text-red-500 transition-colors hover:bg-red-500/10" title="Eliminar" aria-label="Eliminar">
-                          <VscTrash className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+      <TablaDatos
+        filas={items}
+        cargando={cargando}
+        clave={(it) => it.id}
+        busqueda={(it) => (config.buscar as string[]).map((k) => String((it as any)[k] ?? '')).join(' ')}
+        placeholder={`Buscar ${config.titulo.toLowerCase()}...`}
+        iconoVacio={Icono}
+        vacio="No se encontraron resultados"
+        nombre="registros"
+        colorFila={(it) => (it.estado === 'ACTIVO' ? 'ok' : 'neutro')}
+        columnas={[
+          ...columnas.map((c, i) => ({
+            titulo: c.etiqueta,
+            render: (it: ItemCatalogo) => (
+              <span className={i === 0 ? 'font-bold text-primary dark:text-white' : 'text-body-color dark:text-body-color-dark'}>
+                {(it[c.clave] as string) || (c.clave === 'tipo_vehiculo' ? 'Todos' : '—')}
+              </span>
+            ),
+          })),
+          { titulo: 'Estado', render: (it: ItemCatalogo) => <EstadoPill tono={it.estado === 'ACTIVO' ? 'ok' : 'neutro'}>{it.estado === 'ACTIVO' ? 'Activo' : 'Inactivo'}</EstadoPill> },
+        ]}
+        acciones={(it) => (
+          <>
+            <BotonFila icono={VscEdit} titulo="Editar" tono="aviso" onClick={() => modal.open(it)} />
+            <BotonFila icono={VscTrash} titulo="Eliminar" tono="peligro" onClick={() => borrar.open(it)} />
+          </>
         )}
-      </div>
-
-      {!cargando && <PaginationControl pagination={pagination} totalItems={totalFiltered} />}
+      />
 
       <ModalCatalogo isOpen={modal.isOpen} config={config} item={modal.data ?? null} onClose={modal.close} onGuardar={guardar} />
       <ConfirmModal

@@ -1,5 +1,6 @@
 import React from 'react';
-import { VscWarning, VscInfo } from 'react-icons/vsc';
+import { VscWarning, VscInfo } from 'react-icons/vsc';
+import { Boton } from '../Boton';
 
 interface ConfirmModalProps {
   isOpen: boolean;
@@ -24,11 +25,7 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
 }) => {
   if (!isOpen) return null;
 
-  const variantColors = {
-    danger: 'bg-red-600 hover:bg-red-700 focus:ring-red-500',
-    primary: 'bg-primary hover:bg-primary/90 focus:ring-primary',
-    warning: 'bg-yellow-600 hover:bg-yellow-700 focus:ring-yellow-500',
-  };
+  const variantBoton = { danger: 'danger', primary: 'primary', warning: 'aviso' } as const;
 
   const variantIcons = {
     danger: (
@@ -63,18 +60,15 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
           </div>
         </div>
         <div className="flex gap-3 border-t border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50 px-6 py-4 rounded-b-2xl">
-          <button
+          <Boton
             onClick={onCancel}
-            className="flex-1 rounded-xl border border-gray-300 dark:border-gray-700 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-all focus:outline-none"
+            variante="secondary" tamano="lg" className="flex-1"
           >
             {cancelText}
-          </button>
-          <button
-            onClick={onConfirm}
-            className={`flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition-all focus:outline-none shadow-md ${variantColors[confirmVariant]}`}
-          >
+          </Boton>
+          <Boton onClick={onConfirm} variante={variantBoton[confirmVariant]} tamano="lg" className="flex-1">
             {confirmText}
-          </button>
+          </Boton>
         </div>
       </div>
     </div>

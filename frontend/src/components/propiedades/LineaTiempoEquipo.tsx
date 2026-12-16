@@ -5,7 +5,8 @@ import { usePropiedades } from '../../services/propiedades/usePropiedades';
 import { rendimientoCarga } from '../../services/propiedades/store';
 import { cant } from './format';
 import type { Equipo } from './types';
-import { etiquetaLote } from './types';
+import { etiquetaLote } from './types';
+import { Boton } from '../ui/Boton';
 
 type Tipo = 'uso' | 'mantenimiento' | 'combustible';
 
@@ -118,9 +119,9 @@ export const LineaTiempoEquipo: React.FC<{ equipo: Equipo }> = ({ equipo: q }) =
       </ol>
       {eventos.length > ver && (
         <div className="pt-4 text-center">
-          <button type="button" className="btn btn-sm btn-secondary" onClick={() => setVer(ver + POR_VEZ)}>
+          <Boton type="button" variante="secondary" tamano="sm" onClick={() => setVer(ver + POR_VEZ)}>
             Ver más antiguos ({eventos.length - ver})
-          </button>
+          </Boton>
         </div>
       )}
       <div className="mt-4 flex flex-wrap gap-4 border-t border-stroke pt-3 text-[11px] text-body-color dark:border-stroke-dark dark:text-body-color-dark">

@@ -46,8 +46,9 @@ export const buildItems = (
       const marca = v.situacion === 'EN_TALLER' ? 'BAJA' : v.situacion === 'DISPONIBLE' ? 'DISPONIBLE' : v.situacion === 'ASIGNADO' ? 'ASIGNADO' : 'PRESTAMO';
       return {
         id: v.id,
-        titulo: v.nombre,
-        subtitulo: `${v.placa}${v.comercial_actual ? ' · ' + v.comercial_actual : ''}`,
+        // La tarjeta muestra solo placa, a quién está asignado y kilometraje (el nombre/modelo no se muestra)
+        titulo: v.placa || v.nombre || v.codigo,
+        subtitulo: v.comercial_actual ? `Asignado: ${v.comercial_actual}` : 'Sin asignar',
         detalle: `${v.kilometraje_actual.toLocaleString('es-BO')} km`,
         imagen: v.imagen,
         estado: SITUACION_VEHICULO[v.situacion].label,

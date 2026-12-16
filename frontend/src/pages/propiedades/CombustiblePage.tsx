@@ -9,7 +9,8 @@ import { esCombustible, esTanque, rendimientoCarga } from '../../services/propie
 import { TarjetaTanque, tendenciaDeTanque, type ResumenTanque } from '../../components/propiedades/TarjetaTanque';
 import { cant, fechaCorta } from '../../components/propiedades/format';
 import type { CargaCombustible } from '../../components/propiedades/types';
-import { etiquetaLote } from '../../components/propiedades/types';
+import { etiquetaLote } from '../../components/propiedades/types';
+import { Boton } from '../../components/ui/Boton';
 
 /** Combustible: nivel de los tanques y cargas a los equipos */
 export const CombustiblePage: React.FC = () => {
@@ -41,9 +42,9 @@ export const CombustiblePage: React.FC = () => {
       icono={LiaGasPumpSolid}
       acciones={
         p.puede.combustibleRegistrar && (
-          <button type="button" onClick={() => setCargando(true)} className="btn btn-md btn-primary">
+          <Boton type="button" onClick={() => setCargando(true)}>
             <VscAdd className="h-4 w-4" /> Cargar combustible
-          </button>
+          </Boton>
         )
       }
     >

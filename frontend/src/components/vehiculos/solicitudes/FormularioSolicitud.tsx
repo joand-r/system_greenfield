@@ -5,7 +5,9 @@ import SearchableSelect from '../../ui/SearchableSelect';
 import type { VehiculoControl } from '../types';
 import { AvisoAlertas } from '../AvisoAlertas';
 import type { CrearSolicitud, OpcionesSolicitud, UltimoMantenimiento } from './types';
-import { formatFecha } from '../../../utils/fecha';
+import { formatFecha } from '../../../utils/fecha';
+import { Boton } from '../../ui/Boton';
+import { Chip } from '../../ui/Controles';
 
 interface Props {
   vehiculo: VehiculoControl;
@@ -85,15 +87,13 @@ export const FormularioSolicitud: React.FC<Props> = ({ vehiculo, comercial, ulti
             { v: rutinario, set: setRutinario, t: 'Mantenimiento rutinario' },
             { v: reparacion, set: setReparacion, t: 'Reparación' },
           ].map((o) => (
-            <button
+            <Chip activo={o.v} className="px-4 py-2"
               key={o.t}
               type="button"
-              aria-pressed={o.v}
               onClick={() => { o.set(!o.v); setErrores({}); }}
-              className={`rounded-full px-4 py-2 text-xs font-bold transition-colors ${o.v ? 'bg-primary text-white' : 'bg-gray-light text-body-color hover:bg-black/5 dark:bg-white/5 dark:text-body-color-dark dark:hover:bg-white/10'}`}
             >
               {o.t}
-            </button>
+            </Chip>
           ))}
         </div>
       </CampoFormulario>
@@ -111,16 +111,14 @@ export const FormularioSolicitud: React.FC<Props> = ({ vehiculo, comercial, ulti
           {opciones.tipos_mantenimiento.map((t) => {
             const sel = trabajos[String(t.id)] !== undefined;
             return (
-              <button
+              <Chip activo={sel}
                 key={t.id}
                 type="button"
-                aria-pressed={sel}
                 title={t.detalle || undefined}
                 onClick={() => { alternar(String(t.id)); setErrores({}); }}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${sel ? 'bg-primary text-white' : 'bg-gray-light text-body-color hover:bg-black/5 dark:bg-white/5 dark:text-body-color-dark dark:hover:bg-white/10'}`}
               >
                 {t.nombre}
-              </button>
+              </Chip>
             );
           })}
         </div>
@@ -156,8 +154,8 @@ export const FormularioSolicitud: React.FC<Props> = ({ vehiculo, comercial, ulti
       <p className="text-[11px] text-body-color dark:text-body-color-dark">{notaAgenda}</p>
 
       <div className="flex items-center justify-between">
-        <button type="button" onClick={onCancelar} className="btn btn-md btn-secondary">Cancelar</button>
-        <button type="submit" disabled={enviando} className="btn btn-md btn-primary"><VscCheck className="h-4 w-4" />{textoEnviar}</button>
+        <Boton type="button" onClick={onCancelar} variante="secondary">Cancelar</Boton>
+        <Boton type="submit" cargando={enviando}><VscCheck className="h-4 w-4" />{textoEnviar}</Boton>
       </div>
     </form>
   );

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { SEGMENTOS as TODOS, SegmentoKey, buildItems, usePanelData, Carrusel } from '../../components/panel';
 import { useAuth } from '../../contexts/AuthContext';
 import { VistaPreviaTrials } from '../../components/trials/VistaPreviaTrials';
+import { Pestana } from '../../components/ui/Controles';
 
 // Qué permiso de módulo exige cada segmento del panel
 const PERMISO_SEGMENTO: Record<SegmentoKey, string> = { activos: 'activos', lineas: 'lineas', vehiculos: 'vehiculos', trials: 'trials' };
@@ -54,20 +55,13 @@ export const PanelPage: React.FC = () => {
               const sel = s.key === segmento;
               const total = conteo[s.key];
               return (
-                <button
+                <Pestana activa={sel} contador={total == null ? '·' : total} className="px-5"
                   key={s.key}
                   type="button"
-                  role="tab"
-                  aria-selected={sel}
                   onClick={() => setSegmento(s.key)}
-                  className={`relative shrink-0 whitespace-nowrap px-5 py-3.5 text-sm font-semibold transition-colors focus:outline-none focus-visible:text-black dark:focus-visible:text-white ${
-                    sel ? 'text-primary dark:text-white' : 'text-black/50 hover:text-black/80 dark:text-white/50 dark:hover:text-white/80'
-                  }`}
                 >
                   {s.titulo}
-                  <span className={`ml-1.5 text-[11px] ${sel ? 'text-primary/70 dark:text-white/70' : 'text-black/30 dark:text-white/30'}`}>{total == null ? '·' : total}</span>
-                  {sel && <span className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-primary dark:bg-white" />}
-                </button>
+                </Pestana>
               );
             })}
           </div>

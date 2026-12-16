@@ -47,7 +47,8 @@ import {
   VscDeviceMobile,
   VscTag,
   VscRadioTower,
-  VscOrganization } from 'react-icons/vsc';
+  VscOrganization } from 'react-icons/vsc';
+import { Boton } from '../../components/ui/Boton';
 
 export const LineasPage: React.FC = () => {
   const { showLoading, hideLoading } = useLoading();
@@ -602,13 +603,13 @@ export const LineasPage: React.FC = () => {
           </Link>
         </div>
 
-        <button
+        <Boton
           onClick={descargarReporte}
-          className="btn btn-sm btn-soft"
+          variante="soft" tamano="sm"
         >
           <VscCloudDownload className="w-4 h-4" />
           <span>Exportar CSV</span>
-        </button>
+        </Boton>
       </div>
 
       {/* Barra de Filtros */}

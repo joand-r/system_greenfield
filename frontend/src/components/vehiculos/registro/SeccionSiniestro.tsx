@@ -3,6 +3,7 @@ import { CampoFormulario } from '../../ui/CampoFormulario';
 import { FotosActividad } from './FotosActividad';
 import type { FotoItem } from './FotosActividad';
 import { CARPETAS_IMAGEN } from '../../../config';
+import { BotonTarjeta } from '../../ui/Controles';
 
 export interface DatosConductor {
   esComercial: boolean;
@@ -29,19 +30,14 @@ export const SeccionConductor: React.FC<Props> = ({ value, onChange, comercial, 
         { v: true, t: 'Conducía la persona asignada', d: comercial || 'Este vehículo no tiene responsable asignado' },
         { v: false, t: 'Conducía otra persona', d: 'Escribe su nombre' },
       ].map((o) => (
-        <button
+        <BotonTarjeta variante="tarjeta" rol="radio" activo={value.esComercial === o.v} className="rounded-xl p-3 text-xs"
           key={String(o.v)}
           type="button"
-          role="radio"
-          aria-checked={value.esComercial === o.v}
           onClick={() => onChange({ esComercial: o.v })}
-          className={`rounded-xl border p-3 text-left text-xs transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-            value.esComercial === o.v ? 'border-primary bg-primary/10 dark:border-white dark:bg-white/10' : 'border-stroke bg-white dark:border-stroke-dark dark:bg-dark'
-          }`}
         >
           <span className="block font-bold text-black dark:text-white">{o.t}</span>
           <span className="mt-0.5 block text-body-color dark:text-body-color-dark">{o.d}</span>
-        </button>
+        </BotonTarjeta>
       ))}
     </div>
 

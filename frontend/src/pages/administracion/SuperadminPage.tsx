@@ -16,19 +16,9 @@ import {
 import { MatrizPermisos } from '../../components/administracion/superadmin/MatrizPermisos';
 import ConfirmModal from '../../components/ui/ConfirmModal';
 import { SkeletonFormulario, SkeletonTabla } from '../../components/ui/Skeleton';
-import {
-  VscShield,
-  VscLock,
-  VscAccount,
-  VscHistory,
-  VscDatabase,
-  VscAdd,
-  VscEdit,
-  VscTrash,
-  VscChevronDown,
-  VscChevronUp,
-  VscClose } from 'react-icons/vsc';
-import { usePaginada } from '../../hooks/usePaginada';
+import { TablaDatos, BotonFila, EstadoPill, TonoFila } from '../../components/ui/TablaDatos';
+import { VscShield, VscAccount, VscHistory, VscAdd, VscEdit, VscTrash, VscChevronDown, VscChevronUp, VscClose } from 'react-icons/vsc';
+import { Boton, BotonIcono } from '../../components/ui/Boton';
 
 const ACCIONES = ['INSERT', 'UPDATE', 'DELETE', 'LOGIN', 'LOGOUT', 'PERMISO_ROL', 'PERMISO_USUARIO'];
 
@@ -261,9 +251,7 @@ export const SuperadminPage: React.FC = () => {
     }
   };
 
-  const pagU = usePaginada(usuarios, 10, 'usuarios');
-
-  const pagR = usePaginada(registros, 15, 'registros');
+  const tonoAccion = (a: string): TonoFila => (a === 'INSERT' ? 'ok' : a === 'UPDATE' ? 'info' : a === 'DELETE' ? 'peligro' : 'primario');
 
   return (
     <div className="space-y-6 font-fruitela">
@@ -283,78 +271,50 @@ export const SuperadminPage: React.FC = () => {
                 Colaboradores autorizados para operar en la plataforma ({usuarios.length})
               </p>
             </div>
-            <button
+            <Boton
               onClick={abrirModalCrear}
-              className="btn btn-md btn-primary"
             >
               <VscAdd className="h-4 w-4" />
               <span>Nuevo Usuario</span>
-            </button>
+            </Boton>
           </div>
 
           {errorCarga && (
             <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">{errorCarga}</p>
           )}
 
-          <>
-          <div className="overflow-hidden tarjeta">
-            {cargandoUsuarios ? (
-              <SkeletonTabla sinMarco filas={5} columnas={5} />
-            ) : (
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-stroke bg-gray-light/50 font-bold uppercase tracking-wider text-body-color dark:border-stroke-dark dark:bg-gray-dark/50 dark:text-body-color-dark">
-                  <tr>
-                    <th className="px-6 py-4">Usuario</th>
-                    <th className="px-6 py-4">Correo o usuario</th>
-                    <th className="px-6 py-4">Rol Asignado</th>
-                    <th className="px-6 py-4">Fecha de Alta</th>
-                    <th className="px-6 py-4 text-right">Acciones</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-stroke dark:divide-stroke-dark">
-                  {pagU.visibles.map((u) => (
-                    <tr key={u.id} className="transition-colors hover:bg-gray-light/30 dark:hover:bg-gray-dark/30">
-                      <td className="px-6 py-4 font-bold text-black dark:text-white">{u.nombre}</td>
-                      <td className="px-6 py-4 font-mono text-body-color dark:text-body-color-dark">
-                        {u.email || u.usuario}
-                        {!u.email && <span className="ml-2 rounded-md bg-gray-100 px-1.5 py-0.5 font-fruitela text-[10px] font-bold text-gray-500 dark:bg-white/10 dark:text-gray-300">usuario + PIN</span>}
-                        {u.bloqueado && <span className="ml-2 rounded-md bg-red-100 px-1.5 py-0.5 font-fruitela text-[10px] font-bold text-red-600 dark:bg-red-950/40 dark:text-red-400">Bloqueado</span>}
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary dark:bg-primary/20 dark:text-white">
-                          {u.rol}
-                        </span>
-                        
-                      </td>
-                      <td className="px-6 py-4 text-body-color dark:text-body-color-dark">
-                        {new Date(u.created_at).toLocaleDateString('es-BO')}
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            onClick={() => abrirModalEditar(u)}
-                            className="rounded-lg p-1.5 text-amber-500 hover:bg-amber-500/10 transition-colors cursor-pointer"
-                            title="Editar"
-                          >
-                            <VscEdit className="h-4 w-4" />
-                          </button>
-                          <button
-                            onClick={() => confirmarEliminarUsuario(u)}
-                            className="rounded-lg p-1.5 text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
-                            title="Eliminar"
-                          >
-                            <VscTrash className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          <TablaDatos
+            filas={usuarios}
+            cargando={cargandoUsuarios}
+            clave={(u) => u.id}
+            busqueda={(u) => `${u.nombre} ${u.email ?? ''} ${u.usuario ?? ''} ${u.rol ?? ''}`}
+            placeholder="Buscar usuario, correo o rol..."
+            iconoVacio={VscAccount}
+            vacio="No hay usuarios registrados"
+            nombre="usuarios"
+            colorFila={(u) => (u.bloqueado ? 'peligro' : 'ok')}
+            columnas={[
+              { titulo: 'Usuario', render: (u) => <span className="font-bold">{u.nombre}</span> },
+              {
+                titulo: 'Correo o usuario',
+                render: (u) => (
+                  <span className="font-mono text-body-color dark:text-body-color-dark">
+                    {u.email || u.usuario}
+                    {!u.email && <span className="ml-2 rounded-md bg-gray-100 px-1.5 py-0.5 font-fruitela text-[10px] font-bold text-gray-500 dark:bg-white/10 dark:text-gray-300">usuario + PIN</span>}
+                    {u.bloqueado && <span className="ml-2 rounded-md bg-red-100 px-1.5 py-0.5 font-fruitela text-[10px] font-bold text-red-600 dark:bg-red-950/40 dark:text-red-400">Bloqueado</span>}
+                  </span>
+                ),
+              },
+              { titulo: 'Rol Asignado', render: (u) => <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary dark:bg-primary/20 dark:text-white">{u.rol}</span> },
+              { titulo: 'Fecha de Alta', render: (u) => <span className="text-body-color dark:text-body-color-dark">{new Date(u.created_at).toLocaleDateString('es-BO')}</span> },
+            ]}
+            acciones={(u) => (
+              <>
+                <BotonFila icono={VscEdit} titulo="Editar" tono="aviso" onClick={() => abrirModalEditar(u)} />
+                <BotonFila icono={VscTrash} titulo="Eliminar" tono="peligro" onClick={() => confirmarEliminarUsuario(u)} />
+              </>
             )}
-          </div>
-          {pagU.pie}
-          </>
+          />
         </div>
       )}
 
@@ -418,94 +378,41 @@ export const SuperadminPage: React.FC = () => {
           </div>
 
           {/* Tabla Bitácora */}
-          <>
-          <div className="overflow-hidden tarjeta">
-            {cargandoBitacora ? (
-              <SkeletonTabla sinMarco filas={8} columnas={6} />
-            ) : (
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-stroke bg-gray-light/50 font-bold uppercase tracking-wider text-body-color dark:border-stroke-dark dark:bg-gray-dark/50 dark:text-body-color-dark">
-                  <tr>
-                    <th className="px-6 py-4">Fecha / Hora</th>
-                    <th className="px-6 py-4">Acción</th>
-                    <th className="px-6 py-4">Tabla</th>
-                    <th className="px-6 py-4">ID Afectado</th>
-                    <th className="px-6 py-4">Usuario</th>
-                    <th className="px-6 py-4 text-right">Detalle</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-stroke dark:divide-stroke-dark">
-                  {pagR.visibles.map((r) => (
-                    <React.Fragment key={r.id}>
-                      <tr className="transition-colors hover:bg-gray-light/30 dark:hover:bg-gray-dark/30">
-                        <td className="px-6 py-4 font-mono font-medium text-body-color dark:text-body-color-dark">
-                          {new Date(r.fecha).toLocaleString('es-BO')}
-                        </td>
-                        <td className="px-6 py-4">
-                          <span
-                            className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
-                              r.accion === 'INSERT'
-                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300'
-                                : r.accion === 'UPDATE'
-                                ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300'
-                                : r.accion === 'DELETE'
-                                ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'
-                                : 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300'
-                            }`}
-                          >
-                            {r.accion}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 font-mono font-bold text-black dark:text-white">
-                          {r.tabla_afectada}
-                        </td>
-                        <td className="px-6 py-4 font-mono text-body-color dark:text-body-color-dark">
-                          #{r.registro_id}
-                        </td>
-                        <td className="px-6 py-4 text-black dark:text-white">
-                          {r.usuario_nombre || 'Sistema'}
-                        </td>
-                        <td className="px-6 py-4 text-right">
-                          <button
-                            onClick={() => setExpandido(expandido === r.id ? null : r.id)}
-                            className="rounded-lg p-1 text-primary hover:bg-primary/10 transition-colors cursor-pointer"
-                          >
-                            {expandido === r.id ? (
-                              <VscChevronUp className="h-4 w-4" />
-                            ) : (
-                              <VscChevronDown className="h-4 w-4" />
-                            )}
-                          </button>
-                        </td>
-                      </tr>
-                      {expandido === r.id && (
-                        <tr className="bg-gray-light/50 dark:bg-gray-dark/30">
-                          <td colSpan={6} className="px-6 py-4">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
-                              <div>
-                                <p className="font-bold text-red-500 mb-1">Estado Anterior:</p>
-                                <pre className="p-3 bg-white dark:bg-black rounded-xl overflow-x-auto max-h-48 border border-stroke dark:border-stroke-dark text-[11px]">
-                                  {JSON.stringify(r.datos_anteriores, null, 2) || 'null'}
-                                </pre>
-                              </div>
-                              <div>
-                                <p className="font-bold text-emerald-500 mb-1">Estado Nuevo:</p>
-                                <pre className="p-3 bg-white dark:bg-black rounded-xl overflow-x-auto max-h-48 border border-stroke dark:border-stroke-dark text-[11px]">
-                                  {JSON.stringify(r.datos_nuevos, null, 2) || 'null'}
-                                </pre>
-                              </div>
-                            </div>
-                          </td>
-                        </tr>
-                      )}
-                    </React.Fragment>
-                  ))}
-                </tbody>
-              </table>
+          <TablaDatos
+            filas={registros}
+            cargando={cargandoBitacora}
+            clave={(r) => r.id}
+            nombre="registros"
+            porPagina={15}
+            iconoVacio={VscHistory}
+            vacio="No hay eventos en la bitácora con esos filtros"
+            colorFila={(r) => tonoAccion(r.accion)}
+            tituloAcciones="Detalle"
+            detalleFila={(r) =>
+              expandido === r.id ? (
+                <div className="grid grid-cols-1 gap-4 font-mono text-xs md:grid-cols-2">
+                  <div>
+                    <p className="mb-1 font-bold text-red-500">Estado Anterior:</p>
+                    <pre className="max-h-48 overflow-x-auto rounded-xl border border-stroke bg-white p-3 text-[11px] dark:border-stroke-dark dark:bg-black">{JSON.stringify(r.datos_anteriores, null, 2) || 'null'}</pre>
+                  </div>
+                  <div>
+                    <p className="mb-1 font-bold text-emerald-500">Estado Nuevo:</p>
+                    <pre className="max-h-48 overflow-x-auto rounded-xl border border-stroke bg-white p-3 text-[11px] dark:border-stroke-dark dark:bg-black">{JSON.stringify(r.datos_nuevos, null, 2) || 'null'}</pre>
+                  </div>
+                </div>
+              ) : null
+            }
+            columnas={[
+              { titulo: 'Fecha / Hora', render: (r) => <span className="font-mono font-medium text-body-color dark:text-body-color-dark">{new Date(r.fecha).toLocaleString('es-BO')}</span> },
+              { titulo: 'Acción', render: (r) => <EstadoPill tono={tonoAccion(r.accion)}>{r.accion}</EstadoPill> },
+              { titulo: 'Tabla', render: (r) => <span className="font-mono font-bold">{r.tabla_afectada}</span> },
+              { titulo: 'ID Afectado', render: (r) => <span className="font-mono text-body-color dark:text-body-color-dark">#{r.registro_id}</span> },
+              { titulo: 'Usuario', render: (r) => r.usuario_nombre || 'Sistema' },
+            ]}
+            acciones={(r) => (
+              <BotonFila icono={expandido === r.id ? VscChevronUp : VscChevronDown} titulo={expandido === r.id ? 'Ocultar detalle' : 'Ver detalle'} tono="info" onClick={() => setExpandido(expandido === r.id ? null : r.id)} />
             )}
-          </div>
-          {pagR.pie}
-          </>
+          />
         </div>
       )}
 
@@ -542,26 +449,20 @@ export const SuperadminPage: React.FC = () => {
                 <p className="text-xs font-semibold text-primary mb-3">
                   Tamaño Total en Disco: {backupInfo.base_de_datos.tamaño_total}
                 </p>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="border-b border-stroke bg-gray-light/50 font-bold uppercase tracking-wider text-body-color dark:border-stroke-dark dark:bg-gray-dark/50 dark:text-body-color-dark">
-                      <tr>
-                        <th className="px-6 py-3">Nombre de la Tabla</th>
-                        <th className="px-6 py-3">Tamaño</th>
-                        <th className="px-6 py-3">Columnas</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-stroke dark:divide-stroke-dark font-mono">
-                      {backupInfo.base_de_datos.tablas.map((t) => (
-                        <tr key={t.table_name}>
-                          <td className="px-6 py-3 font-bold text-black dark:text-white">{t.table_name}</td>
-                          <td className="px-6 py-3 text-emerald-600 font-bold">{t.size}</td>
-                          <td className="px-6 py-3 text-body-color">{t.columnas}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <TablaDatos
+                  sinMarco
+                  filas={backupInfo.base_de_datos.tablas}
+                  clave={(t) => t.table_name}
+                  busqueda={(t) => t.table_name}
+                  placeholder="Buscar tabla..."
+                  nombre="tablas"
+                  porPagina={15}
+                  columnas={[
+                    { titulo: 'Nombre de la Tabla', render: (t) => <span className="font-mono font-bold">{t.table_name}</span> },
+                    { titulo: 'Tamaño', render: (t) => <span className="font-mono font-bold text-emerald-600">{t.size}</span> },
+                    { titulo: 'Columnas', render: (t) => <span className="font-mono text-body-color">{t.columnas}</span> },
+                  ]}
+                />
               </div>
             </>
           ) : (
@@ -578,12 +479,11 @@ export const SuperadminPage: React.FC = () => {
               <h3 className="text-base font-bold text-black dark:text-white">
                 {modoEdicion ? 'Editar Usuario' : 'Nuevo Usuario'}
               </h3>
-              <button
+              <BotonIcono etiqueta="Cerrar" tamano="sm"
                 onClick={() => setModalUsuario(false)}
-                className="text-gray-400 hover:text-black dark:hover:text-white cursor-pointer"
               >
                 <VscClose className="h-5 w-5" />
-              </button>
+              </BotonIcono>
             </div>
 
             <form onSubmit={handleGuardarUsuario} className="space-y-4 pt-4 text-xs">
@@ -668,9 +568,9 @@ export const SuperadminPage: React.FC = () => {
                     className="campo font-mono"
                   />
                   {esRolComercial && !email.trim() && (
-                    <button type="button" onClick={() => setPassword(String(Math.floor(100000 + Math.random() * 900000)))} className="btn btn-md btn-secondary shrink-0">
+                    <Boton type="button" onClick={() => setPassword(String(Math.floor(100000 + Math.random() * 900000)))} variante="secondary" className="shrink-0">
                       Generar
-                    </button>
+                    </Boton>
                   )}
                 </div>
                 {esRolComercial && !email.trim() && <p className="mt-1 text-[11px] text-body-color dark:text-body-color-dark">Anótalo y entrégaselo al comercial: después no se puede ver. Si lo olvida, aquí mismo le pones uno nuevo (también lo desbloquea).</p>}
@@ -695,19 +595,18 @@ export const SuperadminPage: React.FC = () => {
               </div>
 
               <div className="flex justify-end gap-2 border-t border-stroke pt-4 dark:border-stroke-dark">
-                <button
+                <Boton
                   type="button"
                   onClick={() => setModalUsuario(false)}
-                  className="btn btn-md btn-secondary"
+                  variante="secondary"
                 >
                   Cancelar
-                </button>
-                <button
+                </Boton>
+                <Boton
                   type="submit"
-                  className="btn btn-md btn-primary"
                 >
                   {modoEdicion ? 'Guardar Cambios' : 'Crear Usuario'}
-                </button>
+                </Boton>
               </div>
             </form>
           </div>

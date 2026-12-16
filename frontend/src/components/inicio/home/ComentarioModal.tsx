@@ -1,7 +1,8 @@
 import React, { useCallback, useState } from 'react';
-import { VscClose, VscCheck, VscLoading, VscSend } from 'react-icons/vsc';
+import { VscClose, VscCheck, VscSend } from 'react-icons/vsc';
 import { comentarioService } from '../../../services/inicio/comentario.service';
 import { useEscapeKey } from '../../../hooks/useEscapeKey';
+import { BotonIcono, Boton } from '../../ui/Boton';
 
 const MAX_MENSAJE = 1000;
 
@@ -69,9 +70,9 @@ export const ComentarioModal: React.FC<Props> = ({ abierto, onClose }) => {
           <h2 id="titulo-comentarios" className="text-lg font-bold">
             Enviar comentarios
           </h2>
-          <button type="button" onClick={cerrar} className="rounded-lg p-1.5 text-white/60 transition-colors hover:bg-white/10 hover:text-white" aria-label="Cerrar">
+          <BotonIcono etiqueta="Cerrar" tono="claro" type="button" onClick={cerrar}>
             <VscClose className="h-5 w-5" />
-          </button>
+          </BotonIcono>
         </div>
 
         {enviado ? (
@@ -81,9 +82,9 @@ export const ComentarioModal: React.FC<Props> = ({ abierto, onClose }) => {
             </div>
             <p className="text-lg font-bold">¡Gracias por tu comentario!</p>
             <p className="text-sm text-white/60">Lo recibimos y lo vamos a revisar.</p>
-            <button type="button" onClick={cerrar} className="mt-2 rounded-xl border border-white/20 bg-primary px-6 py-2.5 text-sm font-bold transition hover:brightness-125">
+            <Boton variante="primary" tamano="lg" className="mt-2 border border-white/20" type="button" onClick={cerrar}>
               Cerrar
-            </button>
+            </Boton>
           </div>
         ) : (
           <form onSubmit={enviar} className="space-y-4 px-6 py-5">
@@ -127,13 +128,12 @@ export const ComentarioModal: React.FC<Props> = ({ abierto, onClose }) => {
             {error && <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">{error}</p>}
 
             <div className="flex justify-end gap-2 pt-1">
-              <button type="button" onClick={cerrar} className="rounded-xl border border-white/10 bg-white/5 px-5 py-2.5 text-sm font-semibold transition-colors hover:bg-white/10">
+              <Boton variante="vidrio" className="text-sm" type="button" onClick={cerrar}>
                 Cancelar
-              </button>
-              <button type="submit" disabled={enviando} className="flex items-center gap-2 rounded-xl border border-white/20 bg-primary px-5 py-2.5 text-sm font-bold transition hover:brightness-125 disabled:cursor-not-allowed disabled:opacity-60">
-                {enviando ? <VscLoading className="h-4 w-4 animate-spin" /> : <VscSend className="h-4 w-4" />}
-                {enviando ? 'Enviando...' : 'Enviar'}
-              </button>
+              </Boton>
+              <Boton variante="primary" cargando={enviando} textoCargando="Enviando..." icono={VscSend} className="border border-white/20 text-sm" type="submit">
+                Enviar
+              </Boton>
             </div>
           </form>
         )}

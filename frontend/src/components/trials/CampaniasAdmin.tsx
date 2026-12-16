@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { VscAdd, VscCheck, VscEdit, VscLock, VscPlay } from 'react-icons/vsc';
 import { useToast } from '../../contexts/ToastContext';
-import { Campania, CampaniaForm, trialsService } from '../../services/trials/trials.service';
+import { Campania, CampaniaForm, trialsService } from '../../services/trials/trials.service';
+import { Boton } from '../ui/Boton';
 
 const msg = (e: any, d: string) => e?.response?.data?.message || e?.message || d;
 const VACIA: CampaniaForm = { nombre: '', ciclo: 'V', anio: new Date().getFullYear() % 100, fecha_inicio: '', fecha_fin: '' };
@@ -49,9 +50,9 @@ export const CampaniasAdmin: React.FC<{ campanias: Campania[]; onCambio: () => v
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <p className="text-xs text-body-color dark:text-body-color-dark">La campaña se elige como filtro en todo Trials. Solo una está activa a la vez.</p>
-        <button type="button" className="btn btn-md btn-primary" onClick={() => setForm({ ...VACIA })}>
+        <Boton type="button" onClick={() => setForm({ ...VACIA })}>
           <VscAdd /> Nueva campaña
-        </button>
+        </Boton>
       </div>
 
       {form && (
@@ -85,12 +86,12 @@ export const CampaniasAdmin: React.FC<{ campanias: Campania[]; onCambio: () => v
             </div>
           </div>
           <div className="flex gap-2">
-            <button type="button" className="btn btn-md btn-primary" disabled={ocupado} onClick={guardar}>
+            <Boton type="button" cargando={ocupado} onClick={guardar}>
               <VscCheck /> Guardar
-            </button>
-            <button type="button" className="btn btn-md btn-secondary" onClick={() => setForm(null)}>
+            </Boton>
+            <Boton type="button" variante="secondary" onClick={() => setForm(null)}>
               Cancelar
-            </button>
+            </Boton>
           </div>
         </section>
       )}
@@ -111,17 +112,17 @@ export const CampaniasAdmin: React.FC<{ campanias: Campania[]; onCambio: () => v
               </span>
             </div>
             <div className="mt-auto flex flex-wrap gap-2">
-              <button type="button" className="btn btn-sm btn-secondary" onClick={() => setForm({ id: c.id, nombre: c.nombre, ciclo: c.ciclo, anio: c.anio, fecha_inicio: c.fecha_inicio || '', fecha_fin: c.fecha_fin || '' })}>
+              <Boton type="button" variante="secondary" tamano="sm" onClick={() => setForm({ id: c.id, nombre: c.nombre, ciclo: c.ciclo, anio: c.anio, fecha_inicio: c.fecha_inicio || '', fecha_fin: c.fecha_fin || '' })}>
                 <VscEdit /> Editar
-              </button>
+              </Boton>
               {c.estado === 'ACTIVA' ? (
-                <button type="button" className="btn btn-sm btn-soft" onClick={() => cambiarEstado(c, 'cerrar')}>
+                <Boton type="button" variante="soft" tamano="sm" onClick={() => cambiarEstado(c, 'cerrar')}>
                   <VscLock /> Cerrar
-                </button>
+                </Boton>
               ) : (
-                <button type="button" className="btn btn-sm btn-soft" onClick={() => cambiarEstado(c, 'activar')}>
+                <Boton type="button" variante="soft" tamano="sm" onClick={() => cambiarEstado(c, 'activar')}>
                   <VscPlay /> Activar
-                </button>
+                </Boton>
               )}
             </div>
           </li>

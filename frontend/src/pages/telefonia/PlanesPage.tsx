@@ -1,4 +1,3 @@
-import { CampoBusqueda } from '@/components/ui/CampoBusqueda';
 import React, { useState, useEffect } from "react";
 import { EncabezadoPagina } from '@/components/ui/EncabezadoPagina';
 import { useLoading } from "@/contexts/LoadingContext";
@@ -7,7 +6,6 @@ import {
   PlanTelefonia,
   Telefonia,
   EstadoPlan,
-  getColorEstadoPlan,
   getNombreEstadoPlan,
 } from "@/services/telefonia/linea.service";
 import InfoModal from "@/components/ui/InfoModal";
@@ -16,10 +14,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import {
   ModalCrearEditarPlan,
 } from "@/components/telefonia/modals";
-import { useModalState, useDataTable } from "@/hooks";
-import { PaginationControl } from "@/components/ui/PaginationControl";
-import { VscAdd, VscEdit, VscChecklist } from "react-icons/vsc";
-import { SkeletonTabla } from '../../components/ui/Skeleton';
+import { useModalState } from "@/hooks";
+import { TablaDatos, BotonFila, EstadoPill } from "@/components/ui/TablaDatos";
+import { VscAdd, VscEdit, VscChecklist } from "react-icons/vsc";
+import { Boton } from '../../components/ui/Boton';
 
 export const PlanesPage: React.FC = () => {
   const { showLoading, hideLoading } = useLoading();
@@ -65,24 +63,6 @@ export const PlanesPage: React.FC = () => {
     costo: "",
     estado: "DISPONIBLE",
     descripcion: "",
-  });
-
-  // Hook DataTable para búsqueda con debounce, filtrado y paginación
-  const {
-    searchTerm: busqueda,
-    setSearchTerm: setBusqueda,
-    paginatedData: planesPaginados,
-    totalFiltered,
-    pagination,
-  } = useDataTable<PlanTelefonia>({
-    data: planes,
-    searchFields: ["nombre", "telefonia_nombre", "descripcion"],
-    pageSize: 10,
-    filterFn: (plan) => {
-      if (filtroTelefonia && plan.telefonia_id !== Number(filtroTelefonia)) return false;
-      if (filtroEstado && plan.estado !== filtroEstado) return false;
-      return true;
-    },
   });
 
   const [cargando, setCargando] = useState(true);
@@ -184,9 +164,15 @@ export const PlanesPage: React.FC = () => {
     }
   };
 
+  const planesFiltrados = planes.filter((plan) => {
+    if (filtroTelefonia && plan.telefonia_id !== Number(filtroTelefonia)) return false;
+    if (filtroEstado && plan.estado !== filtroEstado) return false;
+    return true;
+  });
+
   return (
     <div className="space-y-6 font-fruitela">
-      <EncabezadoPagina icono={VscChecklist} titulo="Planes Telefónicos" descripcion="Administración de planes mensuales por telefonía, control de tarifas y estado de disponibilidad" regresarA="/admin/lineas" acciones={puedeRegistrar ? <button onClick={abrirModalRegistro} className="btn btn-md btn-primary"><VscAdd className="h-4 w-4" />Nuevo Plan</button> : undefined} />
+      <EncabezadoPagina icono={VscChecklist} titulo="Planes Telefónicos" descripcion="Administración de planes mensuales por telefonía, control de tarifas y estado de disponibilidad" regresarA="/admin/lineas" acciones={puedeRegistrar ? <Boton onClick={abrirModalRegistro}><VscAdd className="h-4 w-4" />Nuevo Plan</Boton> : undefined} />
 
       <div className="space-y-6">
           {error && (
@@ -220,144 +206,48 @@ export const PlanesPage: React.FC = () => {
               </p>
             </div>
           </div>
-          <CampoBusqueda tamano="grande" value={busqueda} onChange={setBusqueda} placeholder="Buscar plan: ej. EMPRESARIAL 100..." />
-
-
-          {/* Filtros y Acción */}
-          <div className="tarjeta p-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
-
-              <div>
-                <label className="mb-2 block text-xs font-bold text-black dark:text-white">
-                  Filtrar por telefonía
-                </label>
-                <select
-                  value={filtroTelefonia}
-                  onChange={(e) => setFiltroTelefonia(e.target.value ? Number(e.target.value) : "")}
-                  className="campo"
-                >
+          <TablaDatos
+            filas={planesFiltrados}
+            cargando={cargando}
+            clave={(pl) => pl.id}
+            busqueda={(pl) => `${pl.nombre} ${pl.telefonia_nombre ?? ''} ${pl.descripcion ?? ''}`}
+            placeholder="Buscar plan: ej. EMPRESARIAL 100..."
+            iconoVacio={VscChecklist}
+            vacio="No se encontraron planes registrados con los filtros seleccionados."
+            nombre="planes"
+            colorFila={(pl) => (pl.estado === 'DISPONIBLE' ? 'ok' : 'neutro')}
+            barra={
+              <div className="flex flex-wrap items-center gap-2">
+                <select value={filtroTelefonia} onChange={(e) => setFiltroTelefonia(e.target.value ? Number(e.target.value) : "")} className="campo campo-sm" aria-label="Filtrar por telefonía">
                   <option value="">Todas las telefonías</option>
                   {telefonias.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.nombre}
-                    </option>
+                    <option key={t.id} value={t.id}>{t.nombre}</option>
                   ))}
                 </select>
-              </div>
-
-              <div>
-                <label className="mb-2 block text-xs font-bold text-black dark:text-white">
-                  Filtrar por estado
-                </label>
-                <select
-                  value={filtroEstado}
-                  onChange={(e) => setFiltroEstado(e.target.value as EstadoPlan | "")}
-                  className="campo"
-                >
+                <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value as EstadoPlan | "")} className="campo campo-sm" aria-label="Filtrar por estado">
                   <option value="">Todos los estados</option>
                   <option value="DISPONIBLE">Disponible</option>
                   <option value="NO_DISPONIBLE">No Disponible</option>
                 </select>
               </div>
-            </div>
-          </div>
-
-          {/* Tabla de Planes */}
-          <div className="tarjeta overflow-hidden">
-            {cargando ? (
-              <SkeletonTabla sinMarco filas={8} columnas={6} />
-            ) : (
-              <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead className="border-b border-stroke bg-gray-light/50 font-bold uppercase tracking-wider text-body-color dark:border-stroke-dark dark:bg-gray-dark/50 dark:text-body-color-dark">
-                  <tr>
-                    <th className="px-6 py-4 text-left">
-                      Telefonía
-                    </th>
-                    <th className="px-6 py-4 text-left">
-                      Nombre del Plan
-                    </th>
-                    <th className="px-6 py-4 text-right">
-                      Costo Mensual
-                    </th>
-                    <th className="px-6 py-4 text-center">
-                      Líneas Asignadas
-                    </th>
-                    <th className="px-6 py-4 text-center">
-                      Estado
-                    </th>
-                    <th className="px-6 py-4 text-center">
-                      Acciones
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-stroke dark:divide-stroke-dark">
-                  {planesPaginados.length > 0 ? (
-                    planesPaginados.map((plan) => (
-                      <tr
-                        key={plan.id}
-                        className="hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-                      >
-                        <td className="px-6 py-4 font-bold text-black dark:text-white">
-                          <span className="inline-flex items-center rounded-lg bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">
-                            {plan.telefonia_nombre || "N/A"}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 font-bold text-black dark:text-white text-sm">
-                          {plan.nombre}
-                          {plan.descripcion && (
-                            <p className="text-[10px] font-normal text-body-color dark:text-gray-400 mt-0.5">
-                              {plan.descripcion}
-                            </p>
-                          )}
-                        </td>
-                        <td className="px-6 py-4 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400 text-sm">
-                          Bs. {parseFloat(String(plan.costo)).toFixed(2)}
-                        </td>
-                        <td className="px-6 py-4 text-center font-bold text-black dark:text-white">
-                          {plan.total_lineas || 0}
-                        </td>
-                        <td className="px-6 py-4 text-center">
-                          <span
-                            className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold border ${getColorEstadoPlan(
-                              plan.estado
-                            )}`}
-                          >
-                            {getNombreEstadoPlan(plan.estado)}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4">
-                          <div className="flex items-center justify-center gap-3">
-                            {puedeRegistrar && <button
-                              onClick={() => abrirModalEdicion(plan)}
-                              className="group relative inline-flex items-center justify-center w-8 h-8 rounded-xl bg-amber-500 hover:bg-amber-600 dark:bg-amber-600 dark:hover:bg-amber-700 transition-all text-white shadow-sm hover:shadow-md cursor-pointer"
-                              title="Editar Plan"
-                            >
-                              <VscEdit className="w-4 h-4 text-white" />
-                            </button>}
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan={6} className="px-6 py-8 text-center text-gray-500">
-                        No se encontraron planes registrados con los filtros seleccionados.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-            )}
-
-            {/* Paginación */}
-            {!cargando && <PaginationControl
-              pagination={pagination}
-              totalItems={totalFiltered}
-              itemName="planes"
-            />}
-          </div>
+            }
+            columnas={[
+              { titulo: 'Telefonía', render: (pl) => <span className="inline-flex items-center rounded-lg bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary dark:text-white">{pl.telefonia_nombre || 'N/A'}</span> },
+              {
+                titulo: 'Nombre del Plan',
+                render: (pl) => (
+                  <>
+                    <span className="text-sm font-bold">{pl.nombre}</span>
+                    {pl.descripcion && <p className="mt-0.5 text-[10px] font-normal text-body-color dark:text-gray-400">{pl.descripcion}</p>}
+                  </>
+                ),
+              },
+              { titulo: 'Costo Mensual', derecha: true, render: (pl) => <span className="font-mono text-sm font-bold text-emerald-600 dark:text-emerald-400">Bs. {parseFloat(String(pl.costo)).toFixed(2)}</span> },
+              { titulo: 'Líneas Asignadas', derecha: true, render: (pl) => <span className="font-bold">{pl.total_lineas || 0}</span> },
+              { titulo: 'Estado', render: (pl) => <EstadoPill tono={pl.estado === 'DISPONIBLE' ? 'ok' : 'neutro'}>{getNombreEstadoPlan(pl.estado)}</EstadoPill> },
+            ]}
+            acciones={puedeRegistrar ? (pl) => <BotonFila icono={VscEdit} titulo="Editar Plan" tono="aviso" onClick={() => abrirModalEdicion(pl)} /> : undefined}
+          />
         </div>
 
       {/* Modales Modularizados de Plan */}

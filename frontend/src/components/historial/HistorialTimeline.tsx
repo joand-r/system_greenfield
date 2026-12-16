@@ -5,6 +5,7 @@ import { formatFechaHora } from '../../utils/fecha';
 import { SegmentedSwitch } from '../ui/SegmentedSwitch';
 import { HistorialTabla } from './HistorialTabla';
 import { SkeletonTimeline } from '../ui/Skeleton';
+import { BotonLink } from '../ui/Controles';
 
 export type VistaHistorial = 'timeline' | 'tabla';
 const CLAVE_VISTA = 'historial-vista';
@@ -90,9 +91,9 @@ export const HistorialTimeline: React.FC<Props> = ({ items, cargando, vacio = 'A
     content:
       it.detalle ??
       (it.onDetalle && (
-        <button type="button" onClick={it.onDetalle} className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline dark:text-white">
+        <BotonLink type="button" onClick={it.onDetalle}>
           Ver detalle completo <VscArrowRight className="h-3.5 w-3.5" />
-        </button>
+        </BotonLink>
       )),
   }));
 

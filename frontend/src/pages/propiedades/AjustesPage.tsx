@@ -12,7 +12,8 @@ import { useToast } from '../../contexts/ToastContext';
 import { usePropiedades } from '../../services/propiedades/usePropiedades';
 import { cant, fechaCorta } from '../../components/propiedades/format';
 import { hoyISO } from '../../utils/fecha';
-import type { Ajuste, Conteo, IncidenteItem, TipoIncidente } from '../../components/propiedades/types';
+import type { Ajuste, Conteo, IncidenteItem, TipoIncidente } from '../../components/propiedades/types';
+import { Boton } from '../../components/ui/Boton';
 
 type Vista = 'conteos' | 'ajustes' | 'incidentes';
 const TIPO_INCIDENTE: Record<TipoIncidente, string> = { dano: 'Daño', perdida: 'Pérdida', robo: 'Robo' };
@@ -44,7 +45,7 @@ export const AjustesPage: React.FC = () => {
     { titulo: 'Ítems', derecha: true, render: (c) => c.lineas.length },
     { titulo: 'Diferencias', derecha: true, render: (c) => c.lineas.filter((l) => l.contado != null && l.contado !== l.sistema).length },
     { titulo: 'Estado', render: (c) => <Insignia tono={c.estado === 'abierta' ? 'aviso' : 'ok'}>{c.estado === 'abierta' ? 'Abierto' : 'Cerrado'}</Insignia> },
-    { titulo: 'Acciones', derecha: true, render: (c) => <button type="button" onClick={() => setConteoId(c.id)} className="btn btn-sm btn-soft">{c.estado === 'abierta' ? <><VscEdit className="h-3.5 w-3.5" /> Continuar</> : 'Ver'}</button> },
+    { titulo: 'Acciones', derecha: true, render: (c) => <Boton type="button" onClick={() => setConteoId(c.id)} variante="soft" tamano="sm">{c.estado === 'abierta' ? <><VscEdit className="h-3.5 w-3.5" /> Continuar</> : 'Ver'}</Boton> },
   ];
   const colAjustes: Columna<Ajuste>[] = [
     { titulo: 'Fecha', render: (a) => fechaCorta(a.fecha) },
@@ -99,17 +100,17 @@ export const AjustesPage: React.FC = () => {
       acciones={
         p.puede.registrar &&
         (vista === 'conteos' ? (
-          <button type="button" onClick={() => setAbrirDep('')} className="btn btn-md btn-primary">
+          <Boton type="button" onClick={() => setAbrirDep('')}>
             <VscAdd className="h-4 w-4" /> Abrir conteo
-          </button>
+          </Boton>
         ) : vista === 'incidentes' ? (
-          <button type="button" onClick={() => setIncidenteAbierto(true)} className="btn btn-md btn-primary">
+          <Boton type="button" onClick={() => setIncidenteAbierto(true)}>
             <VscWarning className="h-4 w-4" /> Registrar incidente
-          </button>
+          </Boton>
         ) : (
-          <button type="button" onClick={() => setForm({ depositoId: '', itemId: '', signo: '-', cantidad: '', motivoId: '', nota: '' })} className="btn btn-md btn-primary">
+          <Boton type="button" onClick={() => setForm({ depositoId: '', itemId: '', signo: '-', cantidad: '', motivoId: '', nota: '' })}>
             <VscAdd className="h-4 w-4" /> Nuevo ajuste
-          </button>
+          </Boton>
         ))
       }
     >
@@ -152,11 +153,10 @@ export const AjustesPage: React.FC = () => {
         <ModalBase isOpen titulo={`Conteo de ${dep(conteo.depositoId)}`} subtitulo={`${fechaCorta(conteo.fecha)} · ${conteo.estado === 'abierta' ? 'Anota lo que cuentas de cada ítem' : 'Cerrado'}`} icono={VscChecklist} ancho="lg" onClose={() => setConteoId(null)}
           pie={
             <>
-              <button type="button" onClick={() => setConteoId(null)} className="btn btn-md btn-secondary">Cerrar ventana</button>
+              <Boton type="button" onClick={() => setConteoId(null)} variante="secondary">Cerrar ventana</Boton>
               {conteo.estado === 'abierta' && p.puede.registrar && (
-                <button
+                <Boton
                   type="button"
-                  className="btn btn-md btn-primary"
                   onClick={async () => {
                     for (const itemId of Object.keys(borrador).map(Number)) await guardarLinea(conteo.id, itemId);
                     const r = await p.a.cerrarConteo(conteo.id);
@@ -165,50 +165,53 @@ export const AjustesPage: React.FC = () => {
                   }}
                 >
                   Cerrar conteo y ajustar
-                </button>
+                </Boton>
               )}
             </>
           }
         >
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-stroke font-bold uppercase text-body-color dark:border-stroke-dark">
-              <tr>
-                <th className="py-2">Ítem</th>
-                <th className="py-2 text-right">En el sistema</th>
-                <th className="py-2 text-right">Contado</th>
-                <th className="py-2 text-right">Diferencia</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stroke dark:divide-stroke-dark">
-              {conteo.lineas.map((l) => {
-                const it = item(l.itemId);
-                const dif = l.contado == null ? null : l.contado - l.sistema;
-                return (
-                  <tr key={l.itemId}>
-                    <td className="py-2 font-bold">{it?.nombre}</td>
-                    <td className="py-2 text-right">{cant(l.sistema)}</td>
-                    <td className="py-2 text-right">
-                      {conteo.estado === 'abierta' ? (
-                        <input
-                          type="number"
-                          min="0"
-                          step="any"
-                          value={borrador[l.itemId] ?? l.contado ?? ''}
-                          onChange={(e) => (MODO_DEMO ? void p.a.anotarConteo(conteo.id, l.itemId, e.target.value === '' ? null : Number(e.target.value)) : setBorrador({ ...borrador, [l.itemId]: e.target.value }))}
-                          onBlur={() => void guardarLinea(conteo.id, l.itemId)}
-                          className="campo campo-sm ml-auto w-24 text-right"
-                          aria-label={`Contado de ${it?.nombre}`}
-                        />
-                      ) : (
-                        cant(l.contado)
-                      )}
-                    </td>
-                    <td className={`py-2 text-right font-bold ${dif ? (dif < 0 ? 'text-red-600 dark:text-red-400' : 'text-primary dark:text-white') : ''}`}>{dif == null ? '—' : dif > 0 ? `+${cant(dif)}` : cant(dif)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className="tabla-modal">
+            <TablaDatos
+              compacta
+              sinMarco
+              filas={conteo.lineas}
+              clave={(l) => l.itemId}
+              porPagina={1000}
+              nombre="ítems"
+              colorFila={(l) => (l.contado == null || l.contado === l.sistema ? 'neutro' : l.contado < l.sistema ? 'peligro' : 'ok')}
+              columnas={[
+                { titulo: 'Ítem', render: (l) => <b>{item(l.itemId)?.nombre}</b> },
+                { titulo: 'En el sistema', derecha: true, render: (l) => cant(l.sistema) },
+                {
+                  titulo: 'Contado',
+                  derecha: true,
+                  render: (l) =>
+                    conteo.estado === 'abierta' ? (
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        value={borrador[l.itemId] ?? l.contado ?? ''}
+                        onChange={(e) => (MODO_DEMO ? void p.a.anotarConteo(conteo.id, l.itemId, e.target.value === '' ? null : Number(e.target.value)) : setBorrador({ ...borrador, [l.itemId]: e.target.value }))}
+                        onBlur={() => void guardarLinea(conteo.id, l.itemId)}
+                        className="campo campo-sm ml-auto w-24 text-right"
+                        aria-label={`Contado de ${item(l.itemId)?.nombre}`}
+                      />
+                    ) : (
+                      cant(l.contado)
+                    ),
+                },
+                {
+                  titulo: 'Diferencia',
+                  derecha: true,
+                  render: (l) => {
+                    const dif = l.contado == null ? null : l.contado - l.sistema;
+                    return <span className={`font-bold ${dif ? (dif < 0 ? 'text-red-600 dark:text-red-400' : 'text-primary dark:text-white') : ''}`}>{dif == null ? '—' : dif > 0 ? `+${cant(dif)}` : cant(dif)}</span>;
+                  },
+                },
+              ]}
+            />
+          </div>
         </ModalBase>
       )}
 

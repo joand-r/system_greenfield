@@ -6,7 +6,8 @@ import { EncabezadoPagina } from '../ui/EncabezadoPagina';
 import { CampoFormulario } from '../ui/CampoFormulario';
 import SearchableSelect from '../ui/SearchableSelect';
 import { usePropiedades } from '../../services/propiedades/usePropiedades';
-import { cant } from './format';
+import { cant } from './format';
+import { Boton, BotonIcono } from '../ui/Boton';
 
 /** Aviso mientras el módulo usa datos de ejemplo en memoria (antes de conectar el servidor) */
 export const AvisoDemo: React.FC = () =>
@@ -96,9 +97,9 @@ export const PaginaProp: React.FC<PaginaProps> = ({ titulo, descripcion, icono, 
             <>
               <p className="font-bold text-red-600">No se pudo cargar Propiedades</p>
               <p className="max-w-md text-xs">{carga.error}</p>
-              <button type="button" onClick={() => void recargar()} className="btn btn-md btn-primary">
+              <Boton type="button" onClick={() => void recargar()}>
                 Reintentar
-              </button>
+              </Boton>
             </>
           ) : (
             <p className="animate-pulse font-bold">Cargando Propiedades…</p>
@@ -194,7 +195,7 @@ export const EditorLineas: React.FC<EditorProps> = ({ lineas, onChange, items, c
         const disp = it && disponible ? disponible(it.id) : null;
         const pasa = disp != null && Number(l.cantidad) > disp;
         return (
-          <div key={i} className="rounded-xl border border-stroke p-3 dark:border-stroke-dark">
+          <div key={i} className="bloque">
             <div className={`grid items-end gap-2 ${conDetalle ? 'sm:grid-cols-[1fr_7rem_1fr_auto]' : 'sm:grid-cols-[1fr_7rem_7rem_auto]'}`}>
               <SearchableSelect
                 placeholder="Ítem"
@@ -219,9 +220,9 @@ export const EditorLineas: React.FC<EditorProps> = ({ lineas, onChange, items, c
               ) : (
                 <span className="hidden sm:block" />
               )}
-              <button type="button" onClick={() => onChange(lineas.filter((_, k) => k !== i))} aria-label="Quitar ítem" className="cursor-pointer rounded-lg p-2 text-red-500 transition-colors hover:bg-red-500/10">
+              <BotonIcono type="button" onClick={() => onChange(lineas.filter((_, k) => k !== i))} etiqueta="Quitar ítem" tono="peligro" tamano="lg">
                 <VscClose className="h-4 w-4" />
-              </button>
+              </BotonIcono>
             </div>
             {disp != null && it && (
               <p className={`mt-1.5 text-[11px] ${pasa ? 'font-bold text-red-600 dark:text-red-400' : 'text-body-color dark:text-body-color-dark'}`}>
@@ -232,9 +233,9 @@ export const EditorLineas: React.FC<EditorProps> = ({ lineas, onChange, items, c
           </div>
         );
       })}
-      <button type="button" onClick={() => onChange([...lineas, { itemId: '', cantidad: '', costo: '', detalle: '' }])} className="btn btn-sm btn-soft">
+      <Boton type="button" onClick={() => onChange([...lineas, { itemId: '', cantidad: '', costo: '', detalle: '' }])} variante="soft" tamano="sm">
         <VscAdd className="h-4 w-4" /> {textoAgregar}
-      </button>
+      </Boton>
     </div>
   );
 };
@@ -254,19 +255,19 @@ export const CampoNota: React.FC<{ value: string; onChange: (v: string) => void;
 /** Botones del pie de los modales (Cancelar / Guardar) */
 export const PieModal: React.FC<{ onCancelar: () => void; texto?: string; textoCancelar?: string; deshabilitado?: boolean }> = ({ onCancelar, texto = 'Guardar', textoCancelar = 'Cancelar', deshabilitado }) => (
   <>
-    <button type="button" onClick={onCancelar} className="btn btn-md btn-secondary">
+    <Boton type="button" onClick={onCancelar} variante="secondary">
       {textoCancelar}
-    </button>
-    <button type="submit" disabled={deshabilitado} className="btn btn-md btn-primary">
+    </Boton>
+    <Boton type="submit" disabled={deshabilitado}>
       {texto}
-    </button>
+    </Boton>
   </>
 );
 
 /** Fila "etiqueta: valor" de los detalles */
 export const Dato: React.FC<{ etiqueta: string; children: React.ReactNode }> = ({ etiqueta, children }) => (
-  <div>
-    <p className="text-[10px] font-bold uppercase tracking-wider text-body-color dark:text-body-color-dark">{etiqueta}</p>
-    <p className="text-xs font-semibold text-black dark:text-white">{children}</p>
+  <div className="rounded-xl border border-stroke bg-gray-light/50 px-3 py-2.5 dark:border-white/15 dark:bg-white/[0.06]">
+    <p className="text-[10px] font-bold uppercase tracking-wider text-body-color dark:text-gray-300">{etiqueta}</p>
+    <p className="mt-0.5 text-sm font-bold text-black dark:text-white">{children}</p>
   </div>
 );

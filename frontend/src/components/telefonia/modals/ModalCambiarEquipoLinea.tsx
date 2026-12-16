@@ -1,6 +1,8 @@
 import React from 'react';
 import { Linea, CelularLinea } from '../../../services/telefonia/linea.service';
-import { VscDeviceMobile, VscClose, VscAdd } from 'react-icons/vsc';
+import { VscDeviceMobile, VscClose, VscAdd } from 'react-icons/vsc';
+import { Boton, BotonIcono } from '../../ui/Boton';
+import { BotonLink } from '../../ui/Controles';
 
 interface ModalCambiarEquipoLineaProps {
   isOpen: boolean;
@@ -51,13 +53,13 @@ export const ModalCambiarEquipoLinea: React.FC<ModalCambiarEquipoLineaProps> = (
               </p>
             </div>
           </div>
-          <button
+          <BotonIcono
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
+            etiqueta="Cerrar"
           >
             <VscClose className="w-5 h-5" />
-          </button>
+          </BotonIcono>
         </div>
 
         {/* Form */}
@@ -98,14 +100,13 @@ export const ModalCambiarEquipoLinea: React.FC<ModalCambiarEquipoLineaProps> = (
                   Seleccionar Nuevo Equipo Celular <span className="text-red-500">*</span>
                 </label>
                 {onCrearCelularClick && (
-                  <button
+                  <BotonLink tamano="xs"
                     type="button"
                     onClick={onCrearCelularClick}
-                    className="text-[11px] font-bold text-primary hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <VscAdd className="w-3.5 h-3.5" />
                     Nuevo Celular
-                  </button>
+                  </BotonLink>
                 )}
               </div>
 
@@ -188,19 +189,18 @@ export const ModalCambiarEquipoLinea: React.FC<ModalCambiarEquipoLineaProps> = (
 
           {/* Footer */}
           <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-white/5 shrink-0">
-            <button
+            <Boton
               type="button"
               onClick={onClose}
-              className="btn btn-md btn-secondary"
+              variante="secondary"
             >
               Cancelar
-            </button>
-            <button
+            </Boton>
+            <Boton
               type="submit"
-              className="rounded-xl bg-indigo-600 px-5 py-2 text-xs font-bold text-white shadow-md hover:bg-indigo-700 transition-all cursor-pointer shadow-indigo-600/20"
             >
               Guardar Cambio de Equipo
-            </button>
+            </Boton>
           </div>
         </form>
       </div>

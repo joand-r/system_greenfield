@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { VideoBackground, ComentarioModal } from '../../components/inicio/home';
 import { MarcaGreenfield } from '../../components/marca';
 import { Loading } from '../../components/ui/Loading';
+import { Boton } from '../../components/ui/Boton';
 
 // Videos de fondo: se reproducen en orden con fundido. Para agregar otro, copiarlo a public/videos y sumarlo aquí.
 const VIDEOS = ['/videos/campo.mp4', '/videos/campo2.mp4', '/videos/campo3.mp4'];
@@ -59,13 +60,12 @@ export const HomePage: React.FC = () => {
             >
               {isAuthenticated ? 'Ir al sistema' : 'Iniciar Sesión'}
             </Link>
-            <button
+            <Boton variante="vidrio" tamano="lg" className="bg-black/70 enabled:hover:bg-black/80"
               type="button"
               onClick={() => setComentariosAbierto(true)}
-              className="rounded-xl border border-white/10 bg-black/70 px-6 py-3 text-sm font-bold text-white transition hover:bg-black/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             >
               Enviar Comentarios
-            </button>
+            </Boton>
           </div>
         </div>
       </main>

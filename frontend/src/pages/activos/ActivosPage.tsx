@@ -1,4 +1,3 @@
-import { CampoBusqueda } from '@/components/ui/CampoBusqueda';
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina';
@@ -26,7 +25,9 @@ import { CARPETAS_IMAGEN } from '../../config';
 import InfoModal from '../../components/ui/InfoModal';
 import { ModalDetalleActivo } from '../../components/activos/modals/ModalDetalleActivo';
 import { ModalEditarActivo, EditActivoFormData } from '../../components/activos/modals/ModalEditarActivo';
-import { SkeletonTabla } from '../../components/ui/Skeleton';
+import { TablaDatos, BotonFila, EstadoPill } from '../../components/ui/TablaDatos';
+import { Pestanas } from '../../components/ui/Pestanas';
+import { tonoEstadoActivo } from '../../utils/tonosEstado';
 import {
   VscPackage,
   VscAdd,
@@ -37,7 +38,7 @@ import {
   VscTag,
   VscClose,
 } from 'react-icons/vsc';
-import { usePaginada } from '../../hooks/usePaginada';
+import { BotonIcono } from '../../components/ui/Boton';
 
 export const ActivosPage: React.FC = () => {
   const { showLoading, hideLoading } = useLoading();
@@ -46,7 +47,6 @@ export const ActivosPage: React.FC = () => {
   const puedeRegistrar = tienePermiso('activos_registrar');
 
   const [activos, setActivos] = useState<Activo[]>([]);
-  const [busqueda, setBusqueda] = useState('');
   const [filtroTipo, setFiltroTipo] = useState<TipoActivo | ''>('');
   const [filtroClasificacion, setFiltroClasificacion] = useState<ClasificacionActivo | ''>('');
   const [vista, setVista] = useState<'servicio' | 'bajas' | 'transferidos' | 'todos'>('servicio');
@@ -110,7 +110,6 @@ export const ActivosPage: React.FC = () => {
 
   const cambiarVista = (v: 'servicio' | 'bajas' | 'transferidos' | 'todos') => {
     setVista(v);
-    setBusqueda('');
     setFiltroTipo('');
     cargarActivos(v);
   };
@@ -219,18 +218,16 @@ export const ActivosPage: React.FC = () => {
       toast.error('Archivo inválido', 'Selecciona una imagen válida');
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error('Archivo muy grande', 'La imagen no debe superar 5MB');
+    const { compressImage, MAX_MB_ORIGINAL } = await import('../../utils/image');
+    if (file.size > MAX_MB_ORIGINAL * 1024 * 1024) {
+      toast.error('Archivo muy grande', `La imagen no debe superar ${MAX_MB_ORIGINAL} MB`);
       return;
     }
-    const reader = new FileReader();
-    reader.onloadend = () => setEditImagenPreview(reader.result as string);
-    reader.readAsDataURL(file);
 
     setEditSubiendoImagen(true);
     try {
-      const { compressImage } = await import('../../utils/image');
-      const base64 = await compressImage(file);
+      const base64 = await compressImage(file); // se reduce en el navegador (máx. 4 MB) antes de subir
+      setEditImagenPreview(base64);
       const result = await uploadService.uploadImage(base64, CARPETAS_IMAGEN.ACTIVOS);
       setEditFormData(prev => ({ ...prev, imagen: result.url }));
       toast.success('Imagen subida', 'La imagen se ha subido correctamente');
@@ -331,19 +328,6 @@ export const ActivosPage: React.FC = () => {
     }
   };
 
-  const getColorEstado = (estado: string) => {
-    switch (estado) {
-      case 'NUEVO': return 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400';
-      case 'USADO': return 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400';
-      case 'DISPONIBLE': return 'bg-teal-100 text-teal-800 dark:bg-teal-500/20 dark:text-teal-300';
-      case 'DANADO': return 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400';
-      case 'DONADO': return 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400';
-      case 'VENDIDO': return 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400';
-      case 'TRANSFERIR': return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400';
-      default: return 'bg-gray-100 text-gray-800';
-    }
-  };
-
   const tiposActivos: TipoActivo[] = [
     'EDIFICACION',
     'ELECTRODOMESTICO',
@@ -363,16 +347,10 @@ export const ActivosPage: React.FC = () => {
   ];
 
   const activosFiltrados = (activos || []).filter((activo) => {
-    const cumpleBusqueda =
-      activo.nombre.toLowerCase().includes(busqueda.toLowerCase()) ||
-      activo.codigo.toLowerCase().includes(busqueda.toLowerCase()) ||
-      (activo.placa || '').toLowerCase().includes(busqueda.toLowerCase());
     const cumpleTipo = filtroTipo === '' || activo.tipo_activo === filtroTipo;
     const cumpleClasificacion = filtroClasificacion === '' || activo.clasificacion === filtroClasificacion;
-    return cumpleBusqueda && cumpleTipo && cumpleClasificacion;
+    return cumpleTipo && cumpleClasificacion;
   });
-
-  const pag = usePaginada(activosFiltrados, 10, 'activos');
 
   return (
     <div className="space-y-6 font-fruitela">
@@ -399,173 +377,100 @@ export const ActivosPage: React.FC = () => {
           {error}
         </div>
       )}
-      <CampoBusqueda tamano="grande" value={busqueda} onChange={setBusqueda} placeholder="Buscar por código, nombre o placa..." />
-
-
-      {/* Pestañas de Vista */}
-      <div className="flex flex-col gap-3 tarjeta p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-1.5 rounded-xl bg-gray-light p-1 dark:bg-gray-dark">
-          {[
-            { id: 'servicio', label: 'En Servicio' },
-            { id: 'transferidos', label: 'Transferidos' },
-            { id: 'bajas', label: 'Bajas' },
-            { id: 'todos', label: 'Todos' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => cambiarVista(tab.id as any)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
-                vista === tab.id
-                  ? 'bg-white text-primary shadow-sm dark:bg-dark dark:text-white'
-                  : 'text-body-color hover:text-black dark:text-body-color-dark dark:hover:text-white'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={filtroTipo}
-            onChange={(e) => setFiltroTipo(e.target.value as TipoActivo | '')}
-            className="campo campo-sm"
-          >
-            <option value="">Todos los tipos</option>
-            {tiposActivos.map((tipo) => (
-              <option key={tipo} value={tipo}>
-                {getNombreTipoActivo(tipo)}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={filtroClasificacion}
-            onChange={(e) => setFiltroClasificacion(e.target.value as ClasificacionActivo | '')}
-            className="campo campo-sm"
-          >
-            <option value="">Todas las clasificaciones</option>
-            {CLASIFICACIONES.map((op) => (
-              <option key={op.valor} value={op.valor}>{op.nombre}</option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {/* Tabla de Activos */}
-      <div className="overflow-hidden tarjeta">
-        {cargando ? (
-          <SkeletonTabla sinMarco filas={8} columnas={7} />
-        ) : activosFiltrados.length === 0 ? (
-          <div className="flex h-64 flex-col items-center justify-center gap-2 text-body-color">
-            <VscPackage className="h-10 w-10 stroke-1" />
-            <p className="text-sm font-semibold">No se encontraron activos para los criterios seleccionados</p>
-          </div>
-        ) : (
-          <>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-stroke bg-gray-light/50 font-bold uppercase tracking-wider text-body-color dark:border-stroke-dark dark:bg-gray-dark/50 dark:text-body-color-dark">
-                <tr>
-                  <th className="px-6 py-4">Código</th>
-                  <th className="px-6 py-4">Nombre</th>
-                  {filtroTipo === 'VEHICULO' && <th className="px-6 py-4">Placa</th>}
-                  <th className="px-6 py-4">Tipo</th>
-                  <th className="px-6 py-4">Clasificación</th>
-                  <th className="px-6 py-4">Ubicación</th>
-                  <th className="px-6 py-4">Marca</th>
-                  <th className="px-6 py-4">Estado</th>
-                  <th className="px-6 py-4 text-right">Acciones</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-stroke dark:divide-stroke-dark">
-                {pag.visibles.map((activo) => (
-                  <tr
-                    key={activo.id}
-                    className="transition-colors hover:bg-gray-light/30 dark:hover:bg-gray-dark/30"
-                  >
-                    <td className="px-6 py-4 font-mono font-bold text-primary dark:text-white">
-                      {activo.codigo}
-                    </td>
-                    <td className="px-6 py-4 font-semibold text-black dark:text-white">
-                      {activo.nombre}
-                      {filtroTipo !== 'VEHICULO' && activo.placa && (
-                        <span className="ml-2 whitespace-nowrap rounded border border-black/15 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-body-color dark:border-white/20 dark:text-body-color-dark">
-                          {activo.placa}
-                        </span>
-                      )}
-                    </td>
-                    {filtroTipo === 'VEHICULO' && (
-                      <td className="px-6 py-4">
-                        {activo.placa ? (
-                          <span className="whitespace-nowrap rounded-md border border-black/15 bg-white px-2 py-0.5 font-mono text-xs font-bold uppercase tracking-wider text-black dark:border-white/20 dark:bg-white/10 dark:text-white">
-                            {activo.placa}
-                          </span>
-                        ) : (
-                          <span className="text-body-color/50 dark:text-body-color-dark/50">—</span>
-                        )}
-                      </td>
-                    )}
-                    <td className="px-6 py-4">
-                      <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary dark:bg-primary/20 dark:text-white">
-                        {getNombreTipoActivo(activo.tipo_activo)}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold border ${getColorClasificacion(activo.clasificacion)}`}>
-                        {getNombreClasificacion(activo.clasificacion)}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-body-color dark:text-body-color-dark">
-                      <div className="flex items-center gap-1.5">
-                        <VscLocation className="h-3.5 w-3.5 text-primary" />
-                        <span>{activo.lugar_nombre || 'Sin asignar'}</span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 text-body-color dark:text-body-color-dark">
-                      <div className="flex items-center gap-1.5">
-                        <VscTag className="h-3.5 w-3.5" />
-                        <span>{activo.marca_nombre || 'N/A'}</span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className={`inline-flex items-center rounded-xl px-2.5 py-0.5 text-[11px] font-bold ${getColorEstado(activo.estado || '')}`}>
-                        {getNombreEstadoActivo(activo.estado || '')}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          onClick={() => verDetalle(activo)}
-                          className="rounded-lg p-1.5 text-primary hover:bg-primary/10 transition-colors cursor-pointer"
-                          title="Ver Detalle"
-                        >
-                          <VscEye className="h-4 w-4" />
-                        </button>
-                        {puedeRegistrar && <button
-                          onClick={() => iniciarEdicion(activo)}
-                          className="rounded-lg p-1.5 text-amber-500 hover:bg-amber-500/10 transition-colors cursor-pointer"
-                          title="Editar Activo"
-                        >
-                          <VscEdit className="h-4 w-4" />
-                        </button>}
-                        {puedeRegistrar && <button
-                          onClick={() => setModalInfo(true)}
-                          className="rounded-lg p-1.5 text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
-                          title="Eliminar Activo"
-                        >
-                          <VscTrash className="h-4 w-4" />
-                        </button>}
-                      </div>
-                    </td>
-                  </tr>
+      <TablaDatos
+        filas={activosFiltrados}
+        cargando={cargando}
+        clave={(a) => a.id}
+        busqueda={(a) => `${a.nombre} ${a.codigo} ${a.placa ?? ''}`}
+        placeholder="Buscar por código, nombre o placa..."
+        iconoVacio={VscPackage}
+        vacio="No se encontraron activos para los criterios seleccionados"
+        nombre="activos"
+        colorFila={(a) => tonoEstadoActivo(a.estado)}
+        barra={
+          <div className="flex w-full flex-wrap items-center justify-between gap-3">
+            <Pestanas
+              valor={vista}
+              onCambio={cambiarVista}
+              opciones={[
+                { id: 'servicio', label: 'En Servicio' },
+                { id: 'transferidos', label: 'Transferidos' },
+                { id: 'bajas', label: 'Bajas' },
+                { id: 'todos', label: 'Todos' },
+              ]}
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value as TipoActivo | '')} className="campo campo-sm">
+                <option value="">Todos los tipos</option>
+                {tiposActivos.map((tipo) => (
+                  <option key={tipo} value={tipo}>{getNombreTipoActivo(tipo)}</option>
                 ))}
-              </tbody>
-            </table>
+              </select>
+              <select value={filtroClasificacion} onChange={(e) => setFiltroClasificacion(e.target.value as ClasificacionActivo | '')} className="campo campo-sm">
+                <option value="">Todas las clasificaciones</option>
+                {CLASIFICACIONES.map((op) => (
+                  <option key={op.valor} value={op.valor}>{op.nombre}</option>
+                ))}
+              </select>
+            </div>
           </div>
-          {pag.pie}
+        }
+        columnas={[
+          { titulo: 'Código', render: (a) => <span className="font-mono font-bold text-primary dark:text-white">{a.codigo}</span> },
+          {
+            titulo: 'Nombre',
+            render: (a) => (
+              <span className="font-semibold">
+                {a.nombre}
+                {filtroTipo !== 'VEHICULO' && a.placa && (
+                  <span className="ml-2 whitespace-nowrap rounded border border-black/15 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-body-color dark:border-white/20 dark:text-body-color-dark">
+                    {a.placa}
+                  </span>
+                )}
+              </span>
+            ),
+          },
+          ...(filtroTipo === 'VEHICULO'
+            ? [{
+                titulo: 'Placa',
+                render: (a: Activo) =>
+                  a.placa ? (
+                    <span className="whitespace-nowrap rounded-md border border-black/15 bg-white px-2 py-0.5 font-mono text-xs font-bold uppercase tracking-wider text-black dark:border-white/20 dark:bg-white/10 dark:text-white">{a.placa}</span>
+                  ) : (
+                    <span className="text-body-color/50 dark:text-body-color-dark/50">—</span>
+                  ),
+              }]
+            : []),
+          { titulo: 'Tipo', render: (a) => <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary dark:bg-primary/20 dark:text-white">{getNombreTipoActivo(a.tipo_activo)}</span> },
+          { titulo: 'Clasificación', render: (a) => <span className={`rounded-md border px-2 py-0.5 text-[11px] font-bold ${getColorClasificacion(a.clasificacion)}`}>{getNombreClasificacion(a.clasificacion)}</span> },
+          {
+            titulo: 'Ubicación',
+            render: (a) => (
+              <span className="inline-flex items-center gap-1.5 text-body-color dark:text-body-color-dark">
+                <VscLocation className="h-3.5 w-3.5 text-primary" />
+                {a.lugar_nombre || 'Sin asignar'}
+              </span>
+            ),
+          },
+          {
+            titulo: 'Marca',
+            render: (a) => (
+              <span className="inline-flex items-center gap-1.5 text-body-color dark:text-body-color-dark">
+                <VscTag className="h-3.5 w-3.5" />
+                {a.marca_nombre || 'N/A'}
+              </span>
+            ),
+          },
+          { titulo: 'Estado', render: (a) => <EstadoPill tono={tonoEstadoActivo(a.estado)}>{getNombreEstadoActivo(a.estado || '')}</EstadoPill> },
+        ]}
+        acciones={(a) => (
+          <>
+            <BotonFila icono={VscEye} titulo="Ver Detalle" tono="info" onClick={() => verDetalle(a)} />
+            {puedeRegistrar && <BotonFila icono={VscEdit} titulo="Editar Activo" tono="aviso" onClick={() => iniciarEdicion(a)} />}
+            {puedeRegistrar && <BotonFila icono={VscTrash} titulo="Eliminar Activo" tono="peligro" onClick={() => setModalInfo(true)} />}
           </>
         )}
-      </div>
+      />
 
       {/* Modal Detalle Activo */}
       <ModalDetalleActivo
@@ -623,12 +528,11 @@ export const ActivosPage: React.FC = () => {
           onClick={() => setImagenFullscreen(false)}
         >
           <div className="relative max-w-4xl max-h-[90vh] flex flex-col items-center">
-            <button
+            <BotonIcono etiqueta="Cerrar" tono="claro" className="absolute -top-10 right-0 p-2 text-white"
               onClick={() => setImagenFullscreen(false)}
-              className="absolute -top-10 right-0 text-white hover:text-gray-300 transition-colors p-2 cursor-pointer"
             >
               <VscClose className="w-6 h-6" />
-            </button>
+            </BotonIcono>
             <img
               src={activoSeleccionado.imagen}
               alt={activoSeleccionado.nombre}

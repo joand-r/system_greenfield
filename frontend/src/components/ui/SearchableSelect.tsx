@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import { VscChevronDown, VscSearch } from "react-icons/vsc";
+import { BotonLibre } from './Controles';
 
 interface OptionItem {
   id: string | number;
@@ -89,7 +90,7 @@ export default function SearchableSelect({
         </div>
       )}
 
-      <button
+      <BotonLibre
         type="button"
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
@@ -102,7 +103,7 @@ export default function SearchableSelect({
           }
         </span>
         <VscChevronDown className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
-      </button>
+      </BotonLibre>
 
       {isOpen && pos && createPortal(
         <div
@@ -129,7 +130,7 @@ export default function SearchableSelect({
             {filteredOptions.length > 0 ? (
               filteredOptions.map((opt) => (
                 <li key={opt.id}>
-                  <button
+                  <BotonLibre
                     type="button"
                     onClick={() => handleSelect(opt.id)}
                     className={`w-full text-left px-4 py-2 text-xs transition-colors hover:bg-primary/5 hover:text-primary dark:hover:bg-primary/10 flex flex-col ${
@@ -144,7 +145,7 @@ export default function SearchableSelect({
                         {opt.sublabel}
                       </span>
                     )}
-                  </button>
+                  </BotonLibre>
                 </li>
               ))
             ) : (

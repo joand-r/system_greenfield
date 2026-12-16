@@ -1,6 +1,8 @@
 import React from 'react';
 import { CelularLinea, getColorEstadoCelular, getNombreEstadoCelular } from '../../../services/telefonia/linea.service';
-import { VscDeviceMobile, VscClose } from 'react-icons/vsc';
+import { TablaDatos } from '../../ui/TablaDatos';
+import { VscDeviceMobile, VscClose } from 'react-icons/vsc';
+import { Boton, BotonIcono } from '../../ui/Boton';
 
 interface ModalDetalleCelularProps {
   isOpen: boolean;
@@ -33,13 +35,13 @@ export const ModalDetalleCelular: React.FC<ModalDetalleCelularProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <BotonIcono
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 text-gray-500 hover:text-black dark:hover:text-white transition-all cursor-pointer"
+            etiqueta="Cerrar"
           >
             <VscClose className="w-5 h-5" />
-          </button>
+          </BotonIcono>
         </div>
 
         {/* Body Scrollable */}
@@ -119,42 +121,43 @@ export const ModalDetalleCelular: React.FC<ModalDetalleCelularProps> = ({
               Línea(s) y Custodia
             </h5>
             {celular.lineas_asignadas && celular.lineas_asignadas.length > 0 ? (
-              <div className="space-y-3">
-                {celular.lineas_asignadas.map((lin, idx) => (
-                  <div
-                    key={lin.id || idx}
-                    className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl border border-black/5 dark:border-white/10 bg-white/40 dark:bg-black/20"
-                  >
-                    <div>
-                      <span className="text-[10px] text-gray-400 block font-semibold">
-                        Línea Telefónica{' '}
-                        {celular.lineas_asignadas && celular.lineas_asignadas.length > 1
-                          ? `(SIM ${idx + 1})`
-                          : ''}
-                      </span>
-                      <p className="font-bold text-sm text-primary font-mono">{lin.numero}</p>
-                      <p className="text-[11px] text-gray-500">
-                        {lin.telefonia_nombre} {lin.plan_nombre ? `• ${lin.plan_nombre}` : ''}
-                      </p>
-                    </div>
-                    <div>
-                      <span className="text-[10px] text-gray-400 block font-semibold">
-                        Colaborador Asignado
-                      </span>
-                      {lin.personal_nombre ? (
-                        <div>
-                          <p className="font-bold text-sm">{lin.personal_nombre}</p>
-                          <p className="text-[11px] text-gray-500">
-                            {lin.personal_cargo}{' '}
-                            {lin.personal_departamento ? `(${lin.personal_departamento})` : ''}
-                          </p>
-                        </div>
-                      ) : (
-                        <span className="text-gray-400 italic">Sin custodio específico</span>
-                      )}
-                    </div>
-                  </div>
-                ))}
+              <div className="tabla-modal">
+                <TablaDatos
+                  compacta
+                  sinMarco
+                  filas={celular.lineas_asignadas}
+                  clave={(lin) => lin.id ?? lin.numero}
+                  porPagina={1000}
+                  nombre="líneas"
+                  colorFila={(lin) => (lin.personal_nombre ? 'ok' : 'aviso')}
+                  columnas={[
+                    {
+                      titulo: celular.lineas_asignadas.length > 1 ? 'Línea (SIM)' : 'Línea',
+                      render: (lin) => (
+                        <>
+                          <span className="font-mono font-bold text-primary dark:text-white">{lin.numero}</span>
+                          <span className="block text-[11px] font-normal text-body-color dark:text-body-color-dark">
+                            {lin.telefonia_nombre} {lin.plan_nombre ? `• ${lin.plan_nombre}` : ''}
+                          </span>
+                        </>
+                      ),
+                    },
+                    {
+                      titulo: 'Colaborador',
+                      render: (lin) =>
+                        lin.personal_nombre ? (
+                          <>
+                            <b>{lin.personal_nombre}</b>
+                            <span className="block text-[11px] font-normal text-body-color dark:text-body-color-dark">
+                              {lin.personal_cargo} {lin.personal_departamento ? `(${lin.personal_departamento})` : ''}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="italic text-body-color dark:text-body-color-dark">Sin custodio específico</span>
+                        ),
+                    },
+                  ]}
+                />
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -239,13 +242,12 @@ export const ModalDetalleCelular: React.FC<ModalDetalleCelularProps> = ({
 
         {/* Footer Fijo */}
         <div className="flex justify-end px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-white/5 shrink-0">
-          <button
+          <Boton
             type="button"
             onClick={onClose}
-            className="btn btn-md btn-primary"
           >
             Cerrar
-          </button>
+          </Boton>
         </div>
       </div>
     </div>

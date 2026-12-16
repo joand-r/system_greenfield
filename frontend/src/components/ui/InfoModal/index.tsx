@@ -1,5 +1,6 @@
 import React from 'react';
-import { VscInfo, VscWarning, VscShield } from 'react-icons/vsc';
+import { VscInfo, VscWarning, VscShield } from 'react-icons/vsc';
+import { Boton } from '../Boton';
 
 interface InfoModalProps {
   isOpen: boolean;
@@ -53,12 +54,12 @@ const InfoModal: React.FC<InfoModalProps> = ({
           </div>
         </div>
         <div className="flex gap-3 border-t border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50 px-6 py-4 rounded-b-2xl">
-          <button
+          <Boton
             onClick={onClose}
-            className="btn btn-lg btn-primary flex-1"
+            tamano="lg" className="flex-1"
           >
             {confirmText}
-          </button>
+          </Boton>
         </div>
       </div>
     </div>

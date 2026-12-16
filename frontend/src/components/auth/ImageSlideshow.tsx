@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
+import { BotonLibre } from '../ui/Controles';
 
 const FUNDIDO_MS = 1800;
 
@@ -61,7 +62,7 @@ export const ImageSlideshow: React.FC<Props> = ({ imagenes, intervaloMs = 5500, 
         {imagenes.length > 1 && (
           <div className="flex gap-2" role="tablist" aria-label="Imágenes">
             {imagenes.map((_, i) => (
-              <button
+              <BotonLibre
                 key={i}
                 type="button"
                 onClick={() => ir(i)}

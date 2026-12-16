@@ -1,6 +1,7 @@
 import React from 'react';
 import { PERIODOS, rangoDe, type PeriodoClave } from './periodos';
 import type { FiltroDashboard } from './types';
+import { Chip } from '../../ui/Controles';
 
 interface Props {
   periodo: PeriodoClave;
@@ -18,17 +19,13 @@ export const FiltroPeriodo: React.FC<Props> = ({ periodo, filtro, vehiculos, onP
   <div className="tarjeta flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
     <div className="flex flex-wrap gap-1.5" role="group" aria-label="Período">
       {PERIODOS.map((p) => (
-        <button
+        <Chip activo={periodo === p.clave}
           key={p.clave}
           type="button"
-          aria-pressed={periodo === p.clave}
           onClick={() => onPeriodo(p.clave, p.clave === 'PERSONALIZADO' ? undefined : rangoDe(p.clave))}
-          className={`rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
-            periodo === p.clave ? 'bg-primary text-white' : 'bg-gray-light text-body-color hover:text-black dark:bg-white/10 dark:text-body-color-dark dark:hover:text-white'
-          }`}
         >
           {p.etiqueta}
-        </button>
+        </Chip>
       ))}
     </div>
 

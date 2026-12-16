@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { ModalBase } from '../../ui/ModalBase';
 import { CampoFormulario } from '../../ui/CampoFormulario';
-import { CampoCatalogo, DefinicionCatalogo, FilaCatalogo } from '../../../services/administracion/catalogos.service';
+import { CampoCatalogo, DefinicionCatalogo, FilaCatalogo } from '../../../services/administracion/catalogos.service';
+import { Boton } from '../../ui/Boton';
 
 interface Props {
   def: DefinicionCatalogo;
@@ -57,12 +58,12 @@ export const FormularioCatalogo: React.FC<Props> = ({ def, fila, padreId, onCerr
       ancho={campos.length > 4 ? 'lg' : 'md'}
       pie={
         <>
-          <button type="button" className="btn btn-md btn-secondary" onClick={onCerrar}>
+          <Boton type="button" variante="secondary" onClick={onCerrar}>
             Cancelar
-          </button>
-          <button type="submit" form="form-catalogo" className="btn btn-md btn-primary" disabled={guardando}>
+          </Boton>
+          <Boton type="submit" form="form-catalogo" cargando={guardando}>
             {guardando ? 'Guardando…' : 'Guardar'}
-          </button>
+          </Boton>
         </>
       }
     >

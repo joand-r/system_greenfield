@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { ModalBase } from '../../ui/ModalBase';
 import { CampoFormulario } from '../../ui/CampoFormulario';
 import type { ConfigCatalogo } from './config';
-import type { ItemCatalogo } from '../types';
+import type { ItemCatalogo } from '../types';
+import { Boton } from '../../ui/Boton';
 
 interface Props {
   isOpen: boolean;
@@ -46,8 +47,8 @@ export const ModalCatalogo: React.FC<Props> = ({ isOpen, config, item, onClose, 
       onSubmit={enviar}
       pie={
         <>
-          <button type="button" onClick={onClose} className="btn btn-md btn-secondary">Cancelar</button>
-          <button type="submit" className="btn btn-md btn-primary">{item ? 'Guardar cambios' : 'Registrar'}</button>
+          <Boton type="button" onClick={onClose} variante="secondary">Cancelar</Boton>
+          <Boton type="submit">{item ? 'Guardar cambios' : 'Registrar'}</Boton>
         </>
       }
     >

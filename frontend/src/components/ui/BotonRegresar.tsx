@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { VscArrowLeft } from 'react-icons/vsc';
+import { Boton } from './Boton';
 
 /** Id del hueco de la barra superior (Header) donde se muestra el botón */
 export const SLOT_REGRESAR = 'slot-regresar';
@@ -38,9 +39,9 @@ export const BotonRegresar: React.FC<Props> = ({ a, onClick, destino, className 
       {contenido}
     </Link>
   ) : (
-    <button type="button" onClick={onClick} aria-label={etiqueta} className={`${CLASES} cursor-pointer ${className}`}>
+    <Boton variante="primary" className={`w-fit rounded-full px-4 py-2 ${className}`} type="button" onClick={onClick} aria-label={etiqueta}>
       {contenido}
-    </button>
+    </Boton>
   );
   return slot ? createPortal(boton, slot) : boton;
 };

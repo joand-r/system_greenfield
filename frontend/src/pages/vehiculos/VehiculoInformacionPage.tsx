@@ -7,7 +7,8 @@ import { SkeletonTimeline } from '../../components/ui/Skeleton';
 import { ListaDocumentos, ModalSubirDocumento, ModalVistaPrevia, tamanoLegible } from '../../components/vehiculos/informacion';
 import type { DetalleInformacion, DocumentoVehiculo, SubirDocumento, SubirFotos } from '../../components/vehiculos/informacion';
 import { informacionVehicularService as servicio } from '../../services/vehiculos/informacionVehicular.service';
-import { useToast } from '../../contexts/ToastContext';
+import { useToast } from '../../contexts/ToastContext';
+import { Boton } from '../../components/ui/Boton';
 
 const Dato: React.FC<{ etiqueta: string; valor?: React.ReactNode }> = ({ etiqueta, valor }) => (
   <div>
@@ -85,10 +86,10 @@ export const VehiculoInformacionPage: React.FC = () => {
         icono={VscFilePdf}
         regresarA="/admin/panel/vehiculos/info"
         acciones={
-          <button type="button" onClick={() => setSubiendo(true)} disabled={!datos} className="btn btn-md btn-primary">
+          <Boton type="button" onClick={() => setSubiendo(true)} disabled={!datos}>
             <VscCloudUpload className="h-4 w-4" />
             Subir documento
-          </button>
+          </Boton>
         }
       />
 

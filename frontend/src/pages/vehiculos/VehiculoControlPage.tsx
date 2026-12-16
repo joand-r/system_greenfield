@@ -11,7 +11,9 @@ import type { SolicitudMantenimiento } from '../../components/vehiculos/solicitu
 import { vehiculoService } from '../../services/vehiculos/vehiculos.service';
 import { solicitudService } from '../../services/vehiculos/solicitudes.service';
 import { useToast } from '../../contexts/ToastContext';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../contexts/AuthContext';
+import { Boton } from '../../components/ui/Boton';
+import { Chip } from '../../components/ui/Controles';
 
 const Dato: React.FC<{ etiqueta: string; valor?: React.ReactNode }> = ({ etiqueta, valor }) => (
   <div>
@@ -88,10 +90,10 @@ export const VehiculoControlPage: React.FC = () => {
                 Acta de entrega
               </Link>
             )}
-            <button type="button" onClick={() => setModalReporte(true)} disabled={!vehiculo} className="btn btn-md btn-danger">
+            <Boton type="button" onClick={() => setModalReporte(true)} disabled={!vehiculo} variante="danger">
               <VscFilePdf className="h-4 w-4" />
               Reporte camioneta
-            </button>
+            </Boton>
             <MenuNuevoEvento vehiculoId={id} />
           </div>
         }
@@ -130,15 +132,12 @@ export const VehiculoControlPage: React.FC = () => {
           <h2 className="font-titulo text-lg font-bold text-black dark:text-white">Actividad vehicular</h2>
           <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filtrar por tipo">
             {[{ value: '' as const, label: 'Todas' }, ...TIPOS_ACTIVIDAD].map((t) => (
-              <button
+              <Chip rol="tab" activo={filtroTipo === t.value}
                 key={t.value || 'todas'}
-                role="tab"
-                aria-selected={filtroTipo === t.value}
                 onClick={() => setFiltroTipo(t.value)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${filtroTipo === t.value ? 'bg-primary text-white' : 'bg-gray-light text-body-color hover:bg-black/5 dark:bg-white/5 dark:text-body-color-dark dark:hover:bg-white/10'}`}
               >
                 {t.label}
-              </button>
+              </Chip>
             ))}
             <span className="ml-1 text-xs font-semibold text-body-color dark:text-body-color-dark">
               {actividades.length} {actividades.length === 1 ? 'actividad' : 'actividades'}

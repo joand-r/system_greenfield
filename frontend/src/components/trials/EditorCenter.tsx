@@ -5,7 +5,9 @@ import { compressImage } from '../../utils/image';
 import { Campania, CenterTrials, Fase, FaseForm, Lote, LoteForm, MapaCenter, UsoFase, trialsService } from '../../services/trials/trials.service';
 import { VisorMapa, VisorMapaRef, ControlesZoom } from './VisorMapa';
 import { CapaLotes } from './CapasMapa';
-import { Punto, USO, cajaDe } from './geometria';
+import { Punto, USO, cajaDe } from './geometria';
+import { Boton, BotonIcono } from '../ui/Boton';
+import { BotonVidrio, BotonTarjeta, BotonLink, BotonLibre } from '../ui/Controles';
 
 interface Borrador {
   id: number | null;
@@ -233,13 +235,13 @@ export const EditorCenter: React.FC<Props> = ({ center, campanias, campaniaId, o
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <input ref={archivo} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => subirImagen(e.target.files?.[0])} />
-          <button type="button" className="btn btn-md btn-secondary" disabled={subiendo} onClick={() => archivo.current?.click()}>
+          <Boton type="button" variante="secondary" cargando={subiendo} onClick={() => archivo.current?.click()}>
             <VscCloudUpload /> {subiendo ? 'Subiendo…' : center.imagen_url ? 'Cambiar imagen' : 'Subir imagen del center'}
-          </button>
+          </Boton>
           {center.imagen_url && (
-            <button type="button" className="btn btn-md btn-primary" disabled={!!dibujo || !mapa} onClick={nuevoLote}>
+            <Boton type="button" disabled={!!dibujo || !mapa} onClick={nuevoLote}>
               <VscAdd /> Nuevo lote
-            </button>
+            </Boton>
           )}
           <select aria-label="Campaña" className="campo campo-sm !w-auto" value={campaniaId ?? ''} onChange={(e) => onCampania(Number(e.target.value))}>
             {campanias.map((c) => (
@@ -324,33 +326,31 @@ export const EditorCenter: React.FC<Props> = ({ center, campanias, campaniaId, o
                         ? `Toca los vértices (${dibujo.puntos.length})`
                         : 'Toca el primer punto o "Cerrar" para terminar'}
                   </span>
-                  <button
+                  <BotonVidrio activo={dibujo.tipo === 'poli'} className="!py-1"
                     type="button"
-                    className={`vidrio-chip !py-1 ${dibujo.tipo === 'poli' ? 'vidrio-chip-activo' : ''}`}
                     onClick={() => setDibujo({ tipo: 'poli', puntos: [] })}
                   >
                     Forma libre
-                  </button>
-                  <button
+                  </BotonVidrio>
+                  <BotonVidrio activo={dibujo.tipo === 'rect'} className="!py-1"
                     type="button"
-                    className={`vidrio-chip !py-1 ${dibujo.tipo === 'rect' ? 'vidrio-chip-activo' : ''}`}
                     onClick={() => setDibujo({ tipo: 'rect', puntos: [] })}
                   >
                     Rectángulo
-                  </button>
+                  </BotonVidrio>
                   {dibujo.tipo === 'poli' && dibujo.puntos.length > 0 && (
-                    <button type="button" className="vidrio-chip !py-1" onClick={() => setDibujo({ ...dibujo, puntos: dibujo.puntos.slice(0, -1) })}>
+                    <BotonVidrio className="!py-1" type="button" onClick={() => setDibujo({ ...dibujo, puntos: dibujo.puntos.slice(0, -1) })}>
                       <VscDebugRestart /> Deshacer
-                    </button>
+                    </BotonVidrio>
                   )}
                   {dibujo.tipo === 'poli' && dibujo.puntos.length >= 3 && (
-                    <button type="button" className="vidrio-chip vidrio-chip-activo !py-1" onClick={() => terminarDibujo(dibujo.puntos)}>
+                    <BotonVidrio className="vidrio-chip-activo !py-1" type="button" onClick={() => terminarDibujo(dibujo.puntos)}>
                       <VscCheck /> Cerrar
-                    </button>
+                    </BotonVidrio>
                   )}
-                  <button type="button" className="vidrio-chip !py-1" onClick={cancelar}>
+                  <BotonVidrio className="!py-1" type="button" onClick={cancelar}>
                     <VscClose /> Cancelar
-                  </button>
+                  </BotonVidrio>
                 </div>
               </div>
             )}
@@ -368,10 +368,9 @@ export const EditorCenter: React.FC<Props> = ({ center, campanias, campaniaId, o
               <ul className="mt-3 space-y-2">
                 {mapa.lotes.map((l) => (
                   <li key={l.id}>
-                    <button
+                    <BotonTarjeta variante="tarjeta" className="flex items-center justify-between gap-3 !rounded-xl px-3 py-2 text-xs"
                       type="button"
                       onClick={() => elegirLote(l)}
-                      className="flex w-full items-center justify-between gap-3 rounded-xl border border-stroke px-3 py-2 text-left text-xs transition-colors hover:bg-gray-light dark:border-stroke-dark dark:hover:bg-white/5"
                     >
                       <span className="min-w-0">
                         <span className="block truncate font-bold text-black dark:text-white">
@@ -387,7 +386,7 @@ export const EditorCenter: React.FC<Props> = ({ center, campanias, campaniaId, o
                           <span key={f.id} className="h-2.5 w-2.5 rounded-full" title={f.nombre} style={{ background: USO[f.uso].color }} />
                         ))}
                       </span>
-                    </button>
+                    </BotonTarjeta>
                   </li>
                 ))}
               </ul>
@@ -401,9 +400,9 @@ export const EditorCenter: React.FC<Props> = ({ center, campanias, campaniaId, o
           <section className="tarjeta space-y-3 p-5">
             <div className="flex items-center justify-between">
               <h3 className="font-titulo text-sm font-bold text-black dark:text-white">{borrador.id ? `Lote ${borrador.numero}` : 'Nuevo lote'}</h3>
-              <button type="button" className="text-xs font-bold text-body-color hover:text-black dark:hover:text-white" onClick={() => { cancelar(); setBorrador(null); }}>
+              <BotonLink tono="neutro" tamano="xs" type="button" onClick={() => { cancelar(); setBorrador(null); }}>
                 Cerrar
-              </button>
+              </BotonLink>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Etiqueta texto="Número">
@@ -440,16 +439,16 @@ export const EditorCenter: React.FC<Props> = ({ center, campanias, campaniaId, o
               </Etiqueta>
             )}
             <div className="flex flex-wrap gap-2">
-              <button type="button" className="btn btn-md btn-secondary" onClick={redibujar} disabled={!!dibujo}>
+              <Boton type="button" variante="secondary" onClick={redibujar} disabled={!!dibujo}>
                 <VscEdit /> {borrador.contorno.length >= 3 ? 'Volver a trazar' : 'Trazar contorno'}
-              </button>
-              <button type="button" className="btn btn-md btn-primary" disabled={!puedeGuardar || guardando} onClick={guardar}>
+              </Boton>
+              <Boton type="button" cargando={guardando} disabled={!puedeGuardar} onClick={guardar}>
                 <VscCheck /> {guardando ? 'Guardando…' : 'Guardar lote'}
-              </button>
+              </Boton>
               {borrador.id && (
-                <button type="button" className="btn btn-md btn-danger" onClick={eliminar}>
+                <Boton type="button" variante="danger" onClick={eliminar}>
                   <VscTrash /> Eliminar
-                </button>
+                </Boton>
               )}
             </div>
             {borrador.contorno.length >= 3 && !dibujo && (
@@ -494,7 +493,7 @@ const Manijas: React.FC<{
       {contorno.map((p, i) => {
         const q = contorno[(i + 1) % contorno.length];
         return (
-          <button
+          <BotonLibre
             key={`m${i}`}
             type="button"
             title="Agregar un vértice aquí"
@@ -646,12 +645,12 @@ const PanelFases: React.FC<{ lote: Lote; campaniaId: number; campanias: Campania
                   {f.nota ? ` · ${f.nota}` : ''}
                 </span>
               </span>
-              <button type="button" aria-label={`Editar ${f.nombre}`} className="rounded p-1 text-body-color hover:bg-gray-light hover:text-black dark:hover:bg-white/10 dark:hover:text-white" onClick={() => editar(f)}>
+              <BotonIcono type="button" etiqueta={`Editar ${f.nombre}`} tamano="sm" onClick={() => editar(f)}>
                 <VscEdit />
-              </button>
-              <button type="button" aria-label={`Quitar ${f.nombre}`} className="rounded p-1 text-body-color hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40" onClick={() => quitar(f)}>
+              </BotonIcono>
+              <BotonIcono type="button" etiqueta={`Quitar ${f.nombre}`} tamano="sm" onClick={() => quitar(f)}>
                 <VscTrash />
-              </button>
+              </BotonIcono>
             </li>
           ))}
         </ul>
@@ -680,13 +679,13 @@ const PanelFases: React.FC<{ lote: Lote; campaniaId: number; campanias: Campania
         <p className="text-[11px] text-body-color dark:text-body-color-dark">{USO[form.uso].descripcion}.</p>
         <input className="campo" placeholder="Nota (opcional)" maxLength={255} value={form.nota} onChange={(e) => setForm({ ...form, nota: e.target.value })} />
         <div className="flex gap-2">
-          <button type="button" className="btn btn-sm btn-primary" disabled={ocupado} onClick={guardar}>
+          <Boton type="button" tamano="sm" cargando={ocupado} onClick={guardar}>
             <VscCheck /> {form.id ? 'Guardar cambios' : 'Agregar fase'}
-          </button>
+          </Boton>
           {form.id && (
-            <button type="button" className="btn btn-sm btn-secondary" onClick={() => setForm({ id: null, ...FASE_VACIA })}>
+            <Boton type="button" variante="secondary" tamano="sm" onClick={() => setForm({ id: null, ...FASE_VACIA })}>
               Cancelar
-            </button>
+            </Boton>
           )}
         </div>
       </div>
@@ -703,12 +702,12 @@ const PanelFases: React.FC<{ lote: Lote; campaniaId: number; campanias: Campania
                 </option>
               ))}
             </select>
-            <button type="button" className="btn btn-sm btn-secondary" disabled={!desde || ocupado} onClick={() => copiar(false)}>
+            <Boton type="button" variante="secondary" tamano="sm" cargando={ocupado} disabled={!desde} onClick={() => copiar(false)}>
               Este lote
-            </button>
-            <button type="button" className="btn btn-sm btn-secondary" disabled={!desde || ocupado} onClick={() => copiar(true)}>
+            </Boton>
+            <Boton type="button" variante="secondary" tamano="sm" cargando={ocupado} disabled={!desde} onClick={() => copiar(true)}>
               Todos los lotes
-            </button>
+            </Boton>
           </div>
         </div>
       )}

@@ -1,5 +1,4 @@
-import { CampoBusqueda } from '@/components/ui/CampoBusqueda';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina';
 import { useLoading } from '../../contexts/LoadingContext';
@@ -9,13 +8,14 @@ import {
   lineaService,
   CelularLinea,
   EstadoOperativoCelular,
-  getColorEstadoCelular,
   getNombreEstadoCelular,
   Telefonia,
 } from '../../services/telefonia/linea.service';
 import { marcaService, Marca } from '../../services/activos/marca.service';
 import { lugarService, Lugar } from '../../services/activos/lugar.service';
-import { SkeletonTabla } from '../../components/ui/Skeleton';
+import { TablaDatos, BotonFila, EstadoPill } from '../../components/ui/TablaDatos';
+import { Pestanas } from '../../components/ui/Pestanas';
+import { tonoEstadoCelular } from '../../utils/tonosEstado';
 import {
   ModalDetalleCelular,
   ModalCambiarEstadoCelular,
@@ -28,7 +28,6 @@ import {
   VscTrash,
   VscAdd,
 } from 'react-icons/vsc';
-import { usePaginada } from '../../hooks/usePaginada';
 
 export const CelularesPage: React.FC = () => {
   const { showLoading, hideLoading } = useLoading();
@@ -43,7 +42,6 @@ export const CelularesPage: React.FC = () => {
   const [error, setError] = useState('');
 
   // Filtros
-  const [busqueda, setBusqueda] = useState('');
   const [filtroEstado] = useState<EstadoOperativoCelular | ''>('');
   const [filtroMarca, setFiltroMarca] = useState<number | ''>('');
   const [filtroLugar, setFiltroLugar] = useState<number | ''>('');
@@ -175,46 +173,15 @@ export const CelularesPage: React.FC = () => {
     }
   };
 
-  const celularesFiltrados = useMemo(() => {
-    return celulares.filter((cel) => {
-      if (vistaTab === 'disponibles' && cel.estado_operativo !== 'DISPONIBLE') return false;
-      if (vistaTab === 'activos' && cel.estado_operativo !== 'ACTIVO') return false;
-      if (vistaTab === 'bajas' && cel.estado_operativo !== 'BAJA') return false;
-
-      if (filtroEstado && cel.estado_operativo !== filtroEstado) return false;
-      if (filtroMarca && cel.marca_id !== filtroMarca) return false;
-      if (filtroLugar && cel.lugar_id !== filtroLugar) return false;
-
-      if (busqueda.trim()) {
-        const query = busqueda.toLowerCase().trim();
-        const coincideCodigo = cel.codigo.toLowerCase().includes(query);
-        const coincideNombre = cel.nombre.toLowerCase().includes(query);
-        const coincideModelo = cel.modelo.toLowerCase().includes(query);
-        const coincideSerie = cel.serie?.toLowerCase().includes(query);
-        const coincideImei1 = cel.imei_1?.toLowerCase().includes(query);
-        const coincideImei2 = cel.imei_2?.toLowerCase().includes(query);
-        const coincidePersonal = cel.personal_nombre?.toLowerCase().includes(query);
-        const coincideLinea = cel.linea_numero?.toLowerCase().includes(query);
-
-        if (
-          !coincideCodigo &&
-          !coincideNombre &&
-          !coincideModelo &&
-          !coincideSerie &&
-          !coincideImei1 &&
-          !coincideImei2 &&
-          !coincidePersonal &&
-          !coincideLinea
-        ) {
-          return false;
-        }
-      }
-
-      return true;
-    });
-  }, [celulares, vistaTab, filtroEstado, filtroMarca, filtroLugar, busqueda]);
-
-  const pag = usePaginada(celularesFiltrados, 10, 'celulares');
+  const celularesFiltrados = celulares.filter((cel) => {
+    if (vistaTab === 'disponibles' && cel.estado_operativo !== 'DISPONIBLE') return false;
+    if (vistaTab === 'activos' && cel.estado_operativo !== 'ACTIVO') return false;
+    if (vistaTab === 'bajas' && cel.estado_operativo !== 'BAJA') return false;
+    if (filtroEstado && cel.estado_operativo !== filtroEstado) return false;
+    if (filtroMarca && cel.marca_id !== filtroMarca) return false;
+    if (filtroLugar && cel.lugar_id !== filtroLugar) return false;
+    return true;
+  });
 
   return (
     <div className="space-y-6 font-fruitela">
@@ -242,165 +209,87 @@ export const CelularesPage: React.FC = () => {
           {error}
         </div>
       )}
-      <CampoBusqueda tamano="grande" value={busqueda} onChange={setBusqueda} placeholder="Buscar IMEI, código, modelo..." />
-
-
-      {/* Tabs y Filtros */}
-      <div className="flex flex-col gap-3 tarjeta p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-1.5 rounded-xl bg-gray-light p-1 dark:bg-gray-dark">
-          {[
-            { id: 'todos', label: 'Todos' },
-            { id: 'disponibles', label: 'Disponibles' },
-            { id: 'activos', label: 'En Servicio' },
-            { id: 'bajas', label: 'De Baja' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setVistaTab(tab.id as any)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
-                vistaTab === tab.id
-                  ? 'bg-white text-primary shadow-sm dark:bg-dark dark:text-white'
-                  : 'text-body-color hover:text-black dark:text-body-color-dark dark:hover:text-white'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={filtroMarca}
-            onChange={(e) => setFiltroMarca(e.target.value ? parseInt(e.target.value) : '')}
-            className="campo campo-sm"
-          >
-            <option value="">Todas las marcas</option>
-            {marcas.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.nombre}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={filtroLugar}
-            onChange={(e) => setFiltroLugar(e.target.value ? parseInt(e.target.value) : '')}
-            className="campo campo-sm"
-          >
-            <option value="">Todas las ubicaciones</option>
-            {lugares.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.nombre}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {/* Tabla de Celulares */}
-      <div className="overflow-hidden tarjeta">
-        {cargando ? (
-          <SkeletonTabla sinMarco filas={8} columnas={7} />
-        ) : celularesFiltrados.length === 0 ? (
-          <div className="flex h-64 flex-col items-center justify-center gap-2 text-body-color">
-            <VscDeviceMobile className="h-10 w-10 stroke-1" />
-            <p className="text-sm font-semibold">No se encontraron celulares para los filtros seleccionados</p>
-          </div>
-        ) : (
-          <>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-stroke bg-gray-light/50 font-bold uppercase tracking-wider text-body-color dark:border-stroke-dark dark:bg-gray-dark/50 dark:text-body-color-dark">
-                <tr>
-                  <th className="px-6 py-4">Código</th>
-                  <th className="px-6 py-4">Dispositivo</th>
-                  <th className="px-6 py-4">Hardware / IMEIs</th>
-                  <th className="px-6 py-4">Ubicación</th>
-                  <th className="px-6 py-4">Línea / Colaborador</th>
-                  <th className="px-6 py-4">Estado</th>
-                  <th className="px-6 py-4 text-right">Acciones</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-stroke dark:divide-stroke-dark">
-                {pag.visibles.map((cel) => (
-                  <tr
-                    key={cel.id}
-                    className="transition-colors hover:bg-gray-light/30 dark:hover:bg-gray-dark/30"
-                  >
-                    <td className="px-6 py-4 font-mono font-bold text-primary dark:text-white">
-                      {cel.codigo}
-                    </td>
-                    <td className="px-6 py-4">
-                      <p className="font-bold text-black dark:text-white">{cel.nombre}</p>
-                      <p className="text-[11px] text-body-color dark:text-body-color-dark">
-                        {cel.marca_nombre} • {cel.modelo}
-                      </p>
-                    </td>
-                    <td className="px-6 py-4 font-mono text-[11px] text-body-color dark:text-body-color-dark">
-                      <p>IMEI 1: {cel.imei_1 || 'S/I'}</p>
-                      {cel.imei_2 && <p className="text-primary">IMEI 2: {cel.imei_2} (Dual SIM)</p>}
-                    </td>
-                    <td className="px-6 py-4 text-body-color dark:text-body-color-dark">
-                      {cel.lugar_nombre || 'N/A'}
-                    </td>
-                    <td className="px-6 py-4">
-                      {cel.linea_numero ? (
-                        <div>
-                          <p className="font-mono font-bold text-primary">#{cel.linea_numero}</p>
-                          <p className="text-[11px] text-body-color dark:text-body-color-dark">
-                            {cel.personal_nombre || 'Sin custodio'}
-                          </p>
-                        </div>
-                      ) : (
-                        <span className="text-body-color dark:text-body-color-dark italic">
-                          Sin línea asignada
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-6 py-4">
-                      <span
-                        className={`inline-flex items-center rounded-xl px-2.5 py-0.5 text-[11px] font-bold border ${getColorEstadoCelular(
-                          cel.estado_operativo
-                        )}`}
-                      >
-                        {getNombreEstadoCelular(cel.estado_operativo)}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          onClick={() => abrirModalDetalle(cel)}
-                          className="rounded-lg p-1.5 text-primary hover:bg-primary/10 transition-colors cursor-pointer"
-                          title="Ficha Técnica"
-                        >
-                          <VscEye className="h-4 w-4" />
-                        </button>
-                        {puedeRegistrar && <button
-                          onClick={() => abrirModalCambiarEstado(cel)}
-                          className="rounded-lg p-1.5 text-amber-500 hover:bg-amber-500/10 transition-colors cursor-pointer"
-                          title="Cambiar Estado Operativo"
-                        >
-                          <VscSync className="h-4 w-4" />
-                        </button>}
-                        {puedeRegistrar && cel.estado_operativo !== 'BAJA' && (
-                          <button
-                            onClick={() => abrirModalBaja(cel)}
-                            className="rounded-lg p-1.5 text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
-                            title="Dar de Baja Celular"
-                          >
-                            <VscTrash className="h-4 w-4" />
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
+      <TablaDatos
+        filas={celularesFiltrados}
+        cargando={cargando}
+        clave={(c) => c.id}
+        busqueda={(c) => [c.codigo, c.nombre, c.modelo, c.serie, c.imei_1, c.imei_2, c.personal_nombre, c.linea_numero].filter(Boolean).join(' ')}
+        placeholder="Buscar IMEI, código, modelo..."
+        iconoVacio={VscDeviceMobile}
+        vacio="No se encontraron celulares para los filtros seleccionados"
+        nombre="celulares"
+        colorFila={(c) => tonoEstadoCelular(c.estado_operativo)}
+        barra={
+          <div className="flex w-full flex-wrap items-center justify-between gap-3">
+            <Pestanas<'todos' | 'disponibles' | 'activos' | 'bajas'>
+              valor={vistaTab}
+              onCambio={setVistaTab}
+              opciones={[
+                { id: 'todos', label: 'Todos' },
+                { id: 'disponibles', label: 'Disponibles' },
+                { id: 'activos', label: 'En Servicio' },
+                { id: 'bajas', label: 'De Baja' },
+              ]}
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <select value={filtroMarca} onChange={(e) => setFiltroMarca(e.target.value ? parseInt(e.target.value) : '')} className="campo campo-sm">
+                <option value="">Todas las marcas</option>
+                {marcas.map((m) => (
+                  <option key={m.id} value={m.id}>{m.nombre}</option>
                 ))}
-              </tbody>
-            </table>
+              </select>
+              <select value={filtroLugar} onChange={(e) => setFiltroLugar(e.target.value ? parseInt(e.target.value) : '')} className="campo campo-sm">
+                <option value="">Todas las ubicaciones</option>
+                {lugares.map((l) => (
+                  <option key={l.id} value={l.id}>{l.nombre}</option>
+                ))}
+              </select>
+            </div>
           </div>
-          {pag.pie}
+        }
+        columnas={[
+          { titulo: 'Código', render: (c) => <span className="font-mono font-bold text-primary dark:text-white">{c.codigo}</span> },
+          {
+            titulo: 'Dispositivo',
+            render: (c) => (
+              <>
+                <p className="font-bold">{c.nombre}</p>
+                <p className="text-[11px] text-body-color dark:text-body-color-dark">{c.marca_nombre} • {c.modelo}</p>
+              </>
+            ),
+          },
+          {
+            titulo: 'Hardware / IMEIs',
+            render: (c) => (
+              <span className="font-mono text-[11px] text-body-color dark:text-body-color-dark">
+                <p>IMEI 1: {c.imei_1 || 'S/I'}</p>
+                {c.imei_2 && <p className="text-primary dark:text-white/80">IMEI 2: {c.imei_2} (Dual SIM)</p>}
+              </span>
+            ),
+          },
+          { titulo: 'Ubicación', render: (c) => <span className="text-body-color dark:text-body-color-dark">{c.lugar_nombre || 'N/A'}</span> },
+          {
+            titulo: 'Línea / Colaborador',
+            render: (c) =>
+              c.linea_numero ? (
+                <div>
+                  <p className="font-mono font-bold text-primary dark:text-white">#{c.linea_numero}</p>
+                  <p className="text-[11px] text-body-color dark:text-body-color-dark">{c.personal_nombre || 'Sin custodio'}</p>
+                </div>
+              ) : (
+                <span className="italic text-body-color dark:text-body-color-dark">Sin línea asignada</span>
+              ),
+          },
+          { titulo: 'Estado', render: (c) => <EstadoPill tono={tonoEstadoCelular(c.estado_operativo)}>{getNombreEstadoCelular(c.estado_operativo)}</EstadoPill> },
+        ]}
+        acciones={(c) => (
+          <>
+            <BotonFila icono={VscEye} titulo="Ficha Técnica" tono="info" onClick={() => abrirModalDetalle(c)} />
+            {puedeRegistrar && <BotonFila icono={VscSync} titulo="Cambiar Estado Operativo" tono="aviso" onClick={() => abrirModalCambiarEstado(c)} />}
+            {puedeRegistrar && c.estado_operativo !== 'BAJA' && <BotonFila icono={VscTrash} titulo="Dar de Baja Celular" tono="peligro" onClick={() => abrirModalBaja(c)} />}
           </>
         )}
-      </div>
+      />
 
       {/* Modales de Celular */}
       <ModalDetalleCelular

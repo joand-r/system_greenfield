@@ -1,6 +1,7 @@
 import React from "react";
 import { UsePaginationReturn } from "@/hooks/usePagination";
-import { VscChevronLeft, VscChevronRight } from "react-icons/vsc";
+import { VscChevronLeft, VscChevronRight } from "react-icons/vsc";
+import { Boton } from './Boton';
 
 interface PaginationControlProps {
   pagination: UsePaginationReturn;
@@ -34,27 +35,27 @@ export const PaginationControl: React.FC<PaginationControlProps> = ({
       </div>
 
       <div className="flex items-center gap-1.5">
-        <button
+        <Boton
           onClick={pagination.prevPage}
           disabled={!pagination.hasPrevPage}
-          className="btn btn-md btn-secondary"
+          variante="secondary"
         >
           <VscChevronLeft className="h-4 w-4" />
           <span>Anterior</span>
-        </button>
+        </Boton>
 
         <span className="px-2 font-bold text-black dark:text-white">
           {pagination.currentPage} / {pagination.totalPages}
         </span>
 
-        <button
+        <Boton
           onClick={pagination.nextPage}
           disabled={!pagination.hasNextPage}
-          className="btn btn-md btn-secondary"
+          variante="secondary"
         >
           <span>Siguiente</span>
           <VscChevronRight className="h-4 w-4" />
-        </button>
+        </Boton>
       </div>
     </div>
   );

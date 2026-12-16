@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { VscChevronDown, VscChevronLeft, VscChevronRight } from 'react-icons/vsc';
 import { TabItem } from './panel.types';
+import { BotonLibre, Pestana, BotonTarjeta } from '../ui/Controles';
+import { Boton } from '../ui/Boton';
 
 interface Props {
   tabs: TabItem[];
@@ -57,9 +59,9 @@ export const TabsBar: React.FC<Props> = ({ tabs, activa, onChange, etiqueta }) =
       <div className="flex items-center">
         <div className="relative min-w-0 flex-1">
           {puedeIzq && (
-            <button type="button" aria-label="Anteriores" onClick={() => mover(-1)} className={`${flecha} left-1`}>
+            <BotonLibre type="button" aria-label="Anteriores" onClick={() => mover(-1)} className={`${flecha} left-1`}>
               <VscChevronLeft />
-            </button>
+            </BotonLibre>
           )}
           {puedeIzq && <span className="pointer-events-none absolute inset-y-0 left-0 z-[5] w-12 bg-gradient-to-r from-white to-transparent dark:from-[#2C2C2C]" />}
           <div
@@ -75,61 +77,50 @@ export const TabsBar: React.FC<Props> = ({ tabs, activa, onChange, etiqueta }) =
               {tabs.map((t) => {
                 const sel = t.key === activa;
                 return (
-                  <button
+                  <Pestana activa={sel} contador={t.count}
                     key={t.key}
                     type="button"
-                    role="tab"
-                    aria-selected={sel}
                     onClick={() => onChange(t.key)}
-                    className={`relative shrink-0 whitespace-nowrap px-4 py-3.5 text-sm font-semibold transition-colors focus:outline-none focus-visible:text-black dark:focus-visible:text-white ${
-                      sel ? 'text-primary dark:text-white' : 'text-black/50 hover:text-black/80 dark:text-white/50 dark:hover:text-white/80'
-                    }`}
                   >
                     {t.label}
-                    <span className={`ml-1.5 text-[11px] ${sel ? 'text-primary/70 dark:text-white/70' : 'text-black/30 dark:text-white/30'}`}>{t.count}</span>
-                    {sel && <span className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-primary dark:bg-white" />}
-                  </button>
+                  </Pestana>
                 );
               })}
             </div>
           </div>
           {puedeDer && <span className="pointer-events-none absolute inset-y-0 right-0 z-[5] w-12 bg-gradient-to-l from-white to-transparent dark:from-[#2C2C2C]" />}
           {puedeDer && (
-            <button type="button" aria-label="Siguientes" onClick={() => mover(1)} className={`${flecha} right-1`}>
+            <BotonLibre type="button" aria-label="Siguientes" onClick={() => mover(1)} className={`${flecha} right-1`}>
               <VscChevronRight />
-            </button>
+            </BotonLibre>
           )}
         </div>
 
         {hayDesborde && (
           <div className="relative shrink-0 border-l border-black/10 px-2 dark:border-white/10">
-            <button
+            <Boton variante="soft" tamano="sm"
               type="button"
               onClick={() => setLista((v) => !v)}
               aria-expanded={lista}
-              className="flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-bold text-primary hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
             >
               Ver todos ({tabs.length}) <VscChevronDown className={`transition-transform ${lista ? 'rotate-180' : ''}`} />
-            </button>
+            </Boton>
             {lista && (
               <>
                 <div className="fixed inset-0 z-20" onClick={() => setLista(false)} />
                 <ul className="absolute right-2 top-full z-30 mt-1 max-h-80 w-64 overflow-y-auto rounded-xl border border-stroke bg-white p-1 shadow-xl dark:border-white/10 dark:bg-[#333333]">
                   {tabs.map((t) => (
                     <li key={t.key}>
-                      <button
+                      <BotonTarjeta variante="fila" activo={t.key === activa} className="flex items-center justify-between px-3 py-2 text-sm font-semibold text-black/70 data-[activo=true]:text-primary dark:text-white/70 dark:data-[activo=true]:text-white"
                         type="button"
                         onClick={() => {
                           onChange(t.key);
                           setLista(false);
                         }}
-                        className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-semibold ${
-                          t.key === activa ? 'bg-primary/10 text-primary dark:bg-white/10 dark:text-white' : 'text-black/70 hover:bg-black/5 dark:text-white/70 dark:hover:bg-white/5'
-                        }`}
                       >
                         <span className="truncate">{t.label}</span>
                         <span className="ml-2 text-[11px] text-black/40 dark:text-white/40">{t.count}</span>
-                      </button>
+                      </BotonTarjeta>
                     </li>
                   ))}
                 </ul>

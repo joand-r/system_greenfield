@@ -15,7 +15,8 @@ import type { OpcionesFormulario, TipoActividad, VehiculoControl } from '../../c
 import {
   CamposPeriodo, ChecklistAccesorios, DanioTercero, FotosActividad, ResumenActividad, SelectorTipoActividad, SelectorVehiculo, SeccionConductor,
 } from '../../components/vehiculos/registro';
-import type { DatosConductor, DatosDanio, FotoItem, Periodo } from '../../components/vehiculos/registro';
+import type { DatosConductor, DatosDanio, FotoItem, Periodo } from '../../components/vehiculos/registro';
+import { Boton } from '../../components/ui/Boton';
 
 const PASOS = [
   { id: 1, title: 'Datos' },
@@ -338,19 +339,19 @@ export const RegistrarActividadVehicularPage: React.FC = () => {
       </div>
 
       <div className="flex items-center justify-between">
-        <button type="button" onClick={() => (paso === 0 ? navigate(params.get('vehiculo') ? `/admin/panel/vehiculos/control/${params.get('vehiculo')}` : '/admin/panel/vehiculos/control') : setPaso((p) => p - 1))} className="btn btn-md btn-secondary">
+        <Boton type="button" onClick={() => (paso === 0 ? navigate(params.get('vehiculo') ? `/admin/panel/vehiculos/control/${params.get('vehiculo')}` : '/admin/panel/vehiculos/control') : setPaso((p) => p - 1))} variante="secondary">
           {paso === 0 ? 'Cancelar' : 'Regresar'}
-        </button>
+        </Boton>
         {paso < PASOS.length - 1 ? (
-          <button type="button" onClick={continuar} disabled={!opciones} className="btn btn-md btn-primary">
+          <Boton type="button" onClick={continuar} disabled={!opciones}>
             Continuar
             <VscArrowRight className="h-4 w-4" />
-          </button>
+          </Boton>
         ) : (
-          <button type="button" onClick={guardar} className="btn btn-md btn-primary">
+          <Boton type="button" onClick={guardar}>
             <VscCheck className="h-4 w-4" />
             Registrar actividad
-          </button>
+          </Boton>
         )}
       </div>
     </div>

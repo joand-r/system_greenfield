@@ -23,7 +23,9 @@ import {
   ModalCrearEditarPersonal,
 } from '../../components/organizacion/modals';
 import { VscAdd, VscCallIncoming } from 'react-icons/vsc';
-import { SkeletonFormulario } from '../../components/ui/Skeleton';
+import { SkeletonFormulario } from '../../components/ui/Skeleton';
+import { Boton } from '../../components/ui/Boton';
+import { BotonLink } from '../../components/ui/Controles';
 
 export const RegistrarLineaPage: React.FC = () => {
   const navigate = useNavigate();
@@ -325,14 +327,13 @@ export const RegistrarLineaPage: React.FC = () => {
                   <label className="block text-xs font-bold text-black dark:text-white">
                     Plan Tarifario <span className="text-red-500">*</span>
                   </label>
-                  <button
+                  <BotonLink tamano="xs"
                     type="button"
                     onClick={() => setModalNuevoPlan(true)}
-                    className="flex items-center gap-1 text-[11px] font-bold text-primary hover:underline cursor-pointer"
                   >
                     <VscAdd className="w-3.5 h-3.5" />
                     <span>Nuevo Plan</span>
-                  </button>
+                  </BotonLink>
                 </div>
                 <select
                   value={planId}
@@ -356,14 +357,13 @@ export const RegistrarLineaPage: React.FC = () => {
                   <label className="block text-xs font-bold text-black dark:text-white">
                     Colaborador Responsable (Personal)
                   </label>
-                  <button
+                  <BotonLink tamano="xs"
                     type="button"
                     onClick={() => setModalNuevoPersonal(true)}
-                    className="flex items-center gap-1 text-[11px] font-bold text-primary hover:underline cursor-pointer"
                   >
                     <VscAdd className="w-3.5 h-3.5" />
                     <span>Nuevo Colaborador</span>
-                  </button>
+                  </BotonLink>
                 </div>
                 <select
                   value={personalId}
@@ -389,14 +389,13 @@ export const RegistrarLineaPage: React.FC = () => {
                   <label className="block text-xs font-bold text-black dark:text-white">
                     Equipo Celular Vinculado
                   </label>
-                  <button
+                  <BotonLink tamano="xs"
                     type="button"
                     onClick={() => setModalNuevoCelular(true)}
-                    className="flex items-center gap-1 text-[11px] font-bold text-primary hover:underline cursor-pointer"
                   >
                     <VscAdd className="w-3.5 h-3.5" />
                     <span>Nuevo Celular</span>
-                  </button>
+                  </BotonLink>
                 </div>
                 <select
                   value={activoId}
@@ -446,20 +445,19 @@ export const RegistrarLineaPage: React.FC = () => {
             </div>
 
             <div className="flex justify-end gap-3 border-t border-stroke pt-4 dark:border-stroke-dark">
-              <button
+              <Boton
                 type="button"
                 onClick={() => navigate('/admin/lineas')}
-                className="btn btn-md btn-secondary"
+                variante="secondary"
               >
                 Cancelar
-              </button>
-              <button
+              </Boton>
+              <Boton
                 type="submit"
-                className="btn btn-md btn-primary"
               >
                 <VscCallIncoming className="w-4 h-4" />
                 <span>Guardar Línea</span>
-              </button>
+              </Boton>
             </div>
           </form>
         )}

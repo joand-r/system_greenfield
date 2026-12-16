@@ -8,7 +8,8 @@ import { useToast } from '../../contexts/ToastContext';
 import { usePropiedades } from '../../services/propiedades/usePropiedades';
 import { cant, fechaCorta } from '../../components/propiedades/format';
 import { hoyISO } from '../../utils/fecha';
-import type { Traspaso } from '../../components/propiedades/types';
+import type { Traspaso } from '../../components/propiedades/types';
+import { Boton } from '../../components/ui/Boton';
 
 interface Form {
   origenId: string;
@@ -71,9 +72,9 @@ export const TraspasosPage: React.FC = () => {
       meta={`${filas.length} traspaso${filas.length === 1 ? '' : 's'}`}
       acciones={
         p.puede.registrar && (
-          <button type="button" onClick={() => setForm({ origenId: '', destinoId: '', fecha: hoyISO(), nota: '', lineas: [{ itemId: '', cantidad: '' }] })} className="btn btn-md btn-primary">
+          <Boton type="button" onClick={() => setForm({ origenId: '', destinoId: '', fecha: hoyISO(), nota: '', lineas: [{ itemId: '', cantidad: '' }] })} >
             <VscAdd className="h-4 w-4" /> Nuevo traspaso
-          </button>
+          </Boton>
         )
       }
     >

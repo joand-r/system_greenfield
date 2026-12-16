@@ -9,7 +9,8 @@ import { usePropiedades } from '../../services/propiedades/usePropiedades';
 import { esCombustible, esTanque } from '../../services/propiedades/store';
 import { bs, cant } from '../../components/propiedades/format';
 import { IconoTanque, colorPorNivel } from '../../components/propiedades/TarjetaTanque';
-import type { Deposito } from '../../components/propiedades/types';
+import type { Deposito } from '../../components/propiedades/types';
+import { Boton, BotonIcono } from '../../components/ui/Boton';
 
 interface Form {
   id?: number;
@@ -66,9 +67,9 @@ export const DepositosPage: React.FC = () => {
       meta={`${lista.length} depósito${lista.length === 1 ? '' : 's'}`}
       acciones={
         p.puede.registrar && (
-          <button type="button" onClick={nuevo} className="btn btn-md btn-primary">
+          <Boton type="button" onClick={nuevo}>
             <VscAdd className="h-4 w-4" /> Nuevo depósito
-          </button>
+          </Boton>
         )
       }
     >
@@ -104,9 +105,9 @@ export const DepositosPage: React.FC = () => {
                     <p className="truncate text-[11px] text-body-color dark:text-body-color-dark">{tipo} · {p.propiedad(d.propiedadId)}</p>
                   </div>
                   {p.puede.registrar && (
-                    <button type="button" onClick={() => editar(d)} aria-label={`Editar ${d.nombre}`} title="Editar" className="cursor-pointer rounded-lg p-1.5 text-amber-500 transition-colors hover:bg-amber-500/10">
+                    <BotonIcono type="button" onClick={() => editar(d)} etiqueta={`Editar ${d.nombre}`} tono="aviso">
                       <VscEdit className="h-4 w-4" />
-                    </button>
+                    </BotonIcono>
                   )}
                 </div>
 

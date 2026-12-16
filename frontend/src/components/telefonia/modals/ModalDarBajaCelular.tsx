@@ -1,6 +1,7 @@
 import React from 'react';
 import { CelularLinea } from '../../../services/telefonia/linea.service';
-import { VscTrash, VscClose } from 'react-icons/vsc';
+import { VscTrash, VscClose } from 'react-icons/vsc';
+import { Boton, BotonIcono } from '../../ui/Boton';
 
 interface ModalDarBajaCelularProps {
   isOpen: boolean;
@@ -49,12 +50,12 @@ export const ModalDarBajaCelular: React.FC<ModalDarBajaCelularProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <BotonIcono
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 text-gray-500 hover:text-black dark:hover:text-white transition-all cursor-pointer"
+            etiqueta="Cerrar"
           >
             <VscClose className="w-5 h-5" />
-          </button>
+          </BotonIcono>
         </div>
 
         <form onSubmit={onSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
@@ -113,20 +114,20 @@ export const ModalDarBajaCelular: React.FC<ModalDarBajaCelularProps> = ({
 
           {/* Footer Fijo */}
           <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-white/5 shrink-0">
-            <button
+            <Boton
               type="button"
               onClick={onClose}
-              className="btn btn-md btn-secondary"
+              variante="secondary"
             >
               Cancelar
-            </button>
-            <button
+            </Boton>
+            <Boton
               type="submit"
-              disabled={guardando}
-              className="px-5 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold shadow-md hover:bg-rose-700 transition-all cursor-pointer disabled:opacity-50"
+              cargando={guardando}
+              variante="danger"
             >
               {guardando ? 'Procesando...' : 'Confirmar Baja'}
-            </button>
+            </Boton>
           </div>
         </form>
       </div>

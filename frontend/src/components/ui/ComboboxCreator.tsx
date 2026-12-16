@@ -2,7 +2,9 @@ import { useState, useRef, useEffect } from "react";
 import { lugarService, TipoLugar, getNombreTipoLugar } from "@/services/activos/lugar.service";
 import { marcaService } from "@/services/activos/marca.service";
 import { proveedorService } from "@/services/activos/proveedor.service";
-import { VscChevronDown, VscAdd } from "react-icons/vsc";
+import { VscChevronDown, VscAdd } from "react-icons/vsc";
+import { Boton } from './Boton';
+import { BotonTarjeta } from './Controles';
 
 interface OptionItem {
   id: number;
@@ -187,14 +189,13 @@ export default function ComboboxCreator({
 
           {search.trim().length > 0 && (
             <div className="border-t border-black/5 dark:border-white/5 pt-1.5 mt-1">
-              <button
+              <BotonTarjeta variante="fila" className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-primary dark:text-emerald-400"
                 type="button"
                 onClick={handleOpenCreateModal}
-                className="w-full text-left text-xs font-bold text-primary dark:text-emerald-400 hover:bg-primary/5 dark:hover:bg-primary/10 px-3 py-2 rounded-xl transition-all flex items-center gap-1.5"
               >
                 <VscAdd className="w-4 h-4" />
                 Crear "{search}"
-              </button>
+              </BotonTarjeta>
             </div>
           )}
         </div>
@@ -275,21 +276,20 @@ export default function ComboboxCreator({
               )}
 
               <div className="flex justify-end gap-2 pt-2">
-                <button
+                <Boton
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="btn btn-md btn-secondary"
+                  variante="secondary"
                 >
                   Cancelar
-                </button>
-                <button
+                </Boton>
+                <Boton
                   type="button"
                   onClick={() => handleCreateSubmit()}
-                  disabled={creando}
-                  className="btn btn-md btn-primary"
+                  cargando={creando}
                 >
                   {creando ? "Guardando..." : "Crear"}
-                </button>
+                </Boton>
               </div>
             </div>
           </div>

@@ -4,7 +4,8 @@ import { useLoading } from '../../contexts/LoadingContext';
 import { useToast } from '../../contexts/ToastContext';
 import { organizacionService, Departamento, Cargo, EstadoOrg } from '../../services/organizacion/organizacion.service';
 import { SkeletonTabla } from '../../components/ui/Skeleton';
-import { VscAdd, VscEdit, VscTrash, VscClose, VscOrganization } from 'react-icons/vsc';
+import { VscAdd, VscEdit, VscTrash, VscClose, VscOrganization } from 'react-icons/vsc';
+import { Boton, BotonIcono } from '../../components/ui/Boton';
 
 /** Lo que se está creando/editando en el modal: un departamento o un cargo */
 type Edicion =
@@ -79,8 +80,6 @@ export const DepartamentosPage: React.FC = () => {
     }
   };
 
-  const botonIcono = 'inline-flex items-center justify-center w-7 h-7 rounded-lg text-white cursor-pointer transition-all hover:shadow-md';
-
   return (
     <div className="space-y-6 font-fruitela">
       <EncabezadoPagina
@@ -89,9 +88,9 @@ export const DepartamentosPage: React.FC = () => {
         descripcion="Áreas de la empresa y los cargos disponibles en cada una. Se eligen al registrar personal."
         regresarA="/admin/panel"
         acciones={
-          <button onClick={() => setEdicion({ tipo: 'departamento', nombre: '', estado: 'ACTIVO' })} className="btn btn-md btn-primary">
+          <Boton onClick={() => setEdicion({ tipo: 'departamento', nombre: '', estado: 'ACTIVO' })}>
             <VscAdd className="h-4 w-4" />Nuevo departamento
-          </button>
+          </Boton>
         }
       />
 
@@ -112,14 +111,14 @@ export const DepartamentosPage: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Estado estado={d.estado} />
-                  <button title="Editar departamento" className={`${botonIcono} bg-amber-500 hover:bg-amber-600`}
+                  <BotonIcono etiqueta="Editar departamento" tono="avisoSolido" className="h-7 w-7 p-0"
                     onClick={() => setEdicion({ tipo: 'departamento', id: d.id, nombre: d.nombre, estado: d.estado })}>
                     <VscEdit className="w-3.5 h-3.5" />
-                  </button>
-                  <button title="Eliminar departamento" className={`${botonIcono} bg-red-500 hover:bg-red-600`}
+                  </BotonIcono>
+                  <BotonIcono etiqueta="Eliminar departamento" tono="peligroSolido" className="h-7 w-7 p-0"
                     onClick={() => eliminar('departamento', d.id, d.nombre)}>
                     <VscTrash className="w-3.5 h-3.5" />
-                  </button>
+                  </BotonIcono>
                 </div>
               </div>
 
@@ -132,23 +131,23 @@ export const DepartamentosPage: React.FC = () => {
                     </span>
                     <span className="flex items-center gap-1.5">
                       <Estado estado={c.estado} />
-                      <button title="Editar cargo" className={`${botonIcono} bg-amber-500 hover:bg-amber-600`}
+                      <BotonIcono etiqueta="Editar cargo" tono="avisoSolido" className="h-7 w-7 p-0"
                         onClick={() => setEdicion({ tipo: 'cargo', id: c.id, departamento_id: d.id, nombre: c.nombre, estado: c.estado })}>
                         <VscEdit className="w-3.5 h-3.5" />
-                      </button>
-                      <button title="Eliminar cargo" className={`${botonIcono} bg-red-500 hover:bg-red-600`}
+                      </BotonIcono>
+                      <BotonIcono etiqueta="Eliminar cargo" tono="peligroSolido" className="h-7 w-7 p-0"
                         onClick={() => eliminar('cargo', c.id, c.nombre)}>
                         <VscTrash className="w-3.5 h-3.5" />
-                      </button>
+                      </BotonIcono>
                     </span>
                   </li>
                 ))}
               </ul>
 
-              <button className="btn btn-sm btn-secondary w-full"
+              <Boton variante="secondary" tamano="sm" className="w-full"
                 onClick={() => setEdicion({ tipo: 'cargo', departamento_id: d.id, nombre: '', estado: 'ACTIVO' })}>
                 <VscAdd className="h-3.5 w-3.5" />Agregar cargo
-              </button>
+              </Boton>
             </div>
           ))}
         </div>
@@ -161,9 +160,9 @@ export const DepartamentosPage: React.FC = () => {
               <h3 className="text-base font-bold text-black dark:text-white">
                 {edicion.id ? 'Editar' : 'Nuevo'} {edicion.tipo === 'departamento' ? 'departamento' : 'cargo'}
               </h3>
-              <button type="button" onClick={() => setEdicion(null)} className="p-1.5 rounded-xl text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer">
+              <BotonIcono type="button" onClick={() => setEdicion(null)} etiqueta="Cerrar">
                 <VscClose className="w-5 h-5" />
-              </button>
+              </BotonIcono>
             </div>
             <div className="p-6 space-y-4 text-xs">
               <div>
@@ -183,8 +182,8 @@ export const DepartamentosPage: React.FC = () => {
               )}
             </div>
             <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-white/5">
-              <button type="button" onClick={() => setEdicion(null)} className="btn btn-md btn-secondary">Cancelar</button>
-              <button type="submit" className="btn btn-md btn-primary">Guardar</button>
+              <Boton type="button" onClick={() => setEdicion(null)} variante="secondary">Cancelar</Boton>
+              <Boton type="submit">Guardar</Boton>
             </div>
           </form>
         </div>

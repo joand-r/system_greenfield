@@ -1,7 +1,9 @@
 import React from "react";
 import { Telefonia } from "@/services/telefonia/linea.service";
 import { MdPrint } from "react-icons/md";
-import { CampoBusqueda } from "@/components/ui/CampoBusqueda";
+import { CampoBusqueda } from "@/components/ui/CampoBusqueda";
+import { Boton } from '../../ui/Boton';
+import { Segmento } from '../../ui/Controles';
 
 interface LineasFilterBarProps {
   vistaTab: "todas" | "activas" | "disponibles" | "bajas";
@@ -49,17 +51,12 @@ export const LineasFilterBar: React.FC<LineasFilterBarProps> = ({
       <div className="tarjeta flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-1.5 rounded-xl bg-gray-light p-1 dark:bg-gray-dark">
           {pestanas.map((tab) => (
-            <button
+            <Segmento rol="toggle" activo={vistaTab === tab.id}
               key={tab.id}
               onClick={() => onTabChange(tab.id)}
-              className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
-                vistaTab === tab.id
-                  ? "bg-white text-primary shadow-sm dark:bg-dark dark:text-white"
-                  : "text-body-color hover:text-black dark:text-body-color-dark dark:hover:text-white"
-              }`}
             >
               {tab.label}
-            </button>
+            </Segmento>
           ))}
         </div>
 
@@ -86,10 +83,10 @@ export const LineasFilterBar: React.FC<LineasFilterBarProps> = ({
           </select>
 
           {onPrint && (
-            <button onClick={onPrint} className="btn btn-sm btn-secondary">
+            <Boton onClick={onPrint} variante="secondary" tamano="sm">
               <MdPrint className="h-4 w-4" />
               Imprimir Reporte
-            </button>
+            </Boton>
           )}
         </div>
       </div>

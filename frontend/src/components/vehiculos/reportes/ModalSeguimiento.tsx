@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { VscEdit } from 'react-icons/vsc';
 import { ModalBase } from '../../ui/ModalBase';
 import { CampoFormulario } from '../../ui/CampoFormulario';
-import type { FilaDetalleCamioneta, GuardarSeguimiento } from './types';
+import type { FilaDetalleCamioneta, GuardarSeguimiento } from './types';
+import { Boton } from '../../ui/Boton';
 
 interface Props {
   fila: FilaDetalleCamioneta | null;
@@ -45,8 +46,8 @@ export const ModalSeguimiento: React.FC<Props> = ({ fila, guardando, onClose, on
       onSubmit={enviar}
       pie={
         <>
-          <button type="button" onClick={onClose} className="btn btn-md btn-secondary">Cancelar</button>
-          <button type="submit" disabled={guardando} className="btn btn-md btn-primary">{guardando ? 'Guardando...' : 'Guardar'}</button>
+          <Boton type="button" onClick={onClose} variante="secondary">Cancelar</Boton>
+          <Boton type="submit" cargando={guardando}>{guardando ? 'Guardando...' : 'Guardar'}</Boton>
         </>
       }
     >
