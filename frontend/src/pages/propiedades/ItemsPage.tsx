@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { VscAdd, VscEdit, VscSymbolMisc, VscWarning } from 'react-icons/vsc';
+import React, { useEffect, useMemo, useState } from 'react';
+import { VscAdd, VscCircleSlash, VscEdit, VscListFlat, VscPackage, VscSymbolMisc, VscTools, VscWarning } from 'react-icons/vsc';
 import { PaginaProp, Selector, PieModal } from '../../components/propiedades/comunes';
 import { FotoCampo } from '../../components/propiedades/FotoCampo';
 import { ModalIncidente } from '../../components/propiedades/ModalIncidente';
@@ -8,6 +8,7 @@ import { CampoFormulario } from '../../components/ui/CampoFormulario';
 import { SegmentedSwitch } from '../../components/ui/SegmentedSwitch';
 import { Insignia } from '../../components/ui/Insignia';
 import { TablaDatos, type Columna } from '../../components/ui/TablaDatos';
+import { TarjetasFiltro } from '../../components/ui/TarjetasFiltro';
 import { useToast } from '../../contexts/ToastContext';
 import { usePropiedades } from '../../services/propiedades/usePropiedades';
 import { cant } from '../../components/propiedades/format';
@@ -50,6 +51,7 @@ export const ItemsPage: React.FC = () => {
   const p = usePropiedades();
   const toast = useToast();
   const [form, setForm] = useState<Form | null>(null);
+  const [filtro, setFiltro] = useState<'todos' | 'consumible' | 'herramienta' | 'inactivo'>('todos');
   const [incidenteDe, setIncidenteDe] = useState<number | null>(null);
   useEffect(() => {
     document.title = 'Ítems | Propiedades';
@@ -162,6 +164,8 @@ export const ItemsPage: React.FC = () => {
     },
   ];
 
+  const cuenta = useMemo(() => ({ consumible: p.e.items.filter((i) => i.activo && i.clase === 'consumible').length, herramienta: p.e.items.filter((i) => i.activo && i.clase === 'herramienta').length, inactivo: p.e.items.filter((i) => !i.activo).length }), [p.e.items]);
+  const visibles = p.e.items.filter((i) => (filtro === 'todos' ? true : filtro === 'inactivo' ? !i.activo : i.activo && i.clase === filtro));
   const unidad = form ? p.lista(Number(form.unidadId)).toLowerCase() : '';
   const envase = form && form.unidadCompraId ? p.lista(Number(form.unidadCompraId)).toLowerCase() : '';
   const envaseListo = !!form && !!form.unidadCompraId && Number(form.contenido) > 0;
@@ -181,7 +185,18 @@ export const ItemsPage: React.FC = () => {
         )
       }
     >
-      <TablaDatos filas={p.e.items} columnas={columnas} clave={(i) => i.id} busqueda={(i) => `${i.nombre} ${i.codigo} ${p.lista(i.categoriaId)} ${i.descripcion}`} placeholder="Buscar ítem, código o categoría..." nombre="ítems" vacio='Todavía no hay ítems. Crea el primero con "Nuevo ítem".' />
+      <TarjetasFiltro<'todos' | 'consumible' | 'herramienta' | 'inactivo'>
+        etiqueta="Filtrar ítems"
+        valor={filtro}
+        onChange={setFiltro}
+        opciones={[
+          { valor: 'consumible', titulo: 'Consumibles', icono: VscPackage, tono: 'info', cuenta: cuenta.consumible },
+          { valor: 'herramienta', titulo: 'Herramientas', icono: VscTools, tono: 'violeta', cuenta: cuenta.herramienta },
+          { valor: 'inactivo', titulo: 'Inactivos', icono: VscCircleSlash, tono: 'neutro', cuenta: cuenta.inactivo },
+          { valor: 'todos', titulo: 'Todos los ítems', icono: VscListFlat, tono: 'primario', cuenta: p.e.items.length },
+        ]}
+      />
+      <TablaDatos filas={visibles} columnas={columnas} colorFila={(i) => (!i.activo ? 'neutro' : i.clase === 'herramienta' ? 'info' : 'primario')} clave={(i) => i.id} busqueda={(i) => `${i.nombre} ${i.codigo} ${p.lista(i.categoriaId)} ${i.descripcion}`} placeholder="Buscar ítem, código o categoría..." nombre="ítems" vacio={p.e.items.length === 0 ? 'Todavía no hay ítems. Crea el primero con "Nuevo ítem".' : 'No hay ítems con ese filtro.'} />
 
       {form && (
         <ModalBase isOpen titulo={form.id ? 'Editar ítem' : 'Nuevo ítem'} subtitulo="Un ítem desactivado deja de ofrecerse, pero su historial se conserva" icono={VscSymbolMisc} ancho="lg" onClose={() => setForm(null)} onSubmit={guardar} pie={<PieModal onCancelar={() => setForm(null)} />}>

@@ -6,7 +6,7 @@ import { AuditoriaService } from '@/database/auditoria.service';
 /** Solicitud lista para mostrar: fechas y horas como texto para que no cambien por zona horaria */
 const SELECT_SOLICITUD = `
   SELECT s.id, s.codigo, s.estado, s.activo_id, mo.placa, a.nombre AS vehiculo, mo.modelo, mo.tipo_vehiculo,
-         s.comercial_id, COALESCE(s.colaborador_nombre, pe.nombre) AS comercial, s.origen, s.creada_por, cr.nombre AS creada_por_nombre, s.kilometraje, s.es_rutinario, s.es_reparacion,
+         s.comercial_id, COALESCE(s.colaborador_nombre, pe.nombre) AS comercial, s.origen, s.creada_por, cr.nombre AS creada_por_nombre, s.kilometraje, s.es_rutinario, s.es_reparacion, s.es_menor,
          s.taller_id, t.nombre AS taller, t.direccion AS taller_direccion, s.observaciones,
          s.fecha_agenda::TEXT AS fecha_agenda,
          TO_CHAR(s.hora_agenda_inicio, 'HH24:MI') AS hora_agenda_inicio,
@@ -120,9 +120,12 @@ export class SolicitudRepository {
     return this.transaccion(async (c) => {
       const r = await c.query(
         `INSERT INTO solicitud_mantenimiento
-           (activo_id, comercial_id, kilometraje, es_rutinario, es_reparacion, taller_id, observaciones, origen, creada_por, colaborador_nombre)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
-        [activoId, comercialId, d.kilometraje, d.es_rutinario, d.es_reparacion, d.taller_id, d.observaciones?.trim() || null,
+           (activo_id, comercial_id, kilometraje, es_rutinario, es_reparacion, es_menor, taller_id, observaciones, origen, creada_por, colaborador_nombre, estado, reservada_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
+                 CASE WHEN $6::boolean THEN 'RESERVADA'::estadosolicitudmantenimiento ELSE 'PENDIENTE'::estadosolicitudmantenimiento END,
+                 CASE WHEN $6::boolean THEN CURRENT_TIMESTAMP ELSE NULL END)
+         RETURNING id`,
+        [activoId, comercialId, d.kilometraje, d.es_rutinario, d.es_reparacion, !!d.es_menor, d.taller_id, d.observaciones?.trim() || null,
           extra?.origen ?? 'COMERCIAL', extra?.creada_por ?? comercialId, extra?.colaborador_nombre ?? null],
       );
       const id: number = r.rows[0].id;
@@ -137,9 +140,9 @@ export class SolicitudRepository {
     });
   }
 
-  /** Cuántas solicitudes esperan una acción del operador (la insignia roja del menú) */
+  /** Cuántas solicitudes esperan una acción del operador (la insignia roja del menú): las pendientes y los servicios menores que aún no ingresan al taller */
   async contarPorAtender(): Promise<number> {
-    const r = await this.db.query(`SELECT COUNT(*)::INT AS n FROM solicitud_mantenimiento WHERE estado::TEXT IN ('PENDIENTE', 'FIRMADA')`);
+    const r = await this.db.query(`SELECT COUNT(*)::INT AS n FROM solicitud_mantenimiento WHERE estado::TEXT IN ('PENDIENTE', 'FIRMADA') OR (es_menor AND estado::TEXT = 'RESERVADA')`);
     return r.rows[0].n;
   }
 

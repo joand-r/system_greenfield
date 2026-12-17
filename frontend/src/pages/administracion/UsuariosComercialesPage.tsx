@@ -17,7 +17,7 @@ const hora = (iso: string | null) =>
   iso ? new Date(iso).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' }) : '';
 
 /**
- * Usuarios con rol Comercial: ver, restablecer su PIN / contraseña y desbloquearlos.
+ * Usuarios con rol Comercial: ver, restablecer su contraseña y desbloquearlos.
  * Las claves NO se pueden ver (solo se guarda su versión cifrada): se genera una nueva y se muestra una sola vez.
  */
 export const UsuariosComercialesPage: React.FC = () => {
@@ -100,7 +100,7 @@ export const UsuariosComercialesPage: React.FC = () => {
       <EncabezadoPagina
         icono={VscKey}
         titulo="Usuarios comerciales"
-        descripcion="Consulta quién tiene acceso y restablece su PIN cuando lo olvide"
+        descripcion="Consulta quién tiene acceso y restablece su contraseña cuando la olvide"
         regresarA="/admin/panel"
         meta={<>Total usuarios: {usuarios.length}</>}
       />
@@ -110,7 +110,7 @@ export const UsuariosComercialesPage: React.FC = () => {
         <VscInfo className="mt-0.5 h-4 w-4 shrink-0 text-primary dark:text-white" />
         <p>
           Las claves <b>no se pueden ver</b>: el sistema solo guarda su versión cifrada. Si alguien la olvida, usa{' '}
-          <b>Restablecer PIN</b>: se genera una clave <b>temporal</b> que se muestra <b>una sola vez</b>. La persona la usa para entrar y ahí elige la suya.
+          <b>Restablecer contraseña</b>: se genera una clave <b>temporal</b> que se muestra <b>una sola vez</b>. La persona la usa para entrar y ahí elige la suya.
         </p>
       </div>
 
@@ -178,7 +178,7 @@ export const UsuariosComercialesPage: React.FC = () => {
             )}
             <Boton onClick={() => modalConfirmar.open(u)} title="Generar una clave temporal">
               <VscKey className="h-4 w-4" />
-              <span>{u.email ? 'Restablecer clave' : 'Restablecer PIN'}</span>
+              <span>Restablecer clave</span>
             </Boton>
           </>
         )}
@@ -187,7 +187,7 @@ export const UsuariosComercialesPage: React.FC = () => {
       {/* 1) Confirmación */}
       <ModalBase
         isOpen={modalConfirmar.isOpen}
-        titulo={modalConfirmar.data?.email ? 'Restablecer contraseña' : 'Restablecer PIN'}
+        titulo="Restablecer contraseña"
         subtitulo={modalConfirmar.data?.nombre}
         icono={VscKey}
         onClose={modalConfirmar.close}
@@ -204,7 +204,7 @@ export const UsuariosComercialesPage: React.FC = () => {
         }
       >
         <p className="text-body-color dark:text-body-color-dark">
-          Se generará una clave <b>temporal</b> para <b>{modalConfirmar.data?.nombre}</b>. La clave anterior dejará de funcionar y se quitará cualquier bloqueo. Al entrar, el sistema le pedirá elegir su propio {modalConfirmar.data?.email ? 'contraseña' : 'PIN'}.
+          Se generará una clave <b>temporal</b> para <b>{modalConfirmar.data?.nombre}</b>. La clave anterior dejará de funcionar y se quitará cualquier bloqueo. Al entrar, el sistema le pedirá elegir su propia contraseña.
         </p>
         <p className="text-body-color dark:text-body-color-dark">Quedará registrado en la bitácora quién lo hizo y cuándo.</p>
       </ModalBase>
@@ -212,7 +212,7 @@ export const UsuariosComercialesPage: React.FC = () => {
       {/* 2) Clave nueva: se muestra una sola vez */}
       <ModalBase
         isOpen={!!claveNueva}
-        titulo={claveNueva?.tipo === 'PIN' ? 'PIN temporal' : 'Contraseña temporal'}
+        titulo="Contraseña temporal"
         subtitulo={claveNueva?.nombre}
         icono={VscKey}
         onClose={cerrarClave}

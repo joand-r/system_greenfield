@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { VscAdd, VscArrowDown, VscCheck } from 'react-icons/vsc';
-import { PaginaProp, Selector, PieModal, EditorLineas, lineasValidas, Dato, type LineaForm, FiltroDeposito } from '../../components/propiedades/comunes';
+import { VscAdd, VscArrowDown, VscCheck, VscCircleSlash, VscCreditCard, VscListFlat, VscPass, VscWarning } from 'react-icons/vsc';
+import { PaginaProp, Selector, PieModal, EditorLineas, itemAdmitidoEnDeposito, lineasValidas, Dato, type LineaForm, FiltroDeposito } from '../../components/propiedades/comunes';
 import { ModalBase } from '../../components/ui/ModalBase';
 import { CampoFormulario } from '../../components/ui/CampoFormulario';
 import { SegmentedSwitch } from '../../components/ui/SegmentedSwitch';
 import { Insignia } from '../../components/ui/Insignia';
-import { TablaDatos, type Columna } from '../../components/ui/TablaDatos';
+import { TablaDatos, type Columna, type TonoFila } from '../../components/ui/TablaDatos';
+import { TarjetasFiltro } from '../../components/ui/TarjetasFiltro';
 import { useToast } from '../../contexts/ToastContext';
 import { usePropiedades } from '../../services/propiedades/usePropiedades';
 import { bs, cant, fechaCorta } from '../../components/propiedades/format';
@@ -23,6 +24,8 @@ interface Form {
   lineas: LineaForm[];
 }
 
+type FiltroPago = 'todas' | 'contado' | 'debe' | 'vencida' | 'pagada';
+
 const total = (e: Entrada) => e.items.reduce((s, l) => s + l.cantidad * l.costoUnit, 0);
 
 /** Entradas: compras o ingresos de mercadería a un depósito */
@@ -31,12 +34,18 @@ export const EntradasPage: React.FC = () => {
   const toast = useToast();
   const [form, setForm] = useState<Form | null>(null);
   const [depF, setDepF] = useState('');
+  const [filtro, setFiltro] = useState<FiltroPago>('todas');
   const [detalle, setDetalle] = useState<number | null>(null);
   useEffect(() => {
     document.title = 'Entradas | Propiedades';
   }, []);
 
-  const filas = useMemo(() => p.e.entradas.filter((x) => p.enVisibles(p.e.depositos.find((d) => d.id === x.depositoId)?.propiedadId)).filter((x) => !depF || x.depositoId === Number(depF)).sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id), [p.e.entradas, p.e.depositos, p.visibles, depF]);
+  const base = useMemo(() => p.e.entradas.filter((x) => p.enVisibles(p.e.depositos.find((d) => d.id === x.depositoId)?.propiedadId)).filter((x) => !depF || x.depositoId === Number(depF)).sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id), [p.e.entradas, p.e.depositos, p.visibles, depF]);
+  /** Estado de pago de una entrada: al contado, a crédito pagada, por pagar o con el plazo vencido */
+  const pago = (x: Entrada): Exclude<FiltroPago, 'todas'> => (x.condicion === 'contado' ? 'contado' : x.pagada ? 'pagada' : x.vence && x.vence < hoyISO() ? 'vencida' : 'debe');
+  const cuenta = (f: Exclude<FiltroPago, 'todas'>) => base.filter((x) => pago(x) === f).length;
+  const filas = base.filter((x) => filtro === 'todas' || pago(x) === filtro || (filtro === 'debe' && pago(x) === 'vencida'));
+  const TONO_PAGO: Record<Exclude<FiltroPago, 'todas'>, TonoFila> = { contado: 'ok', pagada: 'ok', debe: 'aviso', vencida: 'peligro' };
   const items = p.e.items.filter((i) => i.activo).map((i) => ({ id: i.id, nombre: i.nombre, unidad: p.lista(i.unidadId).toLowerCase(), sublabel: p.lista(i.categoriaId) }));
   const set = (parche: Partial<Form>) => setForm((f) => (f ? { ...f, ...parche } : f));
   const det = detalle != null ? p.e.entradas.find((x) => x.id === detalle) : null;
@@ -68,7 +77,7 @@ export const EntradasPage: React.FC = () => {
     { titulo: 'Fecha', render: (x) => fechaCorta(x.fecha) },
     { titulo: 'Depósito', render: (x) => p.e.depositos.find((d) => d.id === x.depositoId)?.nombre ?? '—' },
     { titulo: 'Proveedor', render: (x) => p.e.proveedores.find((v) => v.id === x.proveedorId)?.nombre ?? '—' },
-    { titulo: 'Pago', render: (x) => (x.condicion === 'contado' ? <Insignia tono="ok">Contado</Insignia> : x.pagada ? <Insignia tono="ok">Crédito pagado</Insignia> : <Insignia tono="aviso">Debe · vence {fechaCorta(x.vence)}</Insignia>) },
+    { titulo: 'Pago', render: (x) => (x.condicion === 'contado' ? <Insignia tono="ok">Contado</Insignia> : x.pagada ? <Insignia tono="ok">Crédito pagado</Insignia> : <Insignia tono={pago(x) === 'vencida' ? 'error' : 'aviso'}>{pago(x) === 'vencida' ? 'Vencida' : 'Debe'} · vence {fechaCorta(x.vence)}</Insignia>) },
     ...(p.puede.costos ? [{ titulo: 'Total', derecha: true, render: (x: Entrada) => bs(total(x)) }] : []),
   ];
 
@@ -78,7 +87,7 @@ export const EntradasPage: React.FC = () => {
       titulo="Entradas"
       descripcion="Compras e ingresos de mercadería: suben el stock del depósito."
       icono={VscArrowDown}
-      meta={`${filas.length} entrada${filas.length === 1 ? '' : 's'}`}
+      meta={`${base.length} entrada${base.length === 1 ? '' : 's'}`}
       acciones={
         p.puede.registrar && (
           <Boton
@@ -90,13 +99,25 @@ export const EntradasPage: React.FC = () => {
         )
       }
     >
-      <TablaDatos barra={<FiltroDeposito value={depF} onChange={setDepF} />} filas={filas} columnas={columnas} clave={(x) => x.id} onFila={(x) => setDetalle(x.id)} busqueda={(x) => `${x.numero} ${x.nroDocumento} ${p.e.proveedores.find((v) => v.id === x.proveedorId)?.nombre ?? ''}`} placeholder="Buscar por número, documento o proveedor..." nombre="entradas" vacio="Todavía no hay entradas." />
+      <TarjetasFiltro<FiltroPago>
+        etiqueta="Filtrar por pago"
+        valor={filtro}
+        onChange={setFiltro}
+        opciones={[
+          { valor: 'contado', titulo: 'Al contado', icono: VscPass, tono: 'ok', cuenta: cuenta('contado') },
+          { valor: 'debe', titulo: 'Por pagar', icono: VscCreditCard, tono: 'aviso', cuenta: cuenta('debe') + cuenta('vencida') },
+          { valor: 'vencida', titulo: 'Pago vencido', icono: VscWarning, tono: 'peligro', cuenta: cuenta('vencida') },
+          { valor: 'pagada', titulo: 'Crédito pagado', icono: VscCircleSlash, tono: 'info', cuenta: cuenta('pagada') },
+          { valor: 'todas', titulo: 'Todas', icono: VscListFlat, tono: 'primario', cuenta: base.length },
+        ]}
+      />
+      <TablaDatos barra={<FiltroDeposito value={depF} onChange={setDepF} />} filas={filas} columnas={columnas} colorFila={(x) => TONO_PAGO[pago(x)]} clave={(x) => x.id} onFila={(x) => setDetalle(x.id)} busqueda={(x) => `${x.numero} ${x.nroDocumento} ${p.e.proveedores.find((v) => v.id === x.proveedorId)?.nombre ?? ''}`} placeholder="Buscar por número, documento o proveedor..." nombre="entradas" vacio={base.length === 0 ? "Todavía no hay entradas." : "No hay entradas con ese filtro."} />
 
       {form && (
         <ModalBase isOpen titulo="Nueva entrada" subtitulo="Registra lo que llegó y cuánto costó" icono={VscArrowDown} ancho="xl" onClose={() => setForm(null)} onSubmit={guardar} pie={<PieModal onCancelar={() => setForm(null)} texto="Registrar entrada" />}>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <CampoFormulario etiqueta="Depósito" requerido>
-              <Selector value={form.depositoId} onChange={(v) => set({ depositoId: v })} opciones={p.depositosVisibles.filter((d) => d.activo).map((d) => ({ id: d.id, label: d.nombre }))} />
+              <Selector value={form.depositoId} onChange={(v) => set({ depositoId: v, lineas: form.lineas.filter((l) => { const it = p.e.items.find((x) => String(x.id) === l.itemId); return !it || itemAdmitidoEnDeposito(p.e, it, p.e.depositos.find((d) => d.id === Number(v))); }) })} opciones={p.depositosVisibles.filter((d) => d.activo).map((d) => ({ id: d.id, label: d.nombre }))} />
             </CampoFormulario>
             <CampoFormulario etiqueta="Proveedor">
               <Selector value={form.proveedorId} onChange={(v) => set({ proveedorId: v })} placeholder="Sin proveedor" opciones={p.e.proveedores.map((v) => ({ id: v.id, label: v.nombre }))} />
@@ -123,7 +144,7 @@ export const EntradasPage: React.FC = () => {
               </CampoFormulario>
             )}
           </div>
-          <EditorLineas lineas={form.lineas} onChange={(l) => set({ lineas: l })} items={items} conCosto={p.puede.costos} />
+          <EditorLineas lineas={form.lineas} onChange={(l) => set({ lineas: l })} items={items} conCosto={p.puede.costos} admite={(id) => { const it = p.e.items.find((x) => x.id === id); return !it || itemAdmitidoEnDeposito(p.e, it, p.e.depositos.find((d) => d.id === Number(form.depositoId))); }} />
         </ModalBase>
       )}
 

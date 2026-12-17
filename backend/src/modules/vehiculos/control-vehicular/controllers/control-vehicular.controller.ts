@@ -40,8 +40,8 @@ export class ControlVehicularController {
   }
 
   @Get('actividades')
-  actividades(@Query('activo_id') activo_id?: string, @Query('tipo') tipo?: string, @Query('estado') estado?: string) {
-    return this.servicio.listarActividades({ activo_id, tipo, estado });
+  actividades(@Query('activo_id') activo_id?: string, @Query('tipo') tipo?: string, @Query('estado') estado?: string, @Query('limite') limite?: string) {
+    return this.servicio.listarActividades({ activo_id, tipo, estado, limite });
   }
 
   @Get('actividades/:id')

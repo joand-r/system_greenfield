@@ -5,12 +5,12 @@ import { BotonRegresar } from '@/components/ui/BotonRegresar';
 import { SkeletonFormulario } from '../../components/ui/Skeleton';
 import ConfirmModal from '../../components/ui/ConfirmModal';
 import { SITUACION_VEHICULO } from '../../components/vehiculos';
-import { DatosSolicitud, EN_TRAMITE, ESTADO_SOLICITUD, InsigniaEstadoSolicitud } from '../../components/vehiculos/solicitudes';
+import { DatosSolicitud, EN_TRAMITE, InsigniaEstadoSolicitud, ayudaDe } from '../../components/vehiculos/solicitudes';
 import type { MiVehiculoDatos, SolicitudMantenimiento } from '../../components/vehiculos/solicitudes';
 import { solicitudService } from '../../services/vehiculos/solicitudes.service';
 import { useLoading } from '../../contexts/LoadingContext';
 import { useToast } from '../../contexts/ToastContext';
-import { formatFecha } from '../../utils/fecha';
+import { formatFecha } from '../../utils/fecha';
 import { Boton } from '../../components/ui/Boton';
 import { BotonTarjeta } from '../../components/ui/Controles';
 
@@ -97,9 +97,9 @@ export const MiVehiculoDetallePage: React.FC = () => {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="font-titulo text-lg font-bold text-black dark:text-white">Tu solicitud en trámite</h2>
-                  <p className="text-xs text-body-color dark:text-body-color-dark">{ESTADO_SOLICITUD[activa.estado].ayuda}</p>
+                  <p className="text-xs text-body-color dark:text-body-color-dark">{ayudaDe(activa)}</p>
                 </div>
-                {activa.estado === 'PENDIENTE' && <Boton type="button" onClick={() => setCancelando(activa)} variante="secondary">Cancelar solicitud</Boton>}
+                {(activa.estado === 'PENDIENTE' || (activa.es_menor && activa.estado === 'RESERVADA')) && <Boton type="button" onClick={() => setCancelando(activa)} variante="secondary">Cancelar solicitud</Boton>}
               </div>
               <DatosSolicitud s={activa} />
             </section>

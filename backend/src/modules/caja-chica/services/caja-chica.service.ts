@@ -32,6 +32,12 @@ const ultimoDiaDelMes = (periodo: string): string => {
   return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
 };
 
+/** Los `n` meses que terminan en `mes` (AAAA-MM), del más antiguo al actual */
+const mesesHasta = (mes: string, n: number): string[] => {
+  const [y, m] = mes.split('-').map(Number);
+  return Array.from({ length: n }, (_, i) => new Date(Date.UTC(y, m - 1 - (n - 1 - i), 1)).toISOString().slice(0, 7));
+};
+
 @Injectable()
 export class CajaChicaService {
   constructor(
@@ -71,6 +77,90 @@ export class CajaChicaService {
     const a = await this.alcance(u);
     const cajas = await this.repo.cajas({ ...a, soloActivas: true });
     return cajas.map((c: any) => ({ ...c, puede_registrar: this.puedeRegistrar(u, c, a.personalId) }));
+  }
+
+  // ───────────────────────── Dashboard (Inicio) ─────────────────────────
+  /**
+   * Estadísticas del Inicio de Caja chica de las cajas que el usuario ve (las suyas, o todas si es gerencia o Administrador):
+   * gasto por mes, por tipo y por caja, los gastos más grandes, lo repuesto y las alertas del mes en curso.
+   * `meses` = cuántos meses mira el gráfico (3, 6 o 12).
+   */
+  async dashboard(u: Usuario, mesesParam?: string) {
+    const n = [3, 6, 12].includes(Number(mesesParam)) ? Number(mesesParam) : 6;
+    const a = await this.alcance(u);
+    const cajas = await this.repo.cajas({ ...a, soloActivas: true });
+    const mes = hoyBolivia().slice(0, 7);
+    const lista = mesesHasta(mes, n);
+    const anterior = lista[n - 2];
+    const hoy = hoyBolivia();
+    const diasTranscurridos = Number(hoy.slice(8, 10));
+    const vacio = {
+      mes, meses: lista.map((m) => ({ mes: m, gastado: 0, cantidad: 0, repuesto: 0 })), cajas: [] as any[], por_tipo: [] as any[], mayores: [] as any[], diario: Array(diasTranscurridos).fill(0),
+      totales: { gastado_mes: 0, gastado_anterior: 0, cantidad_mes: 0, cantidad_anterior: 0, repuesto_mes: 0, anulados_mes: 0, saldo: 0, fondo: 0, por_reponer: 0 },
+      limite: 0, saldo_minimo: SALDO_MINIMO, ve_alertas: false, rojas: 0, ambar: 0,
+    };
+    if (!cajas.length) return vacio;
+
+    const ids: number[] = cajas.map((c: any) => c.id);
+    const desde = `${lista[0]}-01`;
+    const hasta = ultimoDiaDelMes(mes);
+    // Las alertas (rojas y ámbar) son solo de quien tiene el permiso Alertas (o el Administrador)
+    const veAlertas = u.rol === 'Administrador' || (await this.permisos.tieneAcceso(u.id, 'caja_alertas'));
+    const [mensual, diario, mayores, repos, anulados, limite, alertas] = await Promise.all([
+      this.repo.gastoMensual(ids, desde),
+      this.repo.gastoDiario(ids, `${mes}-01`, hasta),
+      this.repo.mayoresGastos(ids, desde, hasta, 5),
+      this.repo.reposicionesPorMes(ids, desde),
+      this.repo.anuladosEntre(ids, `${mes}-01`, hasta),
+      this.repo.parametro(PARAM_MONTO_APROBACION),
+      veAlertas ? this.alertasPorCaja(ids, mes) : Promise.resolve(new Map<number, AlertaCaja[]>()),
+    ]);
+
+    const meses = lista.map((m) => {
+      const filas = mensual.filter((x: any) => x.mes === m);
+      return { mes: m, gastado: r2(filas.reduce((t: number, x: any) => t + x.monto, 0)), cantidad: filas.reduce((t: number, x: any) => t + x.n, 0), repuesto: r2(repos.filter((x: any) => x.mes === m).reduce((t: number, x: any) => t + x.monto, 0)) };
+    });
+    const delMes = meses[n - 1];
+    const delAnterior = meses[n - 2];
+
+    const porTipo = new Map<string, { tipo: string; monto: number; cantidad: number }>();
+    for (const x of mensual) {
+      const t = porTipo.get(x.tipo) ?? { tipo: x.tipo, monto: 0, cantidad: 0 };
+      t.monto += x.monto;
+      t.cantidad += x.n;
+      porTipo.set(x.tipo, t);
+    }
+
+    const rank = { ROJO: 0, AMBAR: 1, VERDE: 2, NEUTRO: 3 } as const;
+    const porCaja = cajas
+      .map((c: any) => {
+        const alc = alertas.get(c.id) ?? [];
+        const gMes = r2(mensual.filter((x: any) => x.caja_id === c.id && x.mes === mes).reduce((t: number, x: any) => t + x.monto, 0));
+        const gAnt = r2(mensual.filter((x: any) => x.caja_id === c.id && x.mes === anterior).reduce((t: number, x: any) => t + x.monto, 0));
+        const estado: 'ROJO' | 'AMBAR' | 'VERDE' | 'NEUTRO' = c.saldo < 0 || alc.some((x) => x.nivel === 'ROJO') ? 'ROJO' : alc.length ? 'AMBAR' : c.saldo > 0 ? 'VERDE' : 'NEUTRO';
+        return {
+          id: c.id, nombre: c.nombre, lugar: c.lugar, responsable: c.responsable, fondo: r2(c.fondo), saldo: r2(c.saldo), por_reponer: r2(c.pendiente_reponer),
+          gastado_mes: gMes, gastado_anterior: gAnt, estado, alertas_rojas: alc.filter((x) => x.nivel === 'ROJO').length, alertas_ambar: alc.filter((x) => x.nivel !== 'ROJO').length,
+        };
+      })
+      .sort((x: any, y: any) => rank[x.estado as keyof typeof rank] - rank[y.estado as keyof typeof rank] || y.gastado_mes - x.gastado_mes);
+
+    const gastoPorDia = new Map<string, number>(diario.map((d: any) => [d.fecha, d.monto]));
+    const serieDiaria = Array.from({ length: diasTranscurridos }, (_, i) => r2(gastoPorDia.get(`${mes}-${String(i + 1).padStart(2, '0')}`) ?? 0));
+
+    return {
+      mes, meses, cajas: porCaja,
+      por_tipo: [...porTipo.values()].map((t) => ({ ...t, monto: r2(t.monto) })).sort((x, y) => y.monto - x.monto),
+      mayores, diario: serieDiaria,
+      totales: {
+        gastado_mes: delMes.gastado, gastado_anterior: delAnterior.gastado, cantidad_mes: delMes.cantidad, cantidad_anterior: delAnterior.cantidad,
+        repuesto_mes: delMes.repuesto, anulados_mes: anulados,
+        saldo: r2(porCaja.reduce((t: number, c: any) => t + c.saldo, 0)), fondo: r2(porCaja.reduce((t: number, c: any) => t + c.fondo, 0)),
+        por_reponer: r2(porCaja.reduce((t: number, c: any) => t + c.por_reponer, 0)),
+      },
+      limite, saldo_minimo: SALDO_MINIMO, ve_alertas: veAlertas,
+      rojas: veAlertas ? porCaja.filter((c: any) => c.estado === 'ROJO').length : 0, ambar: veAlertas ? porCaja.filter((c: any) => c.estado === 'AMBAR').length : 0,
+    };
   }
 
   // ───────────────────────── Alertas programadas ─────────────────────────

@@ -190,6 +190,17 @@ export class ValidarDetalleDto {
   realizado: boolean;
 }
 
+/** Trabajo que se hizo en el taller sin estar planificado (ej. un cambio de aceite que no se había pedido) */
+export class TrabajoExtraDto {
+  @IsInt({ message: 'Elige el tipo de trabajo' })
+  tipo_mantenimiento_id: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  nota?: string;
+}
+
 /** Validación del mantenimiento cuando vuelve el vehículo (contra la factura) */
 export class ValidarMantenimientoDto {
   @IsIn(['VALIDADO', 'OBSERVADO'], { message: 'El resultado debe ser VALIDADO u OBSERVADO' })
@@ -219,6 +230,14 @@ export class ValidarMantenimientoDto {
   @ValidateNested({ each: true })
   @Type(() => ValidarDetalleDto)
   detalles: ValidarDetalleDto[];
+
+  /** Trabajos hechos en el taller que no estaban planificados: se guardan como realizados */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(30)
+  @ValidateNested({ each: true })
+  @Type(() => TrabajoExtraDto)
+  extras?: TrabajoExtraDto[];
 }
 
 /** Acta de entrega firmada: la URL de la foto o PDF ya subido */

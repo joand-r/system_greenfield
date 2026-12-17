@@ -6,7 +6,7 @@ import { FotosActividad } from '../registro/FotosActividad';
 import type { FotoItem } from '../registro/FotosActividad';
 import { CARPETAS_IMAGEN } from '../../../config';
 import { hoyISO } from '../../../utils/fecha';
-import type { ReservarSolicitud, SolicitudMantenimiento } from './types';
+import type { ReservarSolicitud, SolicitudMantenimiento } from './types';
 import { Boton } from '../../ui/Boton';
 
 interface Props {
@@ -41,7 +41,7 @@ export const AccionesSolicitud: React.FC<Props> = ({ s, puedeValidar, onVistaPre
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        <Boton type="button" onClick={onVistaPrevia} variante={s.estado === 'PENDIENTE' ? 'primary' : 'secondary'}><VscOpenPreview className="h-4 w-4" />Vista previa e imprimir</Boton>
+        {!s.es_menor && <Boton type="button" onClick={onVistaPrevia} variante={s.estado === 'PENDIENTE' ? 'primary' : 'secondary'}><VscOpenPreview className="h-4 w-4" />Vista previa e imprimir</Boton>}
         {puedeValidar && s.estado === 'PENDIENTE' && <Boton type="button" onClick={() => setModal('agendar')}><VscCalendar className="h-4 w-4" />Validar y agendar</Boton>}
         {puedeValidar && s.estado === 'FIRMADA' && <Boton type="button" onClick={() => setModal('reservar')}><VscCalendar className="h-4 w-4" />Reservar fecha</Boton>}
         {puedeValidar && s.estado === 'RESERVADA' && <Boton type="button" onClick={onConvertir}><VscTools className="h-4 w-4" />Ingresó al taller</Boton>}

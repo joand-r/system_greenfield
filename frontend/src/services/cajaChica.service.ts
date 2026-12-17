@@ -1,6 +1,6 @@
 import api from './api';
 import type {
-  Alertas, Aprobador, Caja, CajaConAprobadores, CrearGasto, Gasto, OpcionesCaja, OpcionesConfig, Rendicion, Reposicion, ResultadoReposicion, TipoGasto,
+  Alertas, Aprobador, Caja, CajaConAprobadores, CrearGasto, Dashboard, Gasto, OpcionesCaja, OpcionesConfig, Rendicion, Reposicion, ResultadoReposicion, TipoGasto,
 } from '../components/cajaChica/types';
 
 /**
@@ -15,6 +15,8 @@ const dato = <T,>(r: any): T => (r?.data?.data !== undefined ? r.data.data : r.d
 
 export const cajaChicaService = {
   cajas: async (): Promise<Caja[]> => dato(await api.get('/caja-chica/cajas')),
+  /** Inicio: estadísticas de las cajas que ves; `meses` = 3, 6 o 12 */
+  dashboard: async (meses = 6): Promise<Dashboard> => dato(await api.get('/caja-chica/dashboard', { params: { meses } })),
   opciones: async (): Promise<OpcionesCaja> => dato(await api.get('/caja-chica/opciones')),
   aprobadores: async (cajaId: number): Promise<Aprobador[]> => dato(await api.get(`/caja-chica/cajas/${cajaId}/aprobadores`)),
   gastos: async (cajaId: number, f: { desde?: string; hasta?: string; estado?: string } = {}): Promise<Gasto[]> =>

@@ -100,6 +100,7 @@ export const SolicitudDetallePage: React.FC = () => {
             <div className="flex flex-wrap items-center gap-2">
               {s.es_rutinario && <span className="rounded-md bg-sky-500/10 px-2 py-1 text-[11px] font-bold text-sky-700 dark:text-sky-400">Rutinario</span>}
               {s.es_reparacion && <span className="rounded-md bg-orange-500/10 px-2 py-1 text-[11px] font-bold text-orange-700 dark:text-orange-400">Reparación</span>}
+              {s.es_menor && <span className="rounded-md bg-emerald-500/10 px-2 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">Servicio menor</span>}
               <InsigniaEstadoSolicitud estado={s.estado} />
             </div>
           </section>

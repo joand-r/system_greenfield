@@ -159,7 +159,7 @@ export const Ranking: React.FC<{ filas: { clave: string | number; etiqueta: stri
             <span className="shrink-0 text-body-color dark:text-body-color-dark">{f.texto}</span>
           </div>
           <span />
-          <BarraProgreso ratio={f.valor / max} color={i === 0 ? '#06402B' : '#5aa583'} />
+          <BarraProgreso ratio={f.valor / max} color={i === 0 ? '#12805a' : '#5aa583'} />
         </li>
       ))}
     </ol>

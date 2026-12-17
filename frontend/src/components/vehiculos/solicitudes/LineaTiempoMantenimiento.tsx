@@ -33,12 +33,12 @@ export const calcularPasos = (s: SolicitudMantenimiento, mant?: ActividadDetalle
 
   const detalles = [
     `${formatFechaHora(s.created_at)}${s.origen === 'ENCARGADO' && s.creada_por_nombre ? ` · ${s.creada_por_nombre}` : ''}`.replace(/^ · /, ''),
-    agendada ? `${formatFechaHoraTexto(s.fecha_agenda, s.hora_agenda_inicio)}${s.taller ? ` · ${s.taller}` : ''}` : 'Hoja firmada y fecha con el taller',
+    s.es_menor ? 'Servicio menor: sin aprobación ni fecha' : agendada ? `${formatFechaHoraTexto(s.fecha_agenda, s.hora_agenda_inicio)}${s.taller ? ` · ${s.taller}` : ''}` : 'Hoja firmada y fecha con el taller',
     ingreso ? (mant ? formatFechaHoraTexto(mant.fecha_inicio, mant.hora_inicio) : (s.taller ?? '')) : 'Cuando el vehículo llega al taller',
     retorno ? formatFechaHoraTexto(mant!.fecha_fin, mant!.hora_fin) : 'Fecha y hora de fin',
     validada ? (mant!.validacion === 'VALIDADO' ? 'Factura y detalle validados' : 'Quedó observado') : 'Factura y detalle del taller',
   ];
-  const titulos = ['Solicitud registrada', 'Validada y agendada', 'Ingreso al taller', 'Retorno del taller', 'Validación de factura'];
+  const titulos = ['Solicitud registrada', s.es_menor ? 'Sin aprobación' : 'Validada y agendada', 'Ingreso al taller', 'Retorno del taller', 'Validación de factura'];
   const claves = ['registro', 'agenda', 'ingreso', 'retorno', 'validacion'];
 
   const pasos: Paso[] = titulos.map((titulo, i) => {
@@ -53,7 +53,7 @@ export const calcularPasos = (s: SolicitudMantenimiento, mant?: ActividadDetalle
   }
   const siguientes = [
     '',
-    'Imprime la hoja, consigue la firma y pulsa «Validar y agendar» con la fecha del taller.',
+    s.es_menor ? 'Servicio menor: no necesita aprobación.' : 'Imprime la hoja, consigue la firma y pulsa «Validar y agendar» con la fecha del taller.',
     'Cuando el vehículo llegue al taller, pulsa «Ingresó al taller».',
     'Cuando el vehículo vuelva, pulsa «Devolución del taller» y registra la fecha y hora de fin.',
     'Sube la factura y el detalle del taller, y valida el mantenimiento más abajo.',

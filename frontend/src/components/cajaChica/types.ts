@@ -221,3 +221,61 @@ export interface Alertas {
   ambar: number;
   semaforo: CajaSemaforo[];
 }
+
+/** Inicio de Caja chica (GET /caja-chica/dashboard): cifras del mes y de los últimos meses de las cajas que ves */
+export interface DashMes {
+  /** AAAA-MM */
+  mes: string;
+  gastado: number;
+  cantidad: number;
+  repuesto: number;
+}
+export interface DashCaja {
+  id: number;
+  nombre: string;
+  lugar: string;
+  responsable: string;
+  fondo: number;
+  saldo: number;
+  por_reponer: number;
+  gastado_mes: number;
+  gastado_anterior: number;
+  estado: 'ROJO' | 'AMBAR' | 'VERDE' | 'NEUTRO';
+  alertas_rojas: number;
+  alertas_ambar: number;
+}
+export interface DashGasto {
+  id: number;
+  fecha: string;
+  caja_id: number;
+  caja: string;
+  tipo: string;
+  detalle: string;
+  monto: number;
+}
+export interface Dashboard {
+  mes: string;
+  meses: DashMes[];
+  cajas: DashCaja[];
+  por_tipo: { tipo: string; monto: number; cantidad: number }[];
+  mayores: DashGasto[];
+  /** Gasto de cada día del mes en curso, del día 1 a hoy */
+  diario: number[];
+  totales: {
+    gastado_mes: number;
+    gastado_anterior: number;
+    cantidad_mes: number;
+    cantidad_anterior: number;
+    repuesto_mes: number;
+    anulados_mes: number;
+    saldo: number;
+    fondo: number;
+    por_reponer: number;
+  };
+  limite: number;
+  saldo_minimo: number;
+  /** El usuario tiene el permiso Alertas: solo entonces vienen las alertas rojas y ámbar */
+  ve_alertas: boolean;
+  rojas: number;
+  ambar: number;
+}

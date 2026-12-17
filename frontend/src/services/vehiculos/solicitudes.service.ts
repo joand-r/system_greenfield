@@ -3,7 +3,7 @@ import { MODO_DEMO } from '../../config';
 import { servidorSolicitudesDemo as demo, COMERCIAL_DEMO } from '../../mocks/solicitudes.demo';
 import { servidorDemo } from '../../mocks/vehiculos.demo';
 import { vehiculoService } from './vehiculos.service';
-import { EN_TRAMITE, ESPERA_OPERADOR } from '../../components/vehiculos/solicitudes/estados';
+import { EN_TRAMITE, esperaOperador } from '../../components/vehiculos/solicitudes/estados';
 import type { Id } from '../../components/vehiculos/types';
 import type {
   CrearSolicitud, MiVehiculoDatos, OpcionesSolicitud, PrepararSolicitud, ReservarSolicitud, SolicitudMantenimiento, UltimoMantenimiento,
@@ -63,7 +63,7 @@ export const solicitudService = {
   /** Cuántas solicitudes esperan al operador (insignia roja del menú) */
   cantidadPorAtender: async (): Promise<number> => {
     if (!MODO_DEMO) return dato<{ cantidad: number }>(await api.get(`${OP}/pendientes/cantidad`)).cantidad;
-    return (await demo.listar({})).filter((s) => ESPERA_OPERADOR.includes(s.estado)).length;
+    return (await demo.listar({})).filter((s) => esperaOperador(s)).length;
   },
   /** El encargado registra un mantenimiento: vehículo y último mantenimiento para armar la hoja */
   prepararEncargado: async (activoId: Id): Promise<PrepararSolicitud> => {
@@ -104,7 +104,7 @@ export const solicitudService = {
     if (s.estado !== 'RESERVADA') return demo.completar(id, 0);
     const act = await vehiculoService.crearMantenimiento({
       activo_id: s.activo_id, kilometraje: s.kilometraje, fecha_inicio: s.fecha_agenda!, hora_inicio: s.hora_agenda_inicio!,
-      observacion: [s.es_rutinario && 'Mantenimiento rutinario', s.es_reparacion && 'Reparación', s.observaciones].filter(Boolean).join(' · '),
+      observacion: [s.es_rutinario && 'Mantenimiento rutinario', s.es_reparacion && 'Reparación', s.es_menor && 'Servicio menor', s.observaciones].filter(Boolean).join(' · '),
       taller_id: s.taller_id!, detalles: (s.detalles || []).map((d) => ({ tipo_mantenimiento_id: d.tipo_mantenimiento_id, nota: d.nota || undefined })),
     });
     return demo.completar(id, act.id);

@@ -427,7 +427,7 @@ export const servidorDemo = {
         return { ...p, vehiculo_asignado: v?.placa ?? null, vehiculo_asignado_id: v?.id ?? null };
       }),
     }),
-  listarActividades: (f: { activo_id?: unknown; tipo?: string; estado?: string } = {}) =>
+  listarActividades: (f: { activo_id?: unknown; tipo?: string; estado?: string; limite?: number } = {}) =>
     espera(
       actividades
         .filter((a) => (!f.activo_id || String(a.activo_id) === String(f.activo_id)) && (!f.tipo || a.tipo === f.tipo) && (!f.estado || a.estado === f.estado))

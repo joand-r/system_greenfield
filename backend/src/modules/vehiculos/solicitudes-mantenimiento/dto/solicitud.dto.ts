@@ -27,6 +27,11 @@ export class CrearSolicitudDto {
   @IsBoolean()
   es_reparacion: boolean;
 
+  /** Servicio menor: sin hoja, firma ni agenda; queda listo para ingresar al taller */
+  @IsOptional()
+  @IsBoolean()
+  es_menor?: boolean;
+
   @IsInt({ message: 'Elige el proveedor (taller)' })
   taller_id: number;
 

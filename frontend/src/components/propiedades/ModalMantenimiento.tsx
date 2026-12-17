@@ -151,12 +151,10 @@ export const ModalMantenimiento: React.FC<{ equipoId?: number; tareaId?: number;
           )}
           <div className="space-y-2">
             <h3 className="border-b border-stroke pb-1.5 text-[11px] font-bold uppercase tracking-wider text-body-color dark:border-stroke-dark dark:text-body-color-dark">Insumos del almacén usados <span className="font-normal normal-case">(se descuentan del depósito como salida al equipo)</span></h3>
-            {man.lineas.length > 0 && (
-              <CampoFormulario etiqueta="Descontar de" requerido className="sm:max-w-xs">
-                <Selector value={man.depositoId} onChange={(v) => setMan({ ...man, depositoId: v })} placeholder="Elige el depósito" opciones={depositos.map((d) => ({ id: d.id, label: d.nombre }))} />
-              </CampoFormulario>
-            )}
-            <EditorLineas lineas={man.lineas} onChange={(l) => setMan({ ...man, lineas: l })} items={insumosCatalogo} textoAgregar="Agregar insumo" textoVacio="Sin insumos del almacén." disponible={man.depositoId ? (id) => p.stockDe(Number(man.depositoId), id) : undefined} />
+            <CampoFormulario etiqueta="Descontar de" className="sm:max-w-xs">
+              <Selector value={man.depositoId} onChange={(v) => setMan({ ...man, depositoId: v, lineas: [] })} placeholder="Elige el depósito" opciones={depositos.map((d) => ({ id: d.id, label: d.nombre }))} />
+            </CampoFormulario>
+            <EditorLineas lineas={man.lineas} onChange={(l) => setMan({ ...man, lineas: l })} items={insumosCatalogo} textoAgregar="Agregar insumo" textoVacio="Sin insumos del almacén." soloConStock textoSinDeposito="Elige primero el depósito del que se descuenta." disponible={man.depositoId ? (id) => p.stockDe(Number(man.depositoId), id) : undefined} />
           </div>
         </>
       )}

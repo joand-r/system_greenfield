@@ -127,7 +127,7 @@ export const servidorSolicitudesDemo = {
     }
     const id = siguiente++;
     const s: SolicitudMantenimiento = {
-      id, codigo: `SM-${String(id).padStart(5, '0')}`, estado: 'PENDIENTE', activo_id: COMERCIAL_DEMO.vehiculoId, placa: datos.placa, vehiculo: datos.vehiculo, modelo: datos.modelo,
+      id, codigo: `SM-${String(id).padStart(5, '0')}`, estado: d.es_menor ? 'RESERVADA' : 'PENDIENTE', es_menor: d.es_menor, activo_id: COMERCIAL_DEMO.vehiculoId, placa: datos.placa, vehiculo: datos.vehiculo, modelo: datos.modelo,
       comercial_id: COMERCIAL_DEMO.id, comercial: COMERCIAL_DEMO.nombre, kilometraje: d.kilometraje, es_rutinario: d.es_rutinario, es_reparacion: d.es_reparacion,
       taller_id: d.taller_id, taller: datos.taller, taller_direccion: datos.direccion, observaciones: d.observaciones || null, created_at: new Date().toISOString(),
       detalles: d.detalles.map((x, i) => ({ id: id * 10 + i, tipo_mantenimiento_id: x.tipo_mantenimiento_id, nombre: datos.nombres[String(x.tipo_mantenimiento_id)], nota: x.nota || null })),

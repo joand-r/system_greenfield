@@ -20,6 +20,9 @@ export const TONO_SOLICITUD: Record<EstadoSolicitud, TonoFila> = {
   CANCELADA: 'neutro',
 };
 
+/** Nombre del servicio que no requiere programar ni aprobación */
+export const NOMBRE_SERVICIO_MENOR = 'Servicio menor';
+
 /** Qué le toca hacer al operador en cada estado (texto corto para la bandeja) */
 export const SIGUIENTE_SOLICITUD: Partial<Record<EstadoSolicitud, string>> = {
   PENDIENTE: 'Validar la firma y agendar',
@@ -31,3 +34,15 @@ export const SIGUIENTE_SOLICITUD: Partial<Record<EstadoSolicitud, string>> = {
 export const EN_TRAMITE: EstadoSolicitud[] = ['PENDIENTE', 'FIRMADA', 'RESERVADA'];
 /** Estados que esperan una acción del operador (cuentan en la insignia) */
 export const ESPERA_OPERADOR: EstadoSolicitud[] = ['PENDIENTE', 'FIRMADA'];
+
+/** Texto de ayuda del estado: el servicio menor ya está listo para ingresar, sin fecha con el taller */
+export const ayudaDe = (s: { estado: EstadoSolicitud; es_menor?: boolean }): string =>
+  s.es_menor && s.estado === 'RESERVADA' ? 'Servicio menor: no necesita aprobación. Ya puede ir al taller; el operador registra su ingreso.' : ESTADO_SOLICITUD[s.estado].ayuda;
+
+/** ¿La solicitud espera al operador? Las pendientes, y los servicios menores que aún no ingresan al taller */
+export const esperaOperador = (s: { estado: EstadoSolicitud; es_menor?: boolean }): boolean =>
+  ESPERA_OPERADOR.includes(s.estado) || (!!s.es_menor && s.estado === 'RESERVADA');
+
+/** Lo que sigue en la bandeja: el servicio menor salta la firma y la agenda */
+export const siguienteDe = (s: { estado: EstadoSolicitud; es_menor?: boolean }): string | undefined =>
+  s.es_menor && s.estado === 'RESERVADA' ? 'Registrar el ingreso al taller' : SIGUIENTE_SOLICITUD[s.estado];

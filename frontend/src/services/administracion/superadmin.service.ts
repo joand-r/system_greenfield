@@ -44,11 +44,11 @@ export interface UsuarioAdmin {
   id: number;
   nombre: string;
   email?: string | null;
-  /** Usuario con el que entra quien no tiene correo (comerciales) */
+  /** Nombre de usuario (sirve, igual que el correo, para entrar) */
   usuario?: string | null;
   bloqueado?: boolean;
   rol: string;
-  /** Persona de Personal a la que está vinculado el usuario (opcional) */
+  /** Persona de Personal a la que está vinculado el usuario (de ella sale su nombre) */
   personal_id?: number | null;
   personal_nombre?: string | null;
   created_at: string;

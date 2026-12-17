@@ -5,7 +5,8 @@ import SearchableSelect from '../../ui/SearchableSelect';
 import type { VehiculoControl } from '../types';
 import { AvisoAlertas } from '../AvisoAlertas';
 import type { CrearSolicitud, OpcionesSolicitud, UltimoMantenimiento } from './types';
-import { formatFecha } from '../../../utils/fecha';
+import { NOMBRE_SERVICIO_MENOR } from './estados';
+import { formatFecha } from '../../../utils/fecha';
 import { Boton } from '../../ui/Boton';
 import { Chip } from '../../ui/Controles';
 
@@ -35,6 +36,8 @@ export const FormularioSolicitud: React.FC<Props> = ({ vehiculo, comercial, ulti
   const [km, setKm] = useState(String(vehiculo.kilometraje_actual));
   const [rutinario, setRutinario] = useState(false);
   const [reparacion, setReparacion] = useState(false);
+  // El servicio menor va solo: no se combina con rutinario ni reparación
+  const [menor, setMenor] = useState(false);
   const [taller, setTaller] = useState('');
   const [trabajos, setTrabajos] = useState<Record<string, string>>({});
   const [observaciones, setObservaciones] = useState('');
@@ -59,13 +62,13 @@ export const FormularioSolicitud: React.FC<Props> = ({ vehiculo, comercial, ulti
     const er: Record<string, string> = {};
     if (km === '' || !Number.isInteger(Number(km)) || Number(km) < 0) er.km = 'Indica el kilometraje (número entero).';
     else if (Number(km) < vehiculo.kilometraje_actual) er.km = `No puede ser menor al último registrado (${vehiculo.kilometraje_actual.toLocaleString('es-BO')} km).`;
-    if (!rutinario && !reparacion) er.servicio = 'Elige el servicio que requieres.';
+    if (!rutinario && !reparacion && !menor) er.servicio = 'Elige el servicio que requieres.';
     if (!taller) er.taller = 'Elige el proveedor (taller).';
     if (!seleccionados.length) er.trabajos = 'Elige al menos un servicio a realizar.';
     setErrores(er);
     if (Object.keys(er).length) return;
     onEnviar({
-      kilometraje: Number(km), es_rutinario: rutinario, es_reparacion: reparacion, taller_id: taller,
+      kilometraje: Number(km), es_rutinario: rutinario, es_reparacion: reparacion, es_menor: menor || undefined, taller_id: taller,
       observaciones: observaciones.trim() || undefined,
       detalles: seleccionados.map((id) => ({ tipo_mantenimiento_id: id, nota: trabajos[id].trim() || undefined })),
     });
@@ -84,18 +87,24 @@ export const FormularioSolicitud: React.FC<Props> = ({ vehiculo, comercial, ulti
       <CampoFormulario etiqueta="¿Qué servicio requiere programar?" requerido error={errores.servicio}>
         <div className="flex flex-wrap gap-2">
           {[
-            { v: rutinario, set: setRutinario, t: 'Mantenimiento rutinario' },
-            { v: reparacion, set: setReparacion, t: 'Reparación' },
+            { v: rutinario, t: 'Mantenimiento rutinario', alt: () => { setRutinario(!rutinario); setMenor(false); } },
+            { v: reparacion, t: 'Reparación', alt: () => { setReparacion(!reparacion); setMenor(false); } },
+            { v: menor, t: NOMBRE_SERVICIO_MENOR, alt: () => { setMenor(!menor); setRutinario(false); setReparacion(false); } },
           ].map((o) => (
             <Chip activo={o.v} className="px-4 py-2"
               key={o.t}
               type="button"
-              onClick={() => { o.set(!o.v); setErrores({}); }}
+              onClick={() => { o.alt(); setErrores({}); }}
             >
               {o.t}
             </Chip>
           ))}
         </div>
+        {menor && (
+          <p role="status" className="mt-2 rounded-xl bg-emerald-500/10 px-3 py-2 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">
+            No necesita aprobación, hoja ni firma: pasa directo al taller y el operador registra el ingreso.
+          </p>
+        )}
       </CampoFormulario>
 
       <CampoFormulario etiqueta="Proveedor donde va a realizar el servicio" requerido error={errores.taller}>
@@ -151,11 +160,11 @@ export const FormularioSolicitud: React.FC<Props> = ({ vehiculo, comercial, ulti
         </p>
       </div>
 
-      <p className="text-[11px] text-body-color dark:text-body-color-dark">{notaAgenda}</p>
+      <p className="text-[11px] text-body-color dark:text-body-color-dark">{menor ? 'Servicio menor: no tiene fecha ni hoja; va directo al taller.' : notaAgenda}</p>
 
       <div className="flex items-center justify-between">
         <Boton type="button" onClick={onCancelar} variante="secondary">Cancelar</Boton>
-        <Boton type="submit" cargando={enviando}><VscCheck className="h-4 w-4" />{textoEnviar}</Boton>
+        <Boton type="submit" cargando={enviando}><VscCheck className="h-4 w-4" />{menor ? 'Enviar servicio menor' : textoEnviar}</Boton>
       </div>
     </form>
   );

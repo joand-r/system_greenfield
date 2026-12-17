@@ -20,21 +20,14 @@ export const CambiarClavePage: React.FC = () => {
   const { toggleTheme } = useTheme();
   const toast = useToast();
 
-  // Quien entra con usuario usa PIN de 4 a 6 dígitos; quien entra con correo, contraseña
-  const esPin = !user?.email;
   const [nueva, setNueva] = useState('');
   const [repetir, setRepetir] = useState('');
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
 
   const validar = (): string => {
-    if (esPin) {
-      if (!/^\d{4,6}$/.test(nueva)) return 'El PIN debe tener de 4 a 6 dígitos';
-      if (/^(\d)\1+$/.test(nueva)) return 'El PIN no puede tener todos los dígitos iguales';
-    } else if (nueva.length < 8) {
-      return 'La contraseña debe tener al menos 8 caracteres';
-    }
-    if (nueva !== repetir) return `${esPin ? 'Los PIN' : 'Las contraseñas'} no coinciden`;
+    if (nueva.length < 8) return 'La contraseña debe tener al menos 8 caracteres';
+    if (nueva !== repetir) return 'Las contraseñas no coinciden';
     return '';
   };
 
@@ -49,14 +42,14 @@ export const CambiarClavePage: React.FC = () => {
     setEnviando(true);
     try {
       await completarCambioClave(nueva);
-      toast.success(esPin ? 'PIN actualizado' : 'Contraseña actualizada', 'Ya puedes usar el sistema');
+      toast.success('Contraseña actualizada', 'Ya puedes usar el sistema');
     } catch (err: any) {
       setError(err.message || 'No se pudo guardar. Intenta de nuevo');
       setEnviando(false);
     }
   };
 
-  const etiqueta = esPin ? 'PIN' : 'contraseña';
+  const etiqueta = 'contraseña';
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-light p-3 font-fruitela dark:bg-bg-color-dark sm:p-6">
@@ -88,22 +81,20 @@ export const CambiarClavePage: React.FC = () => {
             required
             autoFocus
             autoComplete="new-password"
-            aria-label={`${esPin ? 'PIN' : 'Contraseña'} nuevo`}
-            inputMode={esPin ? 'numeric' : undefined}
-            maxLength={esPin ? 6 : 72}
+            aria-label="Contraseña nueva"
+            maxLength={72}
             value={nueva}
-            onChange={(e) => setNueva(esPin ? e.target.value.replace(/\D/g, '') : e.target.value)}
-            placeholder={esPin ? 'PIN nuevo (4 a 6 dígitos)' : 'Contraseña nueva (mínimo 8 caracteres)'}
+            onChange={(e) => setNueva(e.target.value)}
+            placeholder="Contraseña nueva (mínimo 8 caracteres)"
             className={inputClass}
           />
           <PasswordInput
             required
             autoComplete="new-password"
-            aria-label={`Repite el ${esPin ? 'PIN' : 'contraseña'}`}
-            inputMode={esPin ? 'numeric' : undefined}
-            maxLength={esPin ? 6 : 72}
+            aria-label="Repite la contraseña"
+            maxLength={72}
             value={repetir}
-            onChange={(e) => setRepetir(esPin ? e.target.value.replace(/\D/g, '') : e.target.value)}
+            onChange={(e) => setRepetir(e.target.value)}
             placeholder={`Repite tu ${etiqueta}`}
             className={inputClass}
           />

@@ -30,65 +30,65 @@ export class SuperadminService {
     return this.superadminRepository.getPersonal();
   }
 
-  /** Una ficha de Personal solo se vincula a un usuario */
-  private async revisarPersonal(personalId: number | null | undefined, usuarioId?: number) {
-    if (!personalId) return null;
+  /**
+   * Toda cuenta se une a una persona de Personal: de ahí sale el nombre del usuario (no se escribe aparte).
+   * Una ficha de Personal solo se vincula a un usuario.
+   */
+  private async personaElegida(personalId: number | null | undefined, usuarioId?: number) {
+    if (!personalId) throw new BadRequestException('Elige a la persona (Personal): de ahí se toma el nombre del usuario');
+    const persona = await this.superadminRepository.personalPorId(Number(personalId));
+    if (!persona) throw new BadRequestException('La persona elegida no existe');
     const otro = await this.superadminRepository.usuarioDePersonal(Number(personalId));
     if (otro && Number(otro.id) !== Number(usuarioId)) {
       throw new BadRequestException(`Esa persona ya está vinculada al usuario ${otro.email || otro.usuario}`);
     }
-    return Number(personalId);
+    return { id: Number(personalId), nombre: persona.nombre as string };
   }
 
-  /** Acceso del usuario: correo (administrativos) o usuario + PIN (comerciales). Debe tener al menos uno. */
+  /** Acceso del usuario: correo Y usuario son obligatorios; cualquiera de los dos sirve para entrar con la misma contraseña */
   private normalizarAcceso(data: { email?: string | null; usuario?: string | null; password?: string }, exigirClave: boolean) {
-    const email = data.email?.trim().toLowerCase() || null;
-    const usuario = data.usuario?.trim().toLowerCase() || null;
-    if (!email && !usuario) throw new BadRequestException('Indica un correo o un usuario para entrar');
-    if (usuario && !/^[a-z0-9._-]{3,40}$/.test(usuario)) {
+    const email = data.email?.trim().toLowerCase() || '';
+    const usuario = data.usuario?.trim().toLowerCase() || '';
+    if (!email) throw new BadRequestException('Escribe el correo del usuario');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new BadRequestException('El correo no es válido');
+    if (!usuario) throw new BadRequestException('Escribe el nombre de usuario');
+    if (!/^[a-z0-9._-]{3,40}$/.test(usuario)) {
       throw new BadRequestException('El usuario debe tener de 3 a 40 caracteres: letras, números, punto, guion o guion bajo');
     }
     const clave = data.password?.trim() || '';
-    if (exigirClave && !clave) throw new BadRequestException(email ? 'La contraseña es obligatoria' : 'El PIN es obligatorio');
-    if (clave) {
-      if (!email && !/^\d{4,6}$/.test(clave)) throw new BadRequestException('El PIN debe tener de 4 a 6 dígitos');
-      if (email && clave.length < 6) throw new BadRequestException('La contraseña debe tener al menos 6 caracteres');
-    }
+    if (exigirClave && !clave) throw new BadRequestException('La contraseña es obligatoria');
+    if (clave && clave.length < 6) throw new BadRequestException('La contraseña debe tener al menos 6 caracteres');
     return { email, usuario };
   }
 
-  async crearUsuario(data: { nombre: string; email?: string | null; usuario?: string | null; password: string; rol_id: number; personal_id?: number | null }, usuarioId?: number, ip?: string) {
-    if (!data.nombre || !data.rol_id) {
-      throw new BadRequestException('Nombre y rol son requeridos');
-    }
+  async crearUsuario(data: { email: string; usuario: string; password: string; rol_id: number; personal_id: number }, usuarioId?: number, ip?: string) {
+    if (!data.rol_id) throw new BadRequestException('El rol es requerido');
     const { email, usuario } = this.normalizarAcceso(data, true);
 
-    if (email && (await this.superadminRepository.checkEmailExists(email))) {
+    if (await this.superadminRepository.checkEmailExists(email)) {
       throw new BadRequestException('El email ya está registrado');
     }
-    if (usuario && (await this.superadminRepository.checkUsuarioExists(usuario))) {
+    if (await this.superadminRepository.checkUsuarioExists(usuario)) {
       throw new BadRequestException('Ese usuario ya está en uso');
     }
 
-    const personalId = await this.revisarPersonal(data.personal_id);
-    return this.superadminRepository.crearUsuario({ ...data, email, usuario, personal_id: personalId });
+    const persona = await this.personaElegida(data.personal_id);
+    return this.superadminRepository.crearUsuario({ ...data, nombre: persona.nombre, email, usuario, personal_id: persona.id });
   }
 
-  async actualizarUsuario(id: number, data: { nombre: string; email?: string | null; usuario?: string | null; password?: string; rol_id: number; personal_id?: number | null }, usuarioId?: number, ip?: string) {
-    if (!data.nombre || !data.rol_id) {
-      throw new BadRequestException('Nombre y rol son requeridos');
-    }
+  async actualizarUsuario(id: number, data: { email: string; usuario: string; password?: string; rol_id: number; personal_id: number }, usuarioId?: number, ip?: string) {
+    if (!data.rol_id) throw new BadRequestException('El rol es requerido');
     const { email, usuario } = this.normalizarAcceso(data, false);
 
-    if (email && (await this.superadminRepository.checkEmailExists(email, id))) {
+    if (await this.superadminRepository.checkEmailExists(email, id)) {
       throw new BadRequestException('El email ya está registrado por otro usuario');
     }
-    if (usuario && (await this.superadminRepository.checkUsuarioExists(usuario, id))) {
+    if (await this.superadminRepository.checkUsuarioExists(usuario, id)) {
       throw new BadRequestException('Ese usuario ya está en uso por otro usuario');
     }
 
-    const personalId = await this.revisarPersonal(data.personal_id, id);
-    const updated = await this.superadminRepository.actualizarUsuario(id, { ...data, email, usuario, personal_id: personalId });
+    const persona = await this.personaElegida(data.personal_id, id);
+    const updated = await this.superadminRepository.actualizarUsuario(id, { ...data, nombre: persona.nombre, email, usuario, personal_id: persona.id });
     if (!updated) {
       throw new NotFoundException('Usuario no encontrado');
     }

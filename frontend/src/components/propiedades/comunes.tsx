@@ -6,7 +6,9 @@ import { EncabezadoPagina } from '../ui/EncabezadoPagina';
 import { CampoFormulario } from '../ui/CampoFormulario';
 import SearchableSelect from '../ui/SearchableSelect';
 import { usePropiedades } from '../../services/propiedades/usePropiedades';
-import { cant } from './format';
+import { cant } from './format';
+import { esCombustible, esTanque } from '../../services/propiedades/store';
+import type { Deposito, EstadoPropiedades, Item } from './types';
 import { Boton, BotonIcono } from '../ui/Boton';
 
 /** Aviso mientras el módulo usa datos de ejemplo en memoria (antes de conectar el servidor) */
@@ -182,14 +184,31 @@ interface EditorProps {
   textoVacio?: string;
   /** Si se da, muestra lo disponible de cada ítem y limita la cantidad */
   disponible?: (itemId: number) => number;
+  /** Salidas: en la lista solo aparecen los ítems que el depósito tiene en stock (hace falta `disponible`; sin depósito elegido no hay ítems) */
+  soloConStock?: boolean;
+  /** Filtro extra de los ítems que se pueden elegir (por ejemplo, según el tipo de depósito) */
+  admite?: (itemId: number) => boolean;
+  /** Texto cuando todavía no hay depósito elegido (con `soloConStock`) */
+  textoSinDeposito?: string;
 }
 
+/** ¿Un ítem puede estar en este depósito? Los tanques guardan solo combustible y los demás depósitos, todo lo demás */
+export const itemAdmitidoEnDeposito = (e: EstadoPropiedades, item: Item, deposito?: Deposito): boolean => !deposito || esTanque(e, deposito) === esCombustible(e, item);
+
 /** Filas "ítem + cantidad (+ costo)" de entradas, salidas, traspasos y solicitudes */
-export const EditorLineas: React.FC<EditorProps> = ({ lineas, onChange, items, conCosto, conDetalle, textoAgregar = 'Agregar ítem', textoVacio, disponible }) => {
+export const EditorLineas: React.FC<EditorProps> = ({ lineas, onChange, items, conCosto, conDetalle, textoAgregar = 'Agregar ítem', textoVacio, disponible, soloConStock, admite, textoSinDeposito = 'Primero elige el depósito.' }) => {
+  const sinDeposito = !!soloConStock && !disponible;
+  const elegibles = items.filter((x) => (!admite || admite(x.id)) && (!soloConStock || (disponible ? disponible(x.id) > 0 : false)));
   const poner = (i: number, p: Partial<LineaForm>) => onChange(lineas.map((l, k) => (k === i ? { ...l, ...p } : l)));
   return (
     <div className="space-y-2">
-      {lineas.length === 0 && textoVacio && <p className="text-[11px] text-body-color dark:text-body-color-dark">{textoVacio}</p>}
+      {sinDeposito ? (
+        <p className="text-[11px] text-body-color dark:text-body-color-dark">{textoSinDeposito}</p>
+      ) : soloConStock && elegibles.length === 0 ? (
+        <p className="rounded-xl bg-amber-500/10 px-3 py-2 text-[11px] font-bold text-amber-700 dark:text-amber-300">Este depósito no tiene ítems con stock.</p>
+      ) : (
+        lineas.length === 0 && textoVacio && <p className="text-[11px] text-body-color dark:text-body-color-dark">{textoVacio}</p>
+      )}
       {lineas.map((l, i) => {
         const it = items.find((x) => String(x.id) === l.itemId);
         const disp = it && disponible ? disponible(it.id) : null;
@@ -200,7 +219,7 @@ export const EditorLineas: React.FC<EditorProps> = ({ lineas, onChange, items, c
               <SearchableSelect
                 placeholder="Ítem"
                 value={l.itemId}
-                options={items.filter((x) => String(x.id) === l.itemId || !lineas.some((o) => o.itemId === String(x.id))).map((x) => ({ id: x.id, label: x.nombre, sublabel: x.sublabel }))}
+                options={items.filter((x) => String(x.id) === l.itemId || (elegibles.some((y) => y.id === x.id) && !lineas.some((o) => o.itemId === String(x.id)))).map((x) => ({ id: x.id, label: x.nombre, sublabel: x.sublabel }))}
                 onChange={(v) => poner(i, { itemId: v })}
               />
               <label className="block">
@@ -233,7 +252,7 @@ export const EditorLineas: React.FC<EditorProps> = ({ lineas, onChange, items, c
           </div>
         );
       })}
-      <Boton type="button" onClick={() => onChange([...lineas, { itemId: '', cantidad: '', costo: '', detalle: '' }])} variante="soft" tamano="sm">
+      <Boton type="button" disabled={!!soloConStock && (sinDeposito || elegibles.length === 0)} onClick={() => onChange([...lineas, { itemId: '', cantidad: '', costo: '', detalle: '' }])} variante="soft" tamano="sm">
         <VscAdd className="h-4 w-4" /> {textoAgregar}
       </Boton>
     </div>

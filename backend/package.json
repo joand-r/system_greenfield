@@ -22,6 +22,7 @@
     "db:demo-propiedades": "node scripts/db/cargar-demo-propiedades.mjs",
     "db:verificar": "node scripts/db/verificar-produccion.mjs",
     "db:importar-mantenimientos": "node scripts/db/importar-solicitudes-mantenimiento.mjs",
+    "db:reabrir-validacion": "node scripts/db/reabrir-validacion-mantenimientos.mjs",
     "db:seed": "node scripts/db/crear-superadmin.mjs",
     "db:setup": "npm run db:create && npm run db:migrate && npm run db:seed",
     "img:uso": "node scripts/cloudinary/uso.mjs",

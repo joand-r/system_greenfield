@@ -81,8 +81,7 @@ export const VehiculoInformacionPage: React.FC = () => {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 font-fruitela">
       <EncabezadoPagina
-        titulo={v ? v.nombre : 'Vehículo'}
-        descripcion={v?.placa}
+        titulo={v ? [v.placa, v.comercial_actual].filter(Boolean).join(' - ') : 'Vehículo'}
         icono={VscFilePdf}
         regresarA="/admin/panel/vehiculos/info"
         acciones={
@@ -96,7 +95,7 @@ export const VehiculoInformacionPage: React.FC = () => {
       {v && (
         <section className="tarjeta grid grid-cols-2 gap-4 p-5 sm:grid-cols-4">
           <Dato etiqueta="Placa" valor={v.placa} />
-          <Dato etiqueta="Modelo" valor={v.modelo || v.nombre} />
+          <Dato etiqueta="Modelo" valor={v.modelo} />
           <Dato etiqueta="Comercial" valor={v.comercial_actual} />
           <Dato etiqueta="Color y año" valor={[v.color, v.anho].filter(Boolean).join(' · ')} />
         </section>

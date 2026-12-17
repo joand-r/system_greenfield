@@ -7,6 +7,7 @@ export { GraficoDona } from './GraficoDona';
 export { ListaAlertas } from './ListaAlertas';
 export { FiltroPeriodo } from './FiltroPeriodo';
 export { SkeletonDashboard } from './SkeletonDashboard';
+export { descargarExcelVehiculos, descargarPdfVehiculos } from './reporteVehiculos';
 export * from './formato';
 export * from './periodos';
 export * from './types';

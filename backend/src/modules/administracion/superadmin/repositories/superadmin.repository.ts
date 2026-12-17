@@ -130,6 +130,12 @@ export class SuperadminRepository {
     return r.rows;
   }
 
+  /** Ficha de Personal (de ahí sale el nombre del usuario) */
+  async personalPorId(personalId: number): Promise<{ id: number; nombre: string } | null> {
+    const r = await this.db.query('SELECT id::int AS id, nombre FROM personal WHERE id = $1', [personalId]);
+    return r.rows[0] || null;
+  }
+
   async usuarioDePersonal(personalId: number) {
     const r = await this.db.query('SELECT id, email, usuario FROM usuario WHERE personal_id = $1', [personalId]);
     return r.rows[0] || null;

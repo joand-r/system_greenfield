@@ -7,7 +7,7 @@ interface User {
   id: number;
   nombre: string;
   email?: string | null;
-  /** Usuario con el que entra quien no tiene correo (comerciales) */
+  /** Nombre de usuario (sirve, igual que el correo, para entrar) */
   usuario?: string | null;
   rol: string;
   /** claves de los módulos a los que puede ingresar (el Administrador entra a todos) */
@@ -28,7 +28,6 @@ interface AuthContextType {
   /** Cambio obligatorio de la clave temporal: guarda la nueva y deja entrar al sistema */
   completarCambioClave: (nueva: string) => Promise<void>;
   login: (identificador: string, password: string, recordar?: boolean) => Promise<void>;
-  register: (nombre: string, email: string, password: string, rol?: string) => Promise<void>;
   logout: () => void;
 }
 
@@ -63,11 +62,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const response = await authService.login(identificador, password, recordar);
     setUser(response.user);
     if (!response.user.debe_cambiar_clave) notificacionesService.tomarDispositivo();
-  };
-
-  const register = async (nombre: string, email: string, password: string, rol: string = 'Operadora') => {
-    const response = await authService.register(nombre, email, password, rol);
-    setUser(response.user);
   };
 
   const tienePermiso = (clave: string) => {
@@ -110,7 +104,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         refrescarPermisos,
         completarCambioClave,
         login,
-        register,
         logout,
       }}
     >

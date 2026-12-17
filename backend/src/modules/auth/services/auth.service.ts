@@ -1,9 +1,8 @@
-import { Injectable, UnauthorizedException, BadRequestException, NotFoundException, HttpException, HttpStatus, Logger } from '@nestjs/common';
+import { Injectable, UnauthorizedException, BadRequestException, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { UserRepository, UserRecord } from '../repositories/user.repository';
 import { LoginDto } from '../dto/login.dto';
-import { RegisterDto } from '../dto/register.dto';
 import { PermisosService } from '@/modules/administracion/permisos/services/permisos.service';
 
 @Injectable()
@@ -15,21 +14,6 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly permisosService: PermisosService,
   ) {}
-
-  /** Consultas de "identificar" por IP (para que no sirva para recorrer la lista de usuarios) */
-  private consultas = new Map<string, number[]>();
-
-  async identificar(identificador: string, ip = 'desconocida') {
-    const ahora = Date.now();
-    const recientes = (this.consultas.get(ip) || []).filter((t) => ahora - t < 10 * 60 * 1000);
-    if (recientes.length >= 20) throw new HttpException('Demasiados intentos. Espera unos minutos.', HttpStatus.TOO_MANY_REQUESTS);
-    this.consultas.set(ip, [...recientes, ahora]);
-
-    const user = await this.userRepository.findByLogin(identificador);
-    if (!user) throw new NotFoundException('No encontramos ese correo o usuario');
-    // Quien no tiene correo entra con PIN; el resto, con contraseña
-    return { tipo: user.email ? 'PASSWORD' : 'PIN', nombre: user.nombre };
-  }
 
   async login(loginDto: LoginDto) {
     const { identificador, password } = loginDto;
@@ -72,42 +56,6 @@ export class AuthService {
     };
   }
 
-  async register(registerDto: RegisterDto) {
-    const { nombre, email, password, rol } = registerDto;
-
-    const existingUser = await this.userRepository.findByEmail(email);
-    if (existingUser) {
-      throw new BadRequestException('El correo electrónico ya está registrado');
-    }
-
-    const hashedPassword = await bcrypt.hash(password, 10);
-    const rolNombre =
-      rol === 'superadmin' || rol === 'admin' || rol === 'Administrador'
-        ? 'Administrador'
-        : 'Operadora';
-
-    const rolId = await this.userRepository.getRoleIdByName(rolNombre);
-    const newUser = await this.userRepository.create(nombre, email, hashedPassword, rolId);
-    newUser.rol = rolNombre;
-
-    const payload = { id: newUser.id, email: newUser.email, rol: newUser.rol };
-    const token = this.jwtService.sign(payload);
-
-    this.logger.log(`Nuevo usuario registrado: ${newUser.email}`);
-
-    return {
-      user: {
-        id: newUser.id,
-        nombre: newUser.nombre,
-        email: newUser.email,
-        rol: newUser.rol,
-        created_at: newUser.created_at,
-        permisos: await this.permisosService.clavesDeUsuario(newUser.id),
-      },
-      token,
-    };
-  }
-
   /**
    * Cambio obligatorio de la clave temporal. Solo se permite mientras la cuenta tenga la marca
    * (la pone "Restablecer clave"); la clave nueva no puede ser igual a la temporal.
@@ -118,12 +66,7 @@ export class AuthService {
     if (!u.debe_cambiar_clave) throw new BadRequestException('No tienes un cambio de clave pendiente');
 
     const clave = nueva.trim();
-    if (u.email) {
-      if (clave.length < 8) throw new BadRequestException('La contraseña debe tener al menos 8 caracteres');
-    } else {
-      if (!/^\d{4,6}$/.test(clave)) throw new BadRequestException('El PIN debe tener de 4 a 6 dígitos');
-      if (/^(\d)\1+$/.test(clave)) throw new BadRequestException('El PIN no puede tener todos los dígitos iguales');
-    }
+    if (clave.length < 8) throw new BadRequestException('La contraseña debe tener al menos 8 caracteres');
     if (await bcrypt.compare(clave, u.password || '')) {
       throw new BadRequestException('La clave nueva debe ser distinta de la temporal');
     }

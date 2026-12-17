@@ -1,7 +1,5 @@
 import React from 'react';
 import { Navigate, useParams } from 'react-router-dom';
-import { VscSettingsGear } from 'react-icons/vsc';
-import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina';
 import { EmbebidoContext } from '../../components/ui/EmbebidoContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { GRUPOS_GESTION } from '../../config/gestion';
@@ -63,9 +61,7 @@ export const GestionPage: React.FC = () => {
 
   return (
     <div className="space-y-6 font-fruitela">
-      <EncabezadoPagina icono={VscSettingsGear} titulo="Gestión" descripcion="Catálogos y datos base de cada módulo" regresarA={false} />
-
-      {/* La lista de secciones está en el menú, pegada al módulo Gestión */}
+      {/* Sin encabezado propio: cada CRUD trae el suyo. La lista de secciones está en el menú, pegada al módulo Gestión */}
       <section className="min-w-0">
         {Vista && (
           <EmbebidoContext.Provider value={true}>

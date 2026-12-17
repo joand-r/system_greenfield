@@ -38,6 +38,8 @@ export interface SolicitudMantenimiento {
   kilometraje: number;
   es_rutinario: boolean;
   es_reparacion: boolean;
+  /** Servicio menor: sin hoja, firma ni agenda; queda listo para ingresar al taller */
+  es_menor?: boolean;
   taller_id?: Id | null;
   taller?: string | null;
   taller_direccion?: string | null;
@@ -81,6 +83,7 @@ export interface CrearSolicitud {
   kilometraje: number;
   es_rutinario: boolean;
   es_reparacion: boolean;
+  es_menor?: boolean;
   taller_id: Id;
   observaciones?: string;
   detalles: { tipo_mantenimiento_id: Id; nota?: string }[];
