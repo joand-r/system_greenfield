@@ -115,14 +115,14 @@ export const NuevoMantenimientoPage: React.FC = () => {
             ultima={base.ultima}
             opciones={opciones}
             textoEnviar="Registrar y generar hoja"
-            notaAgenda="Al registrar se genera la hoja en PDF para imprimir y firmar. La fecha y hora del servicio se definen al validar y agendar con el taller."
+            notaAgenda="Al registrar se genera la hoja en PDF para imprimir y firmar. La fecha y hora del servicio se definen al validar y agendar con el taller. El servicio menor no lleva hoja ni agenda."
             onCancelar={() => navigate(volver)}
             onEnviar={async (d) => {
               showLoading('Registrando mantenimiento');
               try {
                 const creada = await solicitudService.crearComoEncargado(vehiculo.id, d);
-                toast.success('Mantenimiento registrado', 'Imprime la hoja y consigue la firma.');
-                navigate(`/admin/panel/vehiculos/control/solicitud/${creada.id}`, { replace: true, state: { vistaPrevia: true } });
+                toast.success(d.es_menor ? 'Servicio menor registrado' : 'Mantenimiento registrado', d.es_menor ? 'No necesita hoja ni firma: registra el ingreso al taller cuando llegue.' : 'Imprime la hoja y consigue la firma.');
+                navigate(`/admin/panel/vehiculos/control/solicitud/${creada.id}`, { replace: true, state: { vistaPrevia: !d.es_menor } });
               } catch (e: any) {
                 toast.error('No se pudo registrar', e.message || 'Revisa los datos e intenta de nuevo');
               } finally {

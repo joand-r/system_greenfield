@@ -45,7 +45,7 @@ export const vehiculoService = {
   opciones: async (): Promise<OpcionesFormulario> =>
     MODO_DEMO ? servidorDemo.opciones() : dato(await api.get('/control-vehicular/opciones')),
 
-  listarActividades: async (f: { activo_id?: Id; tipo?: TipoActividad; estado?: string } = {}): Promise<ActividadResumen[]> =>
+  listarActividades: async (f: { activo_id?: Id; tipo?: TipoActividad; estado?: string; limite?: number } = {}): Promise<ActividadResumen[]> =>
     MODO_DEMO ? servidorDemo.listarActividades(f) : dato(await api.get('/control-vehicular/actividades', { params: f })),
 
   obtenerActividad: async (id: Id): Promise<ActividadDetalle> =>

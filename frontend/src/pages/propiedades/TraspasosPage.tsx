@@ -84,7 +84,7 @@ export const TraspasosPage: React.FC = () => {
         <ModalBase isOpen titulo="Nuevo traspaso" icono={VscArrowSwap} ancho="lg" onClose={() => setForm(null)} onSubmit={guardar} pie={<PieModal onCancelar={() => setForm(null)} texto="Registrar traspaso" />}>
           <div className="grid gap-4 sm:grid-cols-2">
             <CampoFormulario etiqueta="Sale de" requerido>
-              <Selector value={form.origenId} onChange={(v) => set({ origenId: v })} opciones={p.depositosVisibles.filter((d) => d.activo).map((d) => ({ id: d.id, label: `${d.nombre} (${p.propiedad(d.propiedadId)})` }))} />
+              <Selector value={form.origenId} onChange={(v) => set({ origenId: v, lineas: [] })} opciones={p.depositosVisibles.filter((d) => d.activo).map((d) => ({ id: d.id, label: `${d.nombre} (${p.propiedad(d.propiedadId)})` }))} />
             </CampoFormulario>
             <CampoFormulario etiqueta="Llega a" requerido>
               <Selector value={form.destinoId} onChange={(v) => set({ destinoId: v })} opciones={p.depositosVisibles.filter((d) => d.activo && String(d.id) !== form.origenId).map((d) => ({ id: d.id, label: `${d.nombre} (${p.propiedad(d.propiedadId)})` }))} />
@@ -94,7 +94,7 @@ export const TraspasosPage: React.FC = () => {
             </CampoFormulario>
           </div>
           <CampoNota value={form.nota} onChange={(v) => set({ nota: v })} placeholder="Por qué se traslada, quién lo lleva..." />
-          <EditorLineas lineas={form.lineas} onChange={(l) => set({ lineas: l })} items={items} disponible={form.origenId ? (id) => p.stockDe(Number(form.origenId), id) : undefined} />
+          <EditorLineas lineas={form.lineas} onChange={(l) => set({ lineas: l })} items={items} soloConStock textoSinDeposito="Elige primero de dónde sale." disponible={form.origenId ? (id) => p.stockDe(Number(form.origenId), id) : undefined} />
         </ModalBase>
       )}
     </PaginaProp>

@@ -1,15 +1,13 @@
 import { BotonRegresar } from '@/components/ui/BotonRegresar';
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { VscSignIn, VscShield, VscLoading, VscColorMode, VscArrowRight } from 'react-icons/vsc';
-import { authService } from '../../services/auth.service';
+import { VscSignIn, VscShield, VscLoading, VscColorMode } from 'react-icons/vsc';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useLoginLockout } from '../../hooks/useLoginLockout';
 import { ImageSlideshow, PasswordInput } from '../../components/auth';
 import { MarcaGreenfield } from '../../components/marca';
 import { Boton, BotonIcono } from '../../components/ui/Boton';
-import { BotonLink } from '../../components/ui/Controles';
 
 // Fotos del panel izquierdo: basta con copiar imágenes (jpg, png o webp) a src/assets/login
 const IMAGENES: string[] = Object.entries(
@@ -24,8 +22,6 @@ const inputClass =
 export const LoginPage = () => {
   const [identificador, setIdentificador] = useState('');
   const [recordar, setRecordar] = useState(true);
-  /** Paso 2: ya se sabe quién es y qué clave pide */
-  const [cuenta, setCuenta] = useState<{ tipo: 'PASSWORD' | 'PIN'; nombre: string } | null>(null);
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
@@ -34,34 +30,14 @@ export const LoginPage = () => {
   const { toggleTheme } = useTheme();
   const navigate = useNavigate();
   const bloqueo = useLoginLockout();
-  const conUsuario = cuenta?.tipo === 'PIN';
 
   useEffect(() => {
     if (isAuthenticated) navigate('/admin/panel', { replace: true });
   }, [isAuthenticated, navigate]);
 
-  const cambiarCuenta = () => {
-    setCuenta(null);
-    setPassword('');
-    setError('');
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-
-    // Paso 1: se escribe el correo o usuario y se confirma que existe
-    if (!cuenta) {
-      setEnviando(true);
-      try {
-        setCuenta(await authService.identificar(identificador.trim()));
-      } catch (err: any) {
-        setError(err.message || 'No encontramos ese correo o usuario');
-      } finally {
-        setEnviando(false);
-      }
-      return;
-    }
 
     if (bloqueo.bloqueado) {
       setError(`Límite superado. Intenta de nuevo en ${bloqueo.segundosRestantes}s`);
@@ -114,27 +90,13 @@ export const LoginPage = () => {
               )}
 
               <form onSubmit={handleSubmit} className="mt-8 space-y-4">
-                {!cuenta ? (
-                  <input type="text" required autoFocus autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-label="Correo o usuario" value={identificador} onChange={(e) => setIdentificador(e.target.value)} placeholder="Correo o usuario" className={inputClass} />
-                ) : (
-                  <>
-                    <div className="flex items-center justify-between gap-3 rounded-2xl bg-gray-light px-4 py-3 dark:bg-white/5">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-bold text-black dark:text-white">{cuenta.nombre}</p>
-                        <p className="truncate text-xs text-body-color dark:text-body-color-dark">{identificador.trim()}</p>
-                      </div>
-                      <BotonLink tamano="xs" className="shrink-0" type="button" onClick={cambiarCuenta}>
-                        Cambiar
-                      </BotonLink>
-                    </div>
-                    <PasswordInput required autoFocus autoComplete="current-password" aria-label={conUsuario ? 'PIN' : 'Contraseña'} inputMode={conUsuario ? 'numeric' : undefined} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={conUsuario ? 'PIN' : 'Contraseña'} className={inputClass} />
+                <input type="text" required autoFocus autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-label="Usuario o correo" value={identificador} onChange={(e) => setIdentificador(e.target.value)} placeholder="Usuario o correo" className={inputClass} />
+                <PasswordInput required autoComplete="current-password" aria-label="Contraseña" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Contraseña" className={inputClass} />
 
-                    <label className="flex cursor-pointer items-center gap-2.5 px-2 text-xs font-semibold text-body-color dark:text-body-color-dark">
-                      <input type="checkbox" checked={recordar} onChange={(e) => setRecordar(e.target.checked)} className="h-4 w-4 accent-primary" />
-                      Recordar este dispositivo
-                    </label>
-                  </>
-                )}
+                <label className="flex cursor-pointer items-center gap-2.5 px-2 text-xs font-semibold text-body-color dark:text-body-color-dark">
+                  <input type="checkbox" checked={recordar} onChange={(e) => setRecordar(e.target.checked)} className="h-4 w-4 accent-primary" />
+                  Recordar este dispositivo
+                </label>
 
                 <Boton
                   type="submit"
@@ -143,15 +105,10 @@ export const LoginPage = () => {
                 >
                   {enviando ? (
                     <VscLoading className="h-5 w-5 animate-spin" />
-                  ) : cuenta ? (
+                  ) : (
                     <>
                       <VscSignIn className="h-5 w-5" />
                       <span>Iniciar Sesión</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Continuar</span>
-                      <VscArrowRight className="h-5 w-5" />
                     </>
                   )}
                 </Boton>

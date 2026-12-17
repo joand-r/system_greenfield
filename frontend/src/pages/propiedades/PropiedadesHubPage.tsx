@@ -57,7 +57,14 @@ export const PropiedadesHubPage: React.FC = () => {
   const s = p.listo ? calcularEstadisticas(p, dias) : null;
   const ver = (clave: string) => tieneAcceso(tienePermiso, clave);
 
-  const v = s ? veredicto(s.salud.puntaje) : veredicto(null);
+  // Solo lo que el usuario puede ver: cada bloque pide el permiso de su submódulo
+  const puede = { inv: ver('prop_inventario'), ped: ver('prop_pedidos'), equ: ver('prop_equipos'), comb: ver('prop_combustible'), lotes: ver('prop_lotes') };
+  const PERMISO_INDICADOR: Record<string, boolean> = { inventario: puede.inv, mantenimiento: puede.equ, equipos: puede.equ, combustible: puede.comb, solicitudes: puede.ped };
+  const indicadores = s ? s.salud.indicadores.filter((i) => PERMISO_INDICADOR[i.clave]) : [];
+  const conDatos = indicadores.filter((i) => i.total > 0);
+  const puntaje = conDatos.length ? Math.round((conDatos.reduce((t, i) => t + i.ok / i.total, 0) / conDatos.length) * 100) : null;
+  const v = s ? veredicto(puntaje) : veredicto(null);
+  const verActividad = puede.inv && puede.comb && puede.equ;
   // Resumen del mapa de calor
   const celdas = s ? s.calor.flat().filter((c) => !c.futuro) : [];
   const porDiaSemana = [0, 1, 2, 3, 4, 5, 6].map((d) => (s ? s.calor.reduce((t, sem) => t + (sem[d].futuro ? 0 : sem[d].n), 0) : 0));
@@ -77,7 +84,7 @@ export const PropiedadesHubPage: React.FC = () => {
         { n: tanquesBajos, texto: tanquesBajos === 1 ? 'tanque bajo el 20 %' : 'tanques bajo el 20 %', ruta: '/admin/propiedades/combustible', clave: 'prop_combustible', tono: 'aviso' },
         { n: s.flota.mantenimiento, texto: s.flota.mantenimiento === 1 ? 'equipo en taller' : 'equipos en taller', ruta: '/admin/propiedades/equipos', clave: 'prop_equipos', tono: 'aviso' },
         { n: s.incidentes.total, texto: s.incidentes.total === 1 ? 'incidente de herramientas (90 días)' : 'incidentes de herramientas (90 días)', ruta: '/admin/propiedades/ajustes', clave: 'prop_inventario', tono: 'aviso' },
-      ].filter((a) => a.n > 0)
+      ].filter((a) => a.n > 0 && ver(a.clave))
     : [];
 
   return (
@@ -92,19 +99,20 @@ export const PropiedadesHubPage: React.FC = () => {
         <>
           {/* ── Índice de salud + lo que pide atención ───────────────────────────── */}
           <div className="grid gap-4 lg:grid-cols-3">
+            {indicadores.length > 0 && (
             <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#06402B] via-[#0a5a3c] to-[#0f7a52] p-6 text-white shadow-lg lg:col-span-2">
               <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/5" />
               <div aria-hidden className="pointer-events-none absolute -bottom-20 right-24 h-48 w-48 rounded-full bg-white/5" />
               <div className="relative flex flex-col items-center gap-6 sm:flex-row">
                 <div className="flex flex-col items-center gap-1">
-                  <Anillo valor={s.salud.puntaje} color={v.color} />
+                  <Anillo valor={puntaje} color={v.color} />
                   <p className="text-sm font-bold" style={{ color: v.color }}>{v.texto}</p>
                 </div>
                 <div className="w-full flex-1">
                   <h2 className="font-titulo text-lg font-bold">Salud de las propiedades</h2>
                   <p className="mb-3 text-[11px] text-white/70">Promedio de cinco indicadores: cuánto de cada cosa está en orden.</p>
                   <ul className="space-y-2.5">
-                    {s.salud.indicadores.map((i) => {
+                    {indicadores.map((i) => {
                       const ratio = i.total > 0 ? i.ok / i.total : 0;
                       return (
                         <li key={i.clave}>
@@ -120,8 +128,9 @@ export const PropiedadesHubPage: React.FC = () => {
                 </div>
               </div>
             </section>
+            )}
 
-            <Panel titulo="Pide atención" subtitulo="Toca una fila para ir a resolverla">
+            <Panel className={indicadores.length > 0 ? '' : 'lg:col-span-3'} titulo="Pide atención" subtitulo="Toca una fila para ir a resolverla">
               {alertas.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-2 py-6 text-center">
                   <span className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950/40"><VscCheck className="h-6 w-6" /></span>
@@ -140,11 +149,7 @@ export const PropiedadesHubPage: React.FC = () => {
                     );
                     return (
                       <li key={a.texto}>
-                        {ver(a.clave) ? (
-                          <Link to={a.ruta} className="flex items-center gap-3 rounded-xl p-1.5 transition-colors hover:bg-gray-light dark:hover:bg-white/10">{dentro}</Link>
-                        ) : (
-                          <div className="flex items-center gap-3 p-1.5">{dentro}</div>
-                        )}
+                        <Link to={a.ruta} className="flex items-center gap-3 rounded-xl p-1.5 transition-colors hover:bg-gray-light dark:hover:bg-white/10">{dentro}</Link>
                       </li>
                     );
                   })}
@@ -155,10 +160,10 @@ export const PropiedadesHubPage: React.FC = () => {
 
           {/* ── Cifras del período, cada una con su tendencia ───────────────────── */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <Cifra icono={LiaGasPumpSolid} etiqueta="Diésel cargado" valor={`${num(s.litros.valor)} L`} pie={`últimos ${dias} días`} dias={s.litros.dias} cambio={s.litros.cambio} />
-            <Cifra icono={VscPackage} etiqueta="Salidas de insumos" valor={num(s.salidas.valor)} pie={`${plural(s.entradas.valor, 'entrada', 'entradas')} en el período`} dias={s.salidas.dias} cambio={s.salidas.cambio} />
-            <Cifra icono={LiaTractorSolid} etiqueta="Jornadas de equipos" valor={num(s.jornadas.valor)} pie={s.horas.valor > 0 ? `${num(s.horas.valor, 1)} horas de motor` : 'trabajos anotados en la bitácora'} dias={s.jornadas.dias} cambio={s.jornadas.cambio} />
-            <div className="tarjeta flex flex-col gap-2 p-4">
+            {puede.comb && <Cifra icono={LiaGasPumpSolid} etiqueta="Diésel cargado" valor={`${num(s.litros.valor)} L`} pie={`últimos ${dias} días`} dias={s.litros.dias} cambio={s.litros.cambio} />}
+            {puede.inv && <Cifra icono={VscPackage} etiqueta="Salidas de insumos" valor={num(s.salidas.valor)} pie={`${plural(s.entradas.valor, 'entrada', 'entradas')} en el período`} dias={s.salidas.dias} cambio={s.salidas.cambio} />}
+            {puede.equ && <Cifra icono={LiaTractorSolid} etiqueta="Jornadas de equipos" valor={num(s.jornadas.valor)} pie={s.horas.valor > 0 ? `${num(s.horas.valor, 1)} horas de motor` : 'trabajos anotados en la bitácora'} dias={s.jornadas.dias} cambio={s.jornadas.cambio} />}
+            {puede.ped && <div className="tarjeta flex flex-col gap-2 p-4">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-bold uppercase tracking-wide text-body-color dark:text-body-color-dark">Solicitudes abiertas</p>
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary dark:bg-white/10 dark:text-white"><VscInbox className="h-4 w-4" /></span>
@@ -168,10 +173,11 @@ export const PropiedadesHubPage: React.FC = () => {
                 <p>{num(s.pedidos.pendiente)} por aprobar · {num(s.pedidos.aprobada)} por entregar</p>
                 <p>{s.pedidos.antiguoDias === null ? 'No hay ninguna esperando' : `La más antigua espera hace ${plural(s.pedidos.antiguoDias, 'día', 'días')}`}</p>
               </div>
-            </div>
+            </div>}
           </div>
 
           {/* ── Combustible ──────────────────────────────────────────────────────── */}
+          {puede.comb && (
           <div className="grid gap-4 lg:grid-cols-3">
             <Panel titulo="Nivel de los tanques" subtitulo="Cuánto queda en cada uno" derecha={<LiaGasPumpSolid className="h-5 w-5 text-primary dark:text-white" />}>
               {s.tanques.length === 0 ? (
@@ -191,10 +197,12 @@ export const PropiedadesHubPage: React.FC = () => {
               <Ranking vacio="Sin cargas en este período" filas={s.consumidores.map((c) => ({ clave: c.id, etiqueta: c.nombre, valor: c.litros, texto: `${num(c.litros)} L` }))} />
             </Panel>
           </div>
+          )}
 
           {/* ── Equipos e inventario ─────────────────────────────────────────────── */}
+          {(puede.equ || puede.inv) && (
           <div className="grid gap-4 lg:grid-cols-2">
-            <Panel titulo="Equipos y mantenimiento" subtitulo="Cómo está la maquinaria y si sus mantenimientos están al día" derecha={<VscTools className="h-5 w-5 text-primary dark:text-white" />}>
+            {puede.equ && <Panel titulo="Equipos y mantenimiento" subtitulo="Cómo está la maquinaria y si sus mantenimientos están al día" derecha={<VscTools className="h-5 w-5 text-primary dark:text-white" />}>
               {s.flota.total === 0 ? (
                 <SinDatosProp texto="Todavía no hay equipos habilitados" />
               ) : (
@@ -222,9 +230,9 @@ export const PropiedadesHubPage: React.FC = () => {
                   </div>
                 </div>
               )}
-            </Panel>
+            </Panel>}
 
-            <Panel titulo="Salud del inventario" subtitulo="Ítems con movimiento, según su stock mínimo" derecha={<VscChecklist className="h-5 w-5 text-primary dark:text-white" />}>
+            {puede.inv && <Panel titulo="Salud del inventario" subtitulo="Ítems con movimiento, según su stock mínimo" derecha={<VscChecklist className="h-5 w-5 text-primary dark:text-white" />}>
               <div className="space-y-5">
                 <BarraApilada
                   vacio="Todavía no hay ítems con stock"
@@ -255,12 +263,14 @@ export const PropiedadesHubPage: React.FC = () => {
                   )}
                 </div>
               </div>
-            </Panel>
+            </Panel>}
           </div>
+          )}
 
           {/* ── Solicitudes y campo ──────────────────────────────────────────────── */}
+          {(puede.ped || puede.lotes) && (
           <div className="grid gap-4 lg:grid-cols-2">
-            <Panel titulo="Solicitudes de insumos" subtitulo="Por dónde van los pedidos (cerrados, últimos 90 días)" derecha={<VscInbox className="h-5 w-5 text-primary dark:text-white" />}>
+            {puede.ped && <Panel titulo="Solicitudes de insumos" subtitulo="Por dónde van los pedidos (cerrados, últimos 90 días)" derecha={<VscInbox className="h-5 w-5 text-primary dark:text-white" />}>
               <div className="space-y-5">
                 <div className="grid grid-cols-4 gap-3 text-center">
                   {[
@@ -284,9 +294,9 @@ export const PropiedadesHubPage: React.FC = () => {
                   <BarraProgreso ratio={(s.pedidos.aTiempo ?? 0) / 100} color={s.pedidos.aTiempo !== null && s.pedidos.aTiempo < 60 ? '#d9a21b' : '#2f9e6e'} />
                 </div>
               </div>
-            </Panel>
+            </Panel>}
 
-            <Panel titulo="Campo" subtitulo={s.campo.campana ? `Hectáreas por cultivo · ${s.campo.campana}` : 'Hectáreas por cultivo'} derecha={<VscSymbolField className="h-5 w-5 text-primary dark:text-white" />}>
+            {puede.lotes && <Panel titulo="Campo" subtitulo={s.campo.campana ? `Hectáreas por cultivo · ${s.campo.campana}` : 'Hectáreas por cultivo'} derecha={<VscSymbolField className="h-5 w-5 text-primary dark:text-white" />}>
               {s.campo.totalHa === 0 ? (
                 <SinDatosProp texto="Todavía no hay lotes con superficie" />
               ) : (
@@ -303,11 +313,12 @@ export const PropiedadesHubPage: React.FC = () => {
                   />
                 </div>
               )}
-            </Panel>
+            </Panel>}
           </div>
+          )}
 
           {/* ── Actividad ────────────────────────────────────────────────────────── */}
-          <Panel
+          {verActividad && <Panel
             titulo="Actividad de las últimas 12 semanas"
             subtitulo="Cada cuadro es un día; cuenta entradas, salidas, traspasos, cargas, jornadas y mantenimientos"
             derecha={
@@ -333,7 +344,7 @@ export const PropiedadesHubPage: React.FC = () => {
                 </div>
               </dl>
             </div>
-          </Panel>
+          </Panel>}
         </>
       )}
     </PaginaProp>

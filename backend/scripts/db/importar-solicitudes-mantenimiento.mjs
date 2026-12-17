@@ -11,6 +11,9 @@
  *   --usuario=ID                                         usuario que figura como autor (por defecto, el primer Administrador)
  *   --forzar                                             permite importar otra vez aunque ya haya filas migradas
  *
+ * Cambio de aceite: solo el aceite de MOTOR usa el tipo «Cambio de aceite». El de caja, corona, dirección, transmisión o roster
+ * no se asigna a ningún tipo por ahora (queda en las observaciones) hasta que esos tipos existan en el catálogo.
+ *
  * Tipos de mantenimiento: además de los 6 del catálogo, si el Excel trae Alineamiento y balanceo, Aire acondicionado,
  * Chaperío y pintura o Suspensión, esos tipos se CREAN (solo los que falten) y se asignan a cada mantenimiento.
  *
@@ -74,20 +77,30 @@ const resolverTaller = (texto, existentes) => {
 /** Tipos que no están en el catálogo base: el importador los crea si el Excel los usa */
 const TIPOS_NUEVOS = ['Alineamiento y balanceo', 'Aire acondicionado', 'Chaperío y pintura', 'Suspensión'];
 
-/** Tipos del catálogo (por nombre) que corresponden a cada servicio del formulario */
-const tipoDeServicio = (servicio) => {
+/**
+ * ¿Es un cambio de aceite de MOTOR? (el único que cuenta para la alerta de aceite)
+ * No cuentan: el aceite de caja, corona, dirección hidráulica, transmisión o roster (se agregarán como tipos aparte),
+ * ni "bomba de aceite" (es una reparación) ni "aumento de aceite" (solo se completó el nivel).
+ */
+const esAceiteMotor = (n) =>
+  /aceite/.test(n) &&
+  !/bomba de aceite|aumento de aceite|aumentar aceite/.test(n) &&
+  (!/caja|corona|direccion|transmision|roster|hidraul/.test(n) || /aceite (de )?motor(?! de caja)/.test(n));
+
+/** Tipos del catálogo (por nombre) que corresponden a cada servicio del formulario (puede ser más de uno) */
+const tiposDeServicio = (servicio) => {
   const n = norm(servicio);
-  if (/rutinario|preventivo/.test(n)) return 'Preventivo';
-  if (/aceite/.test(n)) return 'Cambio de aceite';
-  if (/freno|balata|disco/.test(n)) return 'Frenos';
-  if (/llanta/.test(n)) return 'Llantas';
-  if (/bateria/.test(n)) return 'Batería';
-  if (/reparaci|correctivo/.test(n)) return 'Correctivo';
-  if (/alinea|balanceo/.test(n)) return 'Alineamiento y balanceo';
-  if (/aire acond/.test(n)) return 'Aire acondicionado';
-  if (/chaper|pintur/.test(n)) return 'Chaperío y pintura';
-  if (/suspension/.test(n)) return 'Suspensión';
-  return null;
+  if (/rutinario|preventivo/.test(n)) return esAceiteMotor(n) ? ['Preventivo', 'Cambio de aceite'] : ['Preventivo'];
+  if (/aceite/.test(n)) return esAceiteMotor(n) ? ['Cambio de aceite'] : [];
+  if (/freno|balata|disco/.test(n)) return ['Frenos'];
+  if (/llanta/.test(n)) return ['Llantas'];
+  if (/bateria/.test(n)) return ['Batería'];
+  if (/reparaci|correctivo/.test(n)) return ['Correctivo'];
+  if (/alinea|balanceo/.test(n)) return ['Alineamiento y balanceo'];
+  if (/aire acond/.test(n)) return ['Aire acondicionado'];
+  if (/chaper|pintur/.test(n)) return ['Chaperío y pintura'];
+  if (/suspension/.test(n)) return ['Suspensión'];
+  return [];
 };
 
 const parseAlias = (txt) => Object.fromEntries(String(txt || '').split(';').map((p) => p.split('=')).filter((p) => p.length === 2).map(([a, b]) => [placaClave(a), placaClave(b)]));
@@ -189,8 +202,8 @@ try {
 
     const tiposNombres = [];
     for (const s of r.servicios) {
-      const t = tipoDeServicio(s);
-      if (t && (tipos.has(norm(t)) || TIPOS_NUEVOS.includes(t))) tiposNombres.push(t);
+      const validos = tiposDeServicio(s).filter((t) => tipos.has(norm(t)) || TIPOS_NUEVOS.includes(t));
+      if (validos.length) tiposNombres.push(...validos);
       else serviciosSinTipo.set(s, (serviciosSinTipo.get(s) || 0) + 1);
     }
     plan.push({ r, activoId, canon, tallerExistente, usuario: u, personalId: persona.personalId, nombreMostrar: persona.nombreMostrar, tiposNombres: [...new Set(tiposNombres)] });

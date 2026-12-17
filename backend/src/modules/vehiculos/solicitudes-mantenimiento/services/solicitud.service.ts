@@ -57,6 +57,12 @@ export class SolicitudService {
     }
   }
 
+  /** Rutinario y/o reparación, o un servicio menor (que va solo: no se combina con los otros) */
+  private validarServicio(dto: CrearSolicitudDto, verbo: 'requiere' | 'requieres') {
+    if (dto.es_menor && (dto.es_rutinario || dto.es_reparacion)) throw new BadRequestException('El servicio menor va solo: no se combina con rutinario ni reparación');
+    if (!dto.es_menor && !dto.es_rutinario && !dto.es_reparacion) throw new BadRequestException(`Elige qué servicio ${verbo}: rutinario, reparación, ambos o un servicio menor`);
+  }
+
   async obtener(id: number) {
     const s = await this.repo.obtener(id);
     if (!s) throw new NotFoundException('Solicitud no encontrada');
@@ -92,7 +98,7 @@ export class SolicitudService {
     // El vehículo y el comercial salen del usuario logueado, nunca de lo que mande el navegador
     const vehiculo = (await this.repo.vehiculosDelComercial(usuarioId)).find((v) => Number(v.id) === activoId);
     if (!vehiculo) throw new ForbiddenException('Ese vehículo no está asignado a ti');
-    if (!dto.es_rutinario && !dto.es_reparacion) throw new BadRequestException('Elige qué servicio requieres: rutinario, reparación o ambos');
+    this.validarServicio(dto, 'requieres');
     if (dto.kilometraje < vehiculo.kilometraje_actual) {
       throw new BadRequestException(`El kilometraje no puede ser menor al último registrado (${vehiculo.kilometraje_actual} km)`);
     }
@@ -105,8 +111,9 @@ export class SolicitudService {
   async cancelar(usuarioId: number, id: number, ip?: string) {
     const s = await this.obtener(id);
     if (Number(s.comercial_id) !== Number(usuarioId)) throw new ForbiddenException('Esta solicitud no es tuya');
-    if (!(await this.repo.cambiarEstado(id, ['PENDIENTE'], { estado: 'CANCELADA' }, usuarioId, ip))) {
-      throw new BadRequestException('Solo se puede cancelar una solicitud pendiente');
+    // El servicio menor nace listo para ingresar al taller, así que también se puede cancelar en ese estado
+    if (!(await this.repo.cambiarEstado(id, s.es_menor ? ['PENDIENTE', 'RESERVADA'] : ['PENDIENTE'], { estado: 'CANCELADA' }, usuarioId, ip))) {
+      throw new BadRequestException(s.es_menor ? 'Este servicio ya ingresó al taller y no se puede cancelar' : 'Solo se puede cancelar una solicitud pendiente');
     }
     return this.obtener(id);
   }
@@ -130,7 +137,7 @@ export class SolicitudService {
   async crearComoEncargado(usuarioId: number, activoId: number, dto: CrearSolicitudDto, ip?: string) {
     const vehiculo = await this.repo.vehiculo(activoId);
     if (!vehiculo) throw new NotFoundException('Vehículo no encontrado');
-    if (!dto.es_rutinario && !dto.es_reparacion) throw new BadRequestException('Elige qué servicio requiere: rutinario, reparación o ambos');
+    this.validarServicio(dto, 'requiere');
     if (dto.kilometraje < vehiculo.kilometraje_actual) {
       throw new BadRequestException(`El kilometraje no puede ser menor al último registrado (${vehiculo.kilometraje_actual} km)`);
     }
@@ -194,7 +201,7 @@ export class SolicitudService {
   /** Crea la actividad de MANTENIMIENTO con los datos de la solicitud reservada */
   async convertir(id: number, usuarioId?: number, ip?: string) {
     const s = await this.obtener(id);
-    if (s.estado !== 'RESERVADA') throw new BadRequestException('Reserva la fecha antes de convertirla en mantenimiento');
+    if (s.estado !== 'RESERVADA') throw new BadRequestException(s.es_menor ? 'Este servicio menor ya no está pendiente de ingreso' : 'Reserva la fecha antes de convertirla en mantenimiento');
     // Si el vehículo ya registró más km que la solicitud (p. ej. una devolución), se usa el mayor: el km nunca retrocede
     const veh = await this.vehicular.obtenerVehiculo(Number(s.activo_id));
     const km = Math.max(Number(s.kilometraje) || 0, Number(veh?.kilometraje_actual) || 0);
@@ -207,7 +214,7 @@ export class SolicitudService {
       {
         activo_id: s.activo_id, kilometraje: km, // la persona es a quien está asignado el vehículo
         fecha_inicio: fechaIngreso, hora_inicio: horaIngreso,
-        observacion: [s.es_rutinario && 'Mantenimiento rutinario', s.es_reparacion && 'Reparación', s.observaciones].filter(Boolean).join(' · '),
+        observacion: [s.es_rutinario && 'Mantenimiento rutinario', s.es_reparacion && 'Reparación', s.es_menor && 'Servicio menor', s.observaciones].filter(Boolean).join(' · '),
         taller_id: s.taller_id,
         detalles: s.detalles.map((d: any) => ({ tipo_mantenimiento_id: d.tipo_mantenimiento_id, nota: d.nota ?? undefined })),
       } as any,

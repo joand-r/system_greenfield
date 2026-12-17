@@ -343,6 +343,63 @@ export class CajaChicaRepository {
     return r.rows;
   }
 
+  // ── Dashboard (Inicio de Caja chica) ──
+  /** Gastos vigentes agrupados por mes, caja y tipo, desde `desde` (AAAA-MM-DD) */
+  async gastoMensual(cajaIds: number[], desde: string) {
+    const r = await this.db.query(
+      `SELECT to_char(g.fecha, 'YYYY-MM') AS mes, g.caja_id::int AS caja_id, t.nombre AS tipo,
+              SUM(g.monto)::float8 AS monto, COUNT(*)::int AS n
+         FROM caja_gasto g JOIN tipo_gasto t ON t.id = g.tipo_gasto_id
+        WHERE g.estado = 'VIGENTE' AND g.caja_id = ANY($1::bigint[]) AND g.fecha >= $2::date
+        GROUP BY 1, 2, 3`,
+      [cajaIds, desde],
+    );
+    return r.rows;
+  }
+
+  /** Gasto vigente de cada día entre dos fechas */
+  async gastoDiario(cajaIds: number[], desde: string, hasta: string) {
+    const r = await this.db.query(
+      `SELECT g.fecha::text AS fecha, SUM(g.monto)::float8 AS monto
+         FROM caja_gasto g
+        WHERE g.estado = 'VIGENTE' AND g.caja_id = ANY($1::bigint[]) AND g.fecha >= $2::date AND g.fecha <= $3::date
+        GROUP BY g.fecha ORDER BY g.fecha`,
+      [cajaIds, desde, hasta],
+    );
+    return r.rows;
+  }
+
+  /** Los `n` gastos vigentes más grandes entre dos fechas */
+  async mayoresGastos(cajaIds: number[], desde: string, hasta: string, n: number) {
+    const r = await this.db.query(
+      `SELECT g.id::int AS id, g.fecha::text AS fecha, c.id::int AS caja_id, c.nombre AS caja, t.nombre AS tipo, g.detalle, g.monto::float8 AS monto
+         FROM caja_gasto g JOIN caja_chica c ON c.id = g.caja_id JOIN tipo_gasto t ON t.id = g.tipo_gasto_id
+        WHERE g.estado = 'VIGENTE' AND g.caja_id = ANY($1::bigint[]) AND g.fecha >= $2::date AND g.fecha <= $3::date
+        ORDER BY g.monto DESC, g.id DESC LIMIT $4`,
+      [cajaIds, desde, hasta, n],
+    );
+    return r.rows;
+  }
+
+  /** Lo repuesto por Caja, por mes (según la fecha en que se registró la reposición) */
+  async reposicionesPorMes(cajaIds: number[], desde: string) {
+    const r = await this.db.query(
+      `SELECT to_char(fecha, 'YYYY-MM') AS mes, SUM(monto)::float8 AS monto, COUNT(*)::int AS n
+         FROM caja_reposicion WHERE caja_id = ANY($1::bigint[]) AND fecha >= $2::date GROUP BY 1`,
+      [cajaIds, desde],
+    );
+    return r.rows;
+  }
+
+  /** Cuántos gastos se anularon entre dos fechas (fecha del gasto) */
+  async anuladosEntre(cajaIds: number[], desde: string, hasta: string): Promise<number> {
+    const r = await this.db.query(
+      `SELECT COUNT(*)::int AS n FROM caja_gasto WHERE estado = 'ANULADO' AND caja_id = ANY($1::bigint[]) AND fecha >= $2::date AND fecha <= $3::date`,
+      [cajaIds, desde, hasta],
+    );
+    return r.rows[0]?.n ?? 0;
+  }
+
   // ── Alertas programadas (ver alertas/caja-alertas.reglas.ts) ──
   /** Gastos vigentes entre dos fechas con su tipo; `cajaIds` null = todas las cajas */
   async gastosParaAlertas(desde: string, hasta: string, cajaIds: number[] | null) {

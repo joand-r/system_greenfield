@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { useParams } from 'react-router-dom';
+import { Navigate, useParams } from 'react-router-dom';
 import { EncabezadoPagina } from '@/components/ui/EncabezadoPagina';
 import { useLoading } from '../../contexts/LoadingContext';
 import { useToast } from '../../contexts/ToastContext';
@@ -27,9 +27,9 @@ export const SuperadminPage: React.FC = () => {
   const { user: currentUser } = useAuth();
   const toast = useToast();
 
-  // La sección viene de la dirección: /admin/superadmin/usuarios, /permisos, /bitacora o /backups (la lista está en el menú)
+  // La sección viene de la dirección: /admin/superadmin/usuarios, /permisos-roles, /permisos-usuarios, /bitacora o /backups (la lista está en el menú)
   const { tab } = useParams<{ tab?: string }>();
-  const activeTab = (['usuarios', 'permisos', 'bitacora', 'backups'].includes(tab ?? '') ? tab : 'usuarios') as 'usuarios' | 'permisos' | 'bitacora' | 'backups';
+  const activeTab = (['usuarios', 'permisos-roles', 'permisos-usuarios', 'bitacora', 'backups'].includes(tab ?? '') ? tab : 'usuarios') as 'usuarios' | 'permisos-roles' | 'permisos-usuarios' | 'bitacora' | 'backups';
 
   // Estados de Usuarios
   const [usuarios, setUsuarios] = useState<UsuarioAdmin[]>([]);
@@ -37,11 +37,9 @@ export const SuperadminPage: React.FC = () => {
   const [errorCarga, setErrorCarga] = useState('');
   const [personal, setPersonal] = useState<PersonalVinculable[]>([]);
   const [personalId, setPersonalId] = useState('');
-  const [personalOriginal, setPersonalOriginal] = useState('');
   const [modalUsuario, setModalUsuario] = useState(false);
   const [modoEdicion, setModoEdicion] = useState(false);
   const [usuarioEditId, setUsuarioEditId] = useState<number | null>(null);
-  const [nombre, setNombre] = useState('');
   const [email, setEmail] = useState('');
   const [usuario, setUsuario] = useState('');
   const [password, setPassword] = useState('');
@@ -145,13 +143,11 @@ export const SuperadminPage: React.FC = () => {
 
   // Manejo de Usuarios
   const limpiarFormulario = () => {
-    setNombre('');
     setEmail('');
     setUsuario('');
     setPassword('');
     setRolId('');
     setPersonalId('');
-    setPersonalOriginal('');
     setUsuarioEditId(null);
     setModoEdicion(false);
   };
@@ -166,53 +162,44 @@ export const SuperadminPage: React.FC = () => {
     limpiarFormulario();
     setModoEdicion(true);
     setUsuarioEditId(u.id);
-    setNombre(u.nombre);
     setEmail(u.email || '');
     setUsuario(u.usuario || '');
     const rolObj = roles.find((r) => r.nombre === u.rol);
     if (rolObj) setRolId(String(rolObj.id));
     setPersonalId(u.personal_id ? String(u.personal_id) : '');
-    setPersonalOriginal(u.personal_id ? String(u.personal_id) : '');
     setModalUsuario(true);
   };
 
-  const esRolComercial = roles.find((r) => String(r.id) === rolId)?.nombre === 'Comercial';
+  /** Persona elegida: de ella sale el nombre del usuario */
+  const personaElegida = personal.find((p) => String(p.id) === personalId);
 
   const handleGuardarUsuario = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!nombre || !rolId || (esRolComercial ? !usuario.trim() : !email.trim())) {
-      toast.error('Campos requeridos', 'Por favor llena todos los campos obligatorios');
-      return;
-    }
-    if (!modoEdicion && !password) {
-      toast.error('Campos requeridos', esRolComercial ? 'El PIN es obligatorio para nuevos usuarios' : 'La contraseña es obligatoria para nuevos usuarios');
-      return;
-    }
-    if (esRolComercial && !email.trim() && password && !/^\d{4,6}$/.test(password)) {
-      toast.error('PIN inválido', 'El PIN debe tener de 4 a 6 dígitos');
-      return;
-    }
+    if (!personalId) return toast.error('Falta la persona', 'Elige a la persona (Personal): de ahí sale el nombre del usuario');
+    if (!rolId) return toast.error('Falta el rol', 'Elige el rol del sistema');
+    if (!usuario.trim()) return toast.error('Falta el usuario', 'Escribe el nombre de usuario');
+    if (!email.trim()) return toast.error('Falta el correo', 'Escribe el correo electrónico');
+    if (!modoEdicion && !password) return toast.error('Falta la contraseña', 'La contraseña es obligatoria para nuevos usuarios');
+    if (password && password.length < 6) return toast.error('Contraseña muy corta', 'Debe tener al menos 6 caracteres');
 
     showLoading();
     try {
       if (modoEdicion && usuarioEditId) {
         await superadminService.actualizarUsuario(usuarioEditId, {
-          nombre,
-          email: email.trim() || null,
-          usuario: usuario.trim() || null,
+          email: email.trim(),
+          usuario: usuario.trim(),
           ...(password ? { password } : {}),
           rol_id: parseInt(rolId),
-          ...(personalId !== personalOriginal ? { personal_id: personalId ? parseInt(personalId) : null } : {}),
+          personal_id: parseInt(personalId),
         });
         toast.success('Usuario actualizado', 'Los datos del usuario han sido actualizados');
       } else {
         await superadminService.crearUsuario({
-          nombre,
-          email: email.trim() || null,
-          usuario: usuario.trim() || null,
+          email: email.trim(),
+          usuario: usuario.trim(),
           password,
           rol_id: parseInt(rolId),
-          ...(personalId ? { personal_id: parseInt(personalId) } : {}),
+          personal_id: parseInt(personalId),
         });
         toast.success('Usuario creado', 'El usuario ha sido registrado exitosamente');
       }
@@ -259,7 +246,10 @@ export const SuperadminPage: React.FC = () => {
 
       {/* La lista de secciones (usuarios, permisos, bitácora, copias) está en el menú, pegada al módulo Administración */}
 
-      {activeTab === 'permisos' && <MatrizPermisos />}
+      {/* Dirección vieja: /permisos ahora se divide en dos páginas */}
+      {tab === 'permisos' && <Navigate to="/admin/superadmin/permisos-roles" replace />}
+      {activeTab === 'permisos-roles' && <MatrizPermisos vista="roles" />}
+      {activeTab === 'permisos-usuarios' && <MatrizPermisos vista="usuarios" />}
 
       {/* TAB 1: USUARIOS */}
       {activeTab === 'usuarios' && (
@@ -294,13 +284,13 @@ export const SuperadminPage: React.FC = () => {
             nombre="usuarios"
             colorFila={(u) => (u.bloqueado ? 'peligro' : 'ok')}
             columnas={[
-              { titulo: 'Usuario', render: (u) => <span className="font-bold">{u.nombre}</span> },
+              { titulo: 'Nombre', render: (u) => <span className="font-bold">{u.nombre}</span> },
               {
-                titulo: 'Correo o usuario',
+                titulo: 'Acceso',
                 render: (u) => (
-                  <span className="font-mono text-body-color dark:text-body-color-dark">
-                    {u.email || u.usuario}
-                    {!u.email && <span className="ml-2 rounded-md bg-gray-100 px-1.5 py-0.5 font-fruitela text-[10px] font-bold text-gray-500 dark:bg-white/10 dark:text-gray-300">usuario + PIN</span>}
+                  <span className="block space-y-0.5 text-body-color dark:text-body-color-dark">
+                    <span className="block font-mono">{u.usuario ? u.usuario : <span className="font-fruitela italic">sin usuario</span>}</span>
+                    <span className="block font-mono">{u.email ? u.email : <span className="font-fruitela italic">sin correo</span>}</span>
                     {u.bloqueado && <span className="ml-2 rounded-md bg-red-100 px-1.5 py-0.5 font-fruitela text-[10px] font-bold text-red-600 dark:bg-red-950/40 dark:text-red-400">Bloqueado</span>}
                   </span>
                 ),
@@ -489,16 +479,26 @@ export const SuperadminPage: React.FC = () => {
             <form onSubmit={handleGuardarUsuario} className="space-y-4 pt-4 text-xs">
               <div>
                 <label className="block font-bold text-black dark:text-white mb-1">
-                  Nombre Completo <span className="text-red-500">*</span>
+                  Persona (Personal) <span className="text-red-500">*</span>
                 </label>
-                <input
-                  type="text"
-                  value={nombre}
-                  onChange={(e) => setNombre(e.target.value)}
-                  placeholder="Ej: Ana Morales"
-                  required
-                  className="campo"
-                />
+                <select value={personalId} onChange={(e) => setPersonalId(e.target.value)} required className="campo">
+                  <option value="">-- Elegir persona --</option>
+                  {personal.map((p) => {
+                    const ocupada = !!p.usuario_id && String(p.usuario_id) !== String(usuarioEditId ?? '');
+                    return (
+                      <option key={p.id} value={p.id} disabled={ocupada}>
+                        {p.nombre}{p.cargo ? ` · ${p.cargo}` : ''}{ocupada ? ' (ya vinculada a otro usuario)' : ''}
+                      </option>
+                    );
+                  })}
+                </select>
+                <p className="mt-1 text-[11px] text-body-color dark:text-body-color-dark">
+                  {personaElegida ? (
+                    <>El usuario se llamará <b className="text-black dark:text-white">{personaElegida.nombre}</b>: el nombre sale de Personal, no se escribe aparte.</>
+                  ) : (
+                    'El nombre del usuario sale de la ficha de Personal (también su C.I., cargo y zona). Si a esa persona se le entrega una camioneta con acta, le aparecerá en Mi Vehículo.'
+                  )}
+                </p>
               </div>
 
               <div>
@@ -520,7 +520,7 @@ export const SuperadminPage: React.FC = () => {
                 </select>
               </div>
 
-              {esRolComercial && (
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="block font-bold text-black dark:text-white mb-1">
                     Usuario <span className="text-red-500">*</span>
@@ -531,67 +531,40 @@ export const SuperadminPage: React.FC = () => {
                     onChange={(e) => setUsuario(e.target.value.toLowerCase().replace(/\s/g, ''))}
                     placeholder="Ej: crojas"
                     autoCapitalize="none"
+                    required
                     className="campo font-mono"
                   />
-                  <p className="mt-1 text-[11px] text-body-color dark:text-body-color-dark">Con este usuario y su PIN entra el comercial; no necesita correo.</p>
                 </div>
-              )}
+                <div>
+                  <label className="block font-bold text-black dark:text-white mb-1">
+                    Correo Electrónico <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="usuario@greenfield.bo"
+                    required
+                    className="campo"
+                  />
+                </div>
+              </div>
+              <p className="-mt-2 text-[11px] text-body-color dark:text-body-color-dark">Con el usuario o con el correo (cualquiera de los dos) y la misma contraseña, la persona entra al sistema.</p>
 
               <div>
                 <label className="block font-bold text-black dark:text-white mb-1">
-                  Correo Electrónico {esRolComercial ? <span className="font-normal text-gray-400">(opcional)</span> : <span className="text-red-500">*</span>}
+                  {modoEdicion ? 'Nueva Contraseña (dejar vacío para conservar)' : <>Contraseña <span className="text-red-500">*</span></>}
                 </label>
                 <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="usuario@greenfield.bo"
-                  required={!esRolComercial}
-                  className="campo"
+                  type="password"
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={modoEdicion ? '••••••••' : 'Mínimo 6 caracteres'}
+                  required={!modoEdicion}
+                  className="campo font-mono"
                 />
-              </div>
-
-              <div>
-                <label className="block font-bold text-black dark:text-white mb-1">
-                  {esRolComercial && !email.trim()
-                    ? modoEdicion ? 'Nuevo PIN (dejar vacío para conservar)' : <>PIN <span className="text-red-500">*</span></>
-                    : modoEdicion ? 'Nueva Contraseña (dejar vacío para conservar)' : 'Contraseña *'}
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    type={esRolComercial && !email.trim() ? 'text' : 'password'}
-                    inputMode={esRolComercial && !email.trim() ? 'numeric' : undefined}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder={esRolComercial && !email.trim() ? '4 a 6 dígitos' : modoEdicion ? '••••••••' : 'Mínimo 6 caracteres'}
-                    required={!modoEdicion}
-                    className="campo font-mono"
-                  />
-                  {esRolComercial && !email.trim() && (
-                    <Boton type="button" onClick={() => setPassword(String(Math.floor(100000 + Math.random() * 900000)))} variante="secondary" className="shrink-0">
-                      Generar
-                    </Boton>
-                  )}
-                </div>
-                {esRolComercial && !email.trim() && <p className="mt-1 text-[11px] text-body-color dark:text-body-color-dark">Anótalo y entrégaselo al comercial: después no se puede ver. Si lo olvida, aquí mismo le pones uno nuevo (también lo desbloquea).</p>}
-              </div>
-
-              <div>
-                <label className="block font-bold text-black dark:text-white mb-1">Persona vinculada (Personal)</label>
-                <select value={personalId} onChange={(e) => setPersonalId(e.target.value)} className="campo">
-                  <option value="">Sin vincular</option>
-                  {personal.map((p) => {
-                    const ocupada = !!p.usuario_id && String(p.usuario_id) !== String(usuarioEditId ?? '');
-                    return (
-                      <option key={p.id} value={p.id} disabled={ocupada}>
-                        {p.nombre}{p.cargo ? ` · ${p.cargo}` : ''}{ocupada ? ' (ya vinculada a otro usuario)' : ''}
-                      </option>
-                    );
-                  })}
-                </select>
-                <p className="mt-1 text-[11px] text-body-color dark:text-body-color-dark">
-                  Opcional. Une al usuario con su ficha de Personal (C.I., cargo, zona). Si a esa persona se le entrega una camioneta con acta, le aparecerá en Mi Vehículo.
-                </p>
+                {modoEdicion && <p className="mt-1 text-[11px] text-body-color dark:text-body-color-dark">Si escribes una nueva, también se desbloquea el acceso del usuario.</p>}
               </div>
 
               <div className="flex justify-end gap-2 border-t border-stroke pt-4 dark:border-stroke-dark">

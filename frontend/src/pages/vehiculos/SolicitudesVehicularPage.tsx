@@ -8,14 +8,14 @@ import { TablaDatos, BotonFila } from '../../components/ui/TablaDatos';
 import type { Columna } from '../../components/ui/TablaDatos';
 import { TarjetasFiltro } from '../../components/ui/TarjetasFiltro';
 import type { TonoResumen } from '../../components/ui/TarjetasFiltro';
-import { ESPERA_OPERADOR, InsigniaEstadoSolicitud, SIGUIENTE_SOLICITUD, TONO_SOLICITUD } from '../../components/vehiculos/solicitudes';
+import { NOMBRE_SERVICIO_MENOR, InsigniaEstadoSolicitud, TONO_SOLICITUD, esperaOperador, siguienteDe } from '../../components/vehiculos/solicitudes';
 import type { SolicitudMantenimiento } from '../../components/vehiculos/solicitudes';
 import { solicitudService } from '../../services/vehiculos/solicitudes.service';
 
 type Filtro = 'ATENDER' | 'RESERVADA' | 'COMPLETADA' | 'CERRADAS' | '';
 
 const cumple = (s: SolicitudMantenimiento, f: Filtro) => {
-  if (f === 'ATENDER') return ESPERA_OPERADOR.includes(s.estado);
+  if (f === 'ATENDER') return esperaOperador(s);
   if (f === 'CERRADAS') return s.estado === 'RECHAZADA' || s.estado === 'CANCELADA';
   return f ? s.estado === f : true;
 };
@@ -45,6 +45,7 @@ const Servicio: React.FC<{ s: SolicitudMantenimiento }> = ({ s }) => (
   <span className="flex flex-wrap gap-1">
     {s.es_rutinario && <span className="rounded-md bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-400">Rutinario</span>}
     {s.es_reparacion && <span className="rounded-md bg-orange-500/10 px-1.5 py-0.5 text-[10px] font-bold text-orange-700 dark:text-orange-400">Reparación</span>}
+    {s.es_menor && <span className="rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">{NOMBRE_SERVICIO_MENOR}</span>}
   </span>
 );
 
@@ -111,7 +112,7 @@ export const SolicitudesVehicularPage: React.FC = () => {
       render: (s) => (
         <span className="block">
           <InsigniaEstadoSolicitud estado={s.estado} />
-          {SIGUIENTE_SOLICITUD[s.estado] && <span className="mt-1 block text-[11px] font-semibold text-body-color dark:text-body-color-dark">{SIGUIENTE_SOLICITUD[s.estado]}</span>}
+          {siguienteDe(s) && <span className="mt-1 block text-[11px] font-semibold text-body-color dark:text-body-color-dark">{siguienteDe(s)}</span>}
         </span>
       ),
     },

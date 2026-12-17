@@ -1,7 +1,7 @@
 import { MODO_DEMO } from '../../config/env';
 import React, { useEffect, useMemo, useState } from 'react';
 import { VscAdd, VscChecklist, VscEdit, VscWarning } from 'react-icons/vsc';
-import { PaginaProp, Selector, PieModal, CampoNota } from '../../components/propiedades/comunes';
+import { PaginaProp, Selector, PieModal, CampoNota, itemAdmitidoEnDeposito } from '../../components/propiedades/comunes';
 import { ModalIncidente } from '../../components/propiedades/ModalIncidente';
 import { ModalBase } from '../../components/ui/ModalBase';
 import { CampoFormulario } from '../../components/ui/CampoFormulario';
@@ -219,16 +219,28 @@ export const AjustesPage: React.FC = () => {
       {form && (
         <ModalBase isOpen titulo="Nuevo ajuste" subtitulo="Corrige el stock de un ítem sin pasar por un conteo" icono={VscChecklist} onClose={() => setForm(null)} onSubmit={guardarAjuste} pie={<PieModal onCancelar={() => setForm(null)} texto="Registrar ajuste" />}>
           <CampoFormulario etiqueta="Depósito" requerido>
-            <Selector value={form.depositoId} onChange={(v) => setForm({ ...form, depositoId: v })} opciones={p.depositosAlcance.filter((d) => d.activo).map((d) => ({ id: d.id, label: d.nombre }))} />
+            <Selector value={form.depositoId} onChange={(v) => setForm({ ...form, depositoId: v, itemId: '' })} opciones={p.depositosAlcance.filter((d) => d.activo).map((d) => ({ id: d.id, label: d.nombre }))} />
           </CampoFormulario>
           <CampoFormulario etiqueta="Ítem" requerido ayuda={form.depositoId && form.itemId ? `Stock actual: ${cant(p.stockDe(Number(form.depositoId), Number(form.itemId)))}` : undefined}>
-            <Selector value={form.itemId} onChange={(v) => setForm({ ...form, itemId: v })} opciones={p.e.items.filter((i) => i.activo).map((i) => ({ id: i.id, label: i.nombre }))} />
+            <Selector
+              value={form.itemId}
+              onChange={(v) => setForm({ ...form, itemId: v })}
+              disabled={!form.depositoId}
+              placeholder={form.depositoId ? 'Elige el ítem' : 'Primero elige el depósito'}
+              opciones={p.e.items
+                .filter((i) => {
+                  if (!i.activo || !form.depositoId) return false;
+                  // Resta: solo lo que el depósito tiene. Suma: lo que puede guardar ese tipo de depósito
+                  return form.signo === '-' ? p.stockDe(Number(form.depositoId), i.id) > 0 : itemAdmitidoEnDeposito(p.e, i, p.e.depositos.find((d) => d.id === Number(form.depositoId)));
+                })
+                .map((i) => ({ id: i.id, label: i.nombre }))}
+            />
           </CampoFormulario>
           <div className="grid gap-4 sm:grid-cols-2">
             <CampoFormulario etiqueta="Tipo de ajuste">
               <SegmentedSwitch<'+' | '-'>
                 value={form.signo}
-                onChange={(v) => setForm({ ...form, signo: v })}
+                onChange={(v) => setForm({ ...form, signo: v, itemId: '' })}
                 options={[
                   { value: '-', label: 'Resta' },
                   { value: '+', label: 'Suma' },

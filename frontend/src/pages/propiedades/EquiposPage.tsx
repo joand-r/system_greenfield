@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { VscAdd, VscTools } from 'react-icons/vsc';
+import { VscAdd, VscCircleSlash, VscListFlat, VscPass, VscTools, VscWarning } from 'react-icons/vsc';
 import { LiaTractorSolid, LiaTruckPickupSolid } from 'react-icons/lia';
 import { PaginaProp, Selector, PieModal, Vacio } from '../../components/propiedades/comunes';
 import { ModalBase } from '../../components/ui/ModalBase';
 import { CampoFormulario } from '../../components/ui/CampoFormulario';
 import { SegmentedSwitch } from '../../components/ui/SegmentedSwitch';
 import { Insignia, type TonoInsignia } from '../../components/ui/Insignia';
+import { TarjetasFiltro } from '../../components/ui/TarjetasFiltro';
 import { useToast } from '../../contexts/ToastContext';
 import { usePropiedades } from '../../services/propiedades/usePropiedades';
 import { estadoTareas, esCombustible, lecturaActual } from '../../services/propiedades/store';
@@ -21,6 +22,8 @@ export const ESTADOS_EQUIPO: Record<EstadoEquipo, { texto: string; tono: TonoIns
   baja: { texto: 'De baja', tono: 'neutro' },
 };
 
+type FiltroEquipo = 'todos' | 'operativo' | 'mantenimiento' | 'fuera_servicio' | 'vencidos';
+
 /** Equipos: la maquinaria y los vehículos de campo (nacen de Activos) */
 export const EquiposPage: React.FC = () => {
   const p = usePropiedades();
@@ -30,7 +33,11 @@ export const EquiposPage: React.FC = () => {
     document.title = 'Equipos | Propiedades';
   }, []);
 
+  const [filtro, setFiltro] = useState<FiltroEquipo>('todos');
   const equipos = p.e.equipos.filter((q) => p.enVisibles(q.propiedadId));
+  const nVencidos = (q: (typeof equipos)[number]) => estadoTareas(p.e, q).filter((t) => t.estado === 'vencida').length;
+  const cuenta = (e: 'operativo' | 'mantenimiento' | 'fuera_servicio') => equipos.filter((q) => q.estado === e).length;
+  const visibles = equipos.filter((q) => (filtro === 'todos' ? true : filtro === 'vencidos' ? nVencidos(q) > 0 : q.estado === filtro));
   const libres = p.e.activosDisponibles.filter((a) => !p.e.equipos.some((q) => q.activoId === a.id));
   const set = (parche: Partial<NonNullable<typeof form>>) => setForm((f) => (f ? { ...f, ...parche } : f));
 
@@ -81,9 +88,23 @@ export const EquiposPage: React.FC = () => {
           <Vacio icono={LiaTractorSolid} titulo="Todavía no hay equipos" texto='Primero registra la maquinaria o el vehículo en Activos y luego habilítalo aquí con "Habilitar equipo".' />
         </div>
       ) : (
+        <>
+        <TarjetasFiltro<FiltroEquipo>
+          etiqueta="Filtrar equipos"
+          valor={filtro}
+          onChange={setFiltro}
+          opciones={[
+            { valor: 'operativo', titulo: 'Operativos', icono: VscPass, tono: 'ok', cuenta: cuenta('operativo') },
+            { valor: 'mantenimiento', titulo: 'En mantenimiento', icono: VscTools, tono: 'aviso', cuenta: cuenta('mantenimiento') },
+            { valor: 'fuera_servicio', titulo: 'Fuera de servicio', icono: VscCircleSlash, tono: 'peligro', cuenta: cuenta('fuera_servicio') },
+            { valor: 'vencidos', titulo: 'Con mantenimiento vencido', icono: VscWarning, tono: 'peligro', cuenta: equipos.filter((q) => nVencidos(q) > 0).length },
+            { valor: 'todos', titulo: 'Todos los equipos', icono: VscListFlat, tono: 'primario', cuenta: equipos.length },
+          ]}
+        />
+        {visibles.length === 0 && <div className="tarjeta"><Vacio icono={VscListFlat} titulo="Ningún equipo con ese filtro" texto="Prueba con otra tarjeta o elige «Todos los equipos»." /></div>}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {equipos.map((q) => {
-            const vencidas = estadoTareas(p.e, q).filter((t) => t.estado === 'vencida').length;
+          {visibles.map((q) => {
+            const vencidas = nVencidos(q);
             const Icono = q.tipoActivo === 'VEHICULO' ? LiaTruckPickupSolid : LiaTractorSolid;
             return (
               <Link key={q.id} to={`/admin/propiedades/equipos/${q.id}`} className="tarjeta flex flex-col gap-3 p-5 transition-all hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
@@ -116,6 +137,7 @@ export const EquiposPage: React.FC = () => {
             );
           })}
         </div>
+        </>
       )}
 
       {form && (

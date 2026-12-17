@@ -29,11 +29,12 @@ export class ControlVehicularService {
     return (await this.conAlertas([v]))[0];
   }
 
-  listarActividades(f: { activo_id?: string; tipo?: string; estado?: string }) {
+  listarActividades(f: { activo_id?: string; tipo?: string; estado?: string; limite?: string }) {
     return this.repo.listarActividades({
       activo_id: f.activo_id ? Number(f.activo_id) : undefined,
       tipo: f.tipo || undefined,
       estado: f.estado || undefined,
+      limite: f.limite ? Number(f.limite) : undefined,
     });
   }
 

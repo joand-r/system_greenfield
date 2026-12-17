@@ -5,7 +5,7 @@ import { DatabaseService } from '@/database/database.service';
 const FILAS_DETALLE = `
   SELECT * FROM (
     SELECT 'SOLICITUD'::TEXT AS origen, s.id AS solicitud_id, NULL::BIGINT AS actividad_id, s.activo_id, mo.placa, us.nombre AS comercial,
-           CASE s.estado WHEN 'PENDIENTE' THEN 'Solicitada' WHEN 'FIRMADA' THEN 'Pendiente de aprobación' ELSE 'Aprobada, aún no ingresa' END AS estado,
+           CASE s.estado WHEN 'PENDIENTE' THEN 'Solicitada' WHEN 'FIRMADA' THEN 'Pendiente de aprobación' WHEN 'RESERVADA' THEN CASE WHEN s.es_menor THEN 'Servicio menor, aún no ingresa' ELSE 'Aprobada, aún no ingresa' END ELSE 'Aprobada, aún no ingresa' END AS estado,
            s.estado::TEXT AS estado_clave,
            COALESCE((SELECT json_agg(tm.nombre || COALESCE(': ' || d.nota, '') ORDER BY d.id)
                        FROM solicitud_mantenimiento_detalle d JOIN tipo_mantenimiento tm ON tm.id = d.tipo_mantenimiento_id

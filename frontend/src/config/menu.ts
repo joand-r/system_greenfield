@@ -9,6 +9,7 @@ import {
   VscBroadcast,
   VscChecklist,
   VscFilePdf,
+  VscTable,
   VscBeaker,
   VscMap,
   VscSettingsGear,
@@ -21,6 +22,7 @@ import {
   VscShield,
   VscAccount,
   VscLock,
+  VscKey,
   VscHistory,
   VscDatabase,
   VscTools,
@@ -30,6 +32,13 @@ import {
   VscInbox,
   VscSymbolField,
   VscSymbolMisc,
+  VscBriefcase,
+  VscFile,
+  VscBook,
+  VscVerified,
+  VscNote,
+  VscTag,
+  VscGraph,
 } from 'react-icons/vsc';
 import { GRUPOS_GESTION } from './gestion';
 
@@ -123,6 +132,7 @@ export const modules: ModuleItem[] = [
     secciones: [
       { title: 'Inicio', path: '/admin/panel/vehiculos', icon: VscHome, clave: 'vehiculos_grupo', description: 'Dashboard de la flota: gasto en mantenimiento, taller y alertas.' },
       { title: 'Control Vehicular', path: '/admin/panel/vehiculos/control', icon: LiaTruckPickupSolid, clave: 'vehiculos', description: 'Actas de entrega, bajas, préstamos, revisiones, mantenimientos, siniestros y solicitudes.' },
+      { title: 'Control General', path: '/admin/panel/vehiculos/control-general', icon: VscTable, clave: 'vehiculos', description: 'Todas las camionetas y todos sus eventos en una tabla, con filtros y reporte en PDF.' },
       { title: 'Solicitudes', path: '/admin/panel/vehiculos/control/solicitudes', icon: VscTools, clave: 'vehiculos', description: 'Solicitudes de mantenimiento de la flota.' },
       { title: 'Información Vehicular', path: '/admin/panel/vehiculos/info', icon: VscFilePdf, clave: 'vehiculos_info', description: 'Documentos de cada vehículo: SOAT, seguro, inspección y más, con sus vencimientos.' },
       { title: 'Mi Vehículo', path: '/admin/panel/mi-vehiculo', icon: LiaTruckPickupSolid, clave: 'mi_vehiculo', description: 'Tu vehículo asignado y tus solicitudes de mantenimiento.' },
@@ -179,6 +189,24 @@ export const modules: ModuleItem[] = [
     ],
   },
   {
+    key: 'patrimonio',
+    title: 'Patrimonio',
+    corto: 'Patrimonio',
+    description: 'Inmuebles, avalúos, padrones, licencias, contratos de alquiler y marcas registradas, con sus vencimientos.',
+    icon: VscBriefcase,
+    // Por ahora es solo diseño con datos de ejemplo: lo ve únicamente el administrador
+    soloAdmin: true,
+    secciones: [
+      { title: 'Inicio', path: '/admin/patrimonio', icon: VscHome, clave: '', description: 'Qué vence, qué falta y cómo está cada tipo de documento.' },
+      { title: 'Todos los documentos', path: '/admin/patrimonio/documentos', icon: VscFile, clave: '', description: 'La lista completa, con filtros por estado.' },
+      { title: 'Padrones', path: '/admin/patrimonio/padrones', icon: VscBook, clave: '', grupo: 'Por tipo', description: 'Registros del SENASAG.' },
+      { title: 'Licencias', path: '/admin/patrimonio/licencias', icon: VscVerified, clave: '', grupo: 'Por tipo', description: 'Funcionamiento, ambientales y sanitarias.' },
+      { title: 'Contratos de alquiler', path: '/admin/patrimonio/contratos', icon: VscNote, clave: '', grupo: 'Por tipo', description: 'Oficinas, terrenos y depósitos.' },
+      { title: 'Avalúos', path: '/admin/patrimonio/avaluos', icon: VscGraph, clave: '', grupo: 'Por tipo', description: 'Por inmueble, con su historial.' },
+      { title: 'Marcas registradas', path: '/admin/patrimonio/marcas', icon: VscTag, clave: '', grupo: 'Por tipo', description: 'Marcas, logotipos y etiquetas.' },
+    ],
+  },
+  {
     key: 'gestion',
     title: 'Gestión',
     corto: 'Gestión',
@@ -197,10 +225,11 @@ export const modules: ModuleItem[] = [
     icon: VscShield,
     soloAdmin: true,
     secciones: [
-      { title: 'Usuarios', path: '/admin/superadmin/usuarios', icon: VscAccount, clave: '', description: 'Credenciales y roles.' },
-      { title: 'Permisos por módulo', path: '/admin/superadmin/permisos', icon: VscLock, clave: '', description: 'Qué ve cada rol y cada usuario.' },
-      { title: 'Bitácora de auditoría', path: '/admin/superadmin/bitacora', icon: VscHistory, clave: '', description: 'Quién hizo qué y cuándo.' },
-      { title: 'Copias de seguridad', path: '/admin/superadmin/backups', icon: VscDatabase, clave: '', description: 'Esquema y tamaño de la base de datos.' },
+      { title: 'Usuarios', path: '/admin/superadmin/usuarios', icon: VscAccount, clave: '', grupo: 'Usuarios y permisos', description: 'Credenciales y roles.' },
+      { title: 'Permisos por rol', path: '/admin/superadmin/permisos-roles', icon: VscLock, clave: '', grupo: 'Usuarios y permisos', description: 'Qué módulos ve cada rol.' },
+      { title: 'Permisos por usuario', path: '/admin/superadmin/permisos-usuarios', icon: VscKey, clave: '', grupo: 'Usuarios y permisos', description: 'Excepciones de una persona sobre lo que dice su rol.' },
+      { title: 'Bitácora de auditoría', path: '/admin/superadmin/bitacora', icon: VscHistory, clave: '', grupo: 'Sistema', description: 'Quién hizo qué y cuándo.' },
+      { title: 'Copias de seguridad', path: '/admin/superadmin/backups', icon: VscDatabase, clave: '', grupo: 'Sistema', description: 'Esquema y tamaño de la base de datos.' },
     ],
   },
 ];

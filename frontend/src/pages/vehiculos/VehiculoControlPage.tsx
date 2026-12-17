@@ -6,12 +6,12 @@ import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina';
 import { SkeletonTimeline } from '../../components/ui/Skeleton';
 import { ActividadesVehiculares, AvisoAlertas, MenuNuevoEvento, ModalReporteVehiculo, SITUACION_VEHICULO, TIPOS_ACTIVIDAD } from '../../components/vehiculos';
 import type { ActividadResumen, TipoActividad, VehiculoControl } from '../../components/vehiculos';
-import { ESPERA_OPERADOR, InsigniaEstadoSolicitud } from '../../components/vehiculos/solicitudes';
+import { InsigniaEstadoSolicitud, esperaOperador } from '../../components/vehiculos/solicitudes';
 import type { SolicitudMantenimiento } from '../../components/vehiculos/solicitudes';
 import { vehiculoService } from '../../services/vehiculos/vehiculos.service';
 import { solicitudService } from '../../services/vehiculos/solicitudes.service';
 import { useToast } from '../../contexts/ToastContext';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { Boton } from '../../components/ui/Boton';
 import { Chip } from '../../components/ui/Controles';
 
@@ -60,7 +60,7 @@ export const VehiculoControlPage: React.FC = () => {
     };
   }, [id, filtroTipo]);
 
-  const porAtender = useMemo(() => solicitudes.filter((s) => ESPERA_OPERADOR.includes(s.estado)), [solicitudes]);
+  const porAtender = useMemo(() => solicitudes.filter((s) => esperaOperador(s)), [solicitudes]);
 
   const sit = vehiculo ? SITUACION_VEHICULO[vehiculo.situacion] : null;
 
@@ -68,8 +68,7 @@ export const VehiculoControlPage: React.FC = () => {
     <div className="mx-auto w-full max-w-7xl space-y-6 font-fruitela">
       <EncabezadoPagina
         icono={LiaTruckPickupSolid}
-        titulo={vehiculo ? vehiculo.nombre : 'Vehículo'}
-        descripcion={vehiculo ? vehiculo.placa : undefined}
+        titulo={vehiculo ? [vehiculo.placa, vehiculo.comercial_actual].filter(Boolean).join(' - ') : 'Vehículo'}
         regresarA="/admin/panel/vehiculos/control"
         acciones={
           <div className="flex flex-wrap gap-2">
@@ -118,7 +117,7 @@ export const VehiculoControlPage: React.FC = () => {
                 <VscBell className="h-5 w-5 shrink-0 text-red-600 dark:text-red-400" />
                 <span>
                   <span className="block text-sm font-bold text-red-800 dark:text-red-300">Solicitud de mantenimiento de {s.comercial}</span>
-                  <span className="block text-[11px] text-red-700/80 dark:text-red-400/80">{[s.es_rutinario && 'Rutinario', s.es_reparacion && 'Reparación'].filter(Boolean).join(' y ')}</span>
+                  <span className="block text-[11px] text-red-700/80 dark:text-red-400/80">{[s.es_rutinario && 'Rutinario', s.es_reparacion && 'Reparación', s.es_menor && 'Servicio menor'].filter(Boolean).join(' y ')}</span>
                 </span>
               </span>
               <span className="flex items-center gap-2"><InsigniaEstadoSolicitud estado={s.estado} /><VscArrowRight className="h-4 w-4 text-red-700 dark:text-red-400" /></span>

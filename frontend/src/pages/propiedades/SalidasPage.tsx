@@ -137,7 +137,7 @@ export const SalidasPage: React.FC = () => {
               </datalist>
             </CampoFormulario>
           </div>
-          <EditorLineas lineas={form.lineas} onChange={(l) => set({ lineas: l, confirmaCompat: false })} items={items} disponible={form.depositoId ? (id) => p.stockDe(Number(form.depositoId), id) : undefined} />
+          <EditorLineas lineas={form.lineas} onChange={(l) => set({ lineas: l, confirmaCompat: false })} items={items} soloConStock textoSinDeposito="Elige primero el depósito de donde sale." disponible={form.depositoId ? (id) => p.stockDe(Number(form.depositoId), id) : undefined} />
           {incompatibles.length > 0 && (
             <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300">
               <p className="font-bold">Este equipo no está en la compatibilidad de: {incompatibles.join(', ')}.</p>

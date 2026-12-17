@@ -13,6 +13,7 @@ import { TrialsInicioPage } from '../pages/trials/TrialsInicioPage';
 import { TrialsConfiguracionPage } from '../pages/trials/TrialsConfiguracionPage';
 import { PanelModuloPage } from '../pages/inicio/PanelModuloPage';
 import { ControlVehicularPage } from '../pages/vehiculos/ControlVehicularPage';
+import { ControlGeneralPage } from '../pages/vehiculos/ControlGeneralPage';
 import { VehiculoControlPage } from '../pages/vehiculos/VehiculoControlPage';
 import { RegistrarEntregaPage } from '../pages/vehiculos/RegistrarEntregaPage';
 import { RegistrarBajaPage } from '../pages/activos/RegistrarBajaPage';
@@ -61,6 +62,14 @@ import { EquipoDetallePage } from '../pages/propiedades/EquipoDetallePage';
 import { MantenimientoPage } from '../pages/propiedades/MantenimientoPage';
 import { CombustiblePage } from '../pages/propiedades/CombustiblePage';
 import { LotesPage } from '../pages/propiedades/LotesPage';
+import { PatrimonioInicioPage } from '../pages/patrimonio/PatrimonioInicioPage';
+import { DocumentosPage } from '../pages/patrimonio/DocumentosPage';
+import { DocumentoDetallePage } from '../pages/patrimonio/DocumentoDetallePage';
+import { DocumentoFormPage } from '../pages/patrimonio/DocumentoFormPage';
+import { InmueblesPage } from '../pages/patrimonio/InmueblesPage';
+import { InmuebleDetallePage } from '../pages/patrimonio/InmuebleDetallePage';
+import { PadronesPage } from '../pages/patrimonio/PadronesPage';
+import { ContratosPage } from '../pages/patrimonio/ContratosPage';
 
 export const AppRoutes: React.FC = () => {
   return (
@@ -89,6 +98,7 @@ export const AppRoutes: React.FC = () => {
           <Route path="panel" element={<PanelPage />} />
           <Route path="panel/vehiculos" element={<VehiculosInicioPage />} />
           <Route path="panel/vehiculos/control" element={<ControlVehicularPage />} />
+          <Route path="panel/vehiculos/control-general" element={<ControlGeneralPage />} />
           <Route path="panel/vehiculos/control/registrar" element={<RegistrarActividadVehicularPage />} />
           <Route path="panel/vehiculos/control/mantenimiento/nuevo" element={<NuevoMantenimientoPage />} />
           <Route path="panel/vehiculos/control/entrega" element={<RegistrarEntregaPage />} />
@@ -149,6 +159,21 @@ export const AppRoutes: React.FC = () => {
           {/* La configuración de Propiedades ahora vive en Gestión */}
           <Route path="propiedades/configuracion" element={<Navigate to="/admin/gestion/listas-propiedades" replace />} />
           <Route path="propiedades/configuracion/personal" element={<Navigate to="/admin/gestion/personal-propiedades" replace />} />
+
+          {/* Patrimonio: documentos sensibles (padrones, licencias, contratos, avalúos, marcas). Por ahora solo diseño, solo administrador */}
+          <Route path="patrimonio" element={<ProtectedRoute adminOnly><Outlet /></ProtectedRoute>}>
+            <Route index element={<PatrimonioInicioPage />} />
+            <Route path="nuevo" element={<DocumentoFormPage />} />
+            <Route path="documento/:id" element={<DocumentoDetallePage />} />
+            <Route path="documento/:id/editar" element={<DocumentoFormPage />} />
+            {/* Avalúos se ven por inmueble: la lista tiene un inmueble por fila y su ficha trae el historial */}
+            <Route path="avaluos" element={<InmueblesPage />} />
+            <Route path="inmueble/:id" element={<InmuebleDetallePage />} />
+            <Route path="padrones" element={<PadronesPage />} />
+            <Route path="contratos" element={<ContratosPage />} />
+            <Route path="inmuebles" element={<Navigate to="/admin/patrimonio/avaluos" replace />} />
+            <Route path=":lista" element={<DocumentosPage />} />
+          </Route>
 
           {/* Gestión: los CRUDs básicos de todos los módulos en una sola página */}
           <Route path="gestion" element={<GestionPage />} />

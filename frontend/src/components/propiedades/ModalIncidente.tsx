@@ -24,7 +24,9 @@ export const ModalIncidente: React.FC<{ itemId?: number; onClose: () => void }> 
   const depInicial = itemId ? p.depositosAlcance.find((d) => d.activo && p.stockDe(d.id, itemId) > 0) : undefined;
   const [f, setF] = useState({ itemId: itemId ? String(itemId) : '', depositoId: depInicial ? String(depInicial.id) : '', fecha: hoyISO(), tipo: 'dano' as TipoIncidente, cantidad: '1', costo: '', descripcion: '' });
   const item = p.e.items.find((i) => i.id === Number(f.itemId));
-  const depositos = p.depositosAlcance.filter((d) => d.activo);
+  // Solo los depósitos que tienen esa herramienta, y solo las herramientas que el depósito elegido tiene
+  const depositos = p.depositosAlcance.filter((d) => d.activo && (!f.itemId || p.stockDe(d.id, Number(f.itemId)) > 0));
+  const herramientas = p.e.items.filter((i) => i.activo && i.clase === 'herramienta' && (f.depositoId ? p.stockDe(Number(f.depositoId), i.id) > 0 : p.depositosAlcance.some((d) => d.activo && p.stockDe(d.id, i.id) > 0)));
   const enDeposito = f.itemId && f.depositoId ? p.stockDe(Number(f.depositoId), Number(f.itemId)) : null;
 
   const guardar = async (ev: React.FormEvent) => {
@@ -47,7 +49,7 @@ export const ModalIncidente: React.FC<{ itemId?: number; onClose: () => void }> 
         </div>
       ) : (
         <CampoFormulario etiqueta="Herramienta" requerido>
-          <Selector value={f.itemId} onChange={(v) => setF({ ...f, itemId: v })} opciones={p.e.items.filter((i) => i.activo && i.clase === 'herramienta').map((i) => ({ id: i.id, label: `${i.codigo} · ${i.nombre}` }))} />
+          <Selector value={f.itemId} onChange={(v) => setF({ ...f, itemId: v })} opciones={herramientas.map((i) => ({ id: i.id, label: `${i.codigo} · ${i.nombre}` }))} />
         </CampoFormulario>
       )}
       <div className="grid gap-4 sm:grid-cols-2">

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { VscAdd, VscLock, VscTrash, VscClose, VscDiscard, VscSearch } from 'react-icons/vsc';
+import { VscAdd, VscLock, VscTrash, VscClose, VscDiscard } from 'react-icons/vsc';
 import {
   superadminService,
   ModuloPermiso,
@@ -10,7 +10,8 @@ import { useToast } from '../../../contexts/ToastContext';
 import { SkeletonTabla } from '../../ui/Skeleton';
 import ConfirmModal from '../../ui/ConfirmModal';
 import { Boton, BotonIcono } from '../../ui/Boton';
-import { Interruptor as InterruptorUI, Segmento, BotonTarjeta, BotonLink } from '../../ui/Controles';
+import { CampoBusqueda } from '../../ui/CampoBusqueda';
+import { Interruptor as InterruptorUI, BotonTarjeta, BotonLink } from '../../ui/Controles';
 
 type Vista = 'roles' | 'usuarios';
 
@@ -85,9 +86,9 @@ const NombrePermiso: React.FC<{ m: ItemPermiso }> = ({ m }) => (
   </div>
 );
 
-export const MatrizPermisos: React.FC = () => {
+/** Una sola vista por página: 'roles' (matriz módulo × rol) o 'usuarios' (excepciones de una persona) */
+export const MatrizPermisos: React.FC<{ vista: Vista }> = ({ vista }) => {
   const toast = useToast();
-  const [vista, setVista] = useState<Vista>('roles');
   const [cargando, setCargando] = useState(true);
   const [modulos, setModulos] = useState<ModuloPermiso[]>([]);
   const [roles, setRoles] = useState<RolPermisos[]>([]);
@@ -225,17 +226,12 @@ export const MatrizPermisos: React.FC = () => {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-black dark:text-white">Matriz de permisos</h2>
-        </div>
-        <div className="flex gap-1 rounded-xl border border-stroke bg-white p-1 dark:border-stroke-dark dark:bg-dark">
-          {([['roles', 'Por rol'], ['usuarios', 'Por usuario']] as const).map(([id, label]) => (
-            <Segmento variante="primario" rol="toggle" activo={vista === id} className="px-4"
-              key={id}
-              onClick={() => setVista(id)}
-            >
-              {label}
-            </Segmento>
-          ))}
+          <h2 className="text-base font-bold text-black dark:text-white">{vista === 'roles' ? 'Permisos por rol' : 'Permisos por usuario'}</h2>
+          <p className="text-xs text-body-color dark:text-body-color-dark">
+            {vista === 'roles'
+              ? 'Marca qué módulos y acciones tiene cada rol. Todos sus usuarios lo heredan.'
+              : 'Busca a una persona y dale o quítale algo distinto de lo que dice su rol.'}
+          </p>
         </div>
       </div>
 
@@ -310,14 +306,7 @@ export const MatrizPermisos: React.FC = () => {
         <div className="space-y-4">
           {/* Buscador de usuario */}
           <div className="relative">
-            <VscSearch className="pointer-events-none absolute left-5 top-1/2 h-4 w-4 -translate-y-1/2 text-body-color" />
-            <input
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-              placeholder="Busca un usuario por nombre o correo…"
-              className="campo w-full rounded-full pl-12"
-              autoComplete="off"
-            />
+            <CampoBusqueda tamano="grande" value={busqueda} onChange={setBusqueda} placeholder="Buscar usuario, correo o rol..." />
             {busqueda.trim().length >= 2 && (
               <div className="tarjeta absolute z-20 mt-2 w-full overflow-hidden p-1">
                 {buscando ? (

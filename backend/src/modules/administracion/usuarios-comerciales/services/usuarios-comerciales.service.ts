@@ -10,15 +10,8 @@ export const ROL_COMERCIAL = 'Comercial';
 
 const ALFABETO = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sin 0/O, 1/l/I
 
-/** PIN de 6 dígitos (comerciales sin correo) o contraseña temporal de 10 caracteres (con correo) */
-export const generarClave = (conCorreo: boolean): string => {
-  if (conCorreo) return Array.from({ length: 10 }, () => ALFABETO[randomInt(ALFABETO.length)]).join('');
-  let pin: string;
-  do {
-    pin = String(randomInt(0, 1_000_000)).padStart(6, '0');
-  } while (/^(\d)\1+$/.test(pin)); // evita 000000, 111111…
-  return pin;
-};
+/** Contraseña temporal de 10 caracteres (la persona elige la suya al entrar) */
+export const generarClave = (): string => Array.from({ length: 10 }, () => ALFABETO[randomInt(ALFABETO.length)]).join('');
 
 @Injectable()
 export class UsuariosComercialesService {
@@ -44,18 +37,17 @@ export class UsuariosComercialesService {
    */
   async restablecerClave(id: number, actorId: number, ip?: string) {
     const u = await this.comercial(id);
-    const conCorreo = !!u.email;
-    const clave = generarClave(conCorreo);
+    const clave = generarClave();
     await this.repo.fijarClave(id, await bcrypt.hash(clave, 10));
     await this.auditoria.registrar(this.db, {
       usuario_id: actorId,
       accion: 'RESTABLECER_CLAVE',
       tabla_afectada: 'usuario',
       registro_id: id,
-      datos_nuevos: { usuario: u.usuario || u.email, tipo: conCorreo ? 'contraseña' : 'PIN' },
+      datos_nuevos: { usuario: u.usuario || u.email, tipo: 'contraseña' },
       ip_usuario: ip,
     });
-    return { id, nombre: u.nombre, usuario: u.usuario, email: u.email, tipo: conCorreo ? 'CONTRASEÑA' : 'PIN', clave };
+    return { id, nombre: u.nombre, usuario: u.usuario, email: u.email, tipo: 'CONTRASEÑA', clave };
   }
 
   async desbloquear(id: number, actorId: number, ip?: string) {

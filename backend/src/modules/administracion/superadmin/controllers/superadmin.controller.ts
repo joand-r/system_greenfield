@@ -71,7 +71,7 @@ export class SuperadminController {
   @Post('usuarios')
   @HttpCode(HttpStatus.CREATED)
   async crearUsuario(
-    @Body() body: { nombre: string; email?: string | null; usuario?: string | null; password: string; rol_id: number; personal_id?: number | null },
+    @Body() body: { email: string; usuario: string; password: string; rol_id: number; personal_id: number },
     @CurrentUser() user: any,
     @Req() req: any,
   ) {
@@ -81,7 +81,7 @@ export class SuperadminController {
   @Put('usuarios/:id')
   async actualizarUsuario(
     @Param('id', ParseIntPipe) id: number,
-    @Body() body: { nombre: string; email?: string | null; usuario?: string | null; password?: string; rol_id: number; personal_id?: number | null },
+    @Body() body: { email: string; usuario: string; password?: string; rol_id: number; personal_id: number },
     @CurrentUser() user: any,
     @Req() req: any,
   ) {

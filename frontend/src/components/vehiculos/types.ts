@@ -97,6 +97,8 @@ export interface DetalleMantenimientoItem {
   nombre: string;
   nota?: string | null;
   realizado?: boolean | null;
+  /** Se hizo en el taller sin estar planificado */
+  extra?: boolean | null;
 }
 
 export interface AccesorioRevisado {
@@ -285,6 +287,8 @@ export interface ValidarMantenimiento {
   detalle_url?: string;
   factura_monto?: number;
   detalles: { id: Id; realizado: boolean }[];
+  /** Trabajos hechos en el taller que no estaban planificados */
+  extras?: { tipo_mantenimiento_id: Id; nota?: string }[];
 }
 
 // ── Catálogos de gestión ──

@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { VscAdd, VscTools, VscWarning, VscPass } from 'react-icons/vsc';
-import { PaginaProp, Kpi } from '../../components/propiedades/comunes';
+import { VscAdd, VscTools, VscWarning, VscPass, VscCalendar, VscHistory, VscListFlat } from 'react-icons/vsc';
+import { PaginaProp } from '../../components/propiedades/comunes';
 import { ModalMantenimiento } from '../../components/propiedades/ModalMantenimiento';
 import { SegmentedSwitch } from '../../components/ui/SegmentedSwitch';
 import { Insignia } from '../../components/ui/Insignia';
 import { CuandoToca, EstadoTareaCelda, urgenciaTarea } from '../../components/propiedades/CuandoToca';
-import { TablaDatos, type Columna } from '../../components/ui/TablaDatos';
+import { TablaDatos, type Columna, type TonoFila } from '../../components/ui/TablaDatos';
+import { TarjetasFiltro } from '../../components/ui/TarjetasFiltro';
 import { usePropiedades } from '../../services/propiedades/usePropiedades';
 import { estadoTareas, type EstadoTarea } from '../../services/propiedades/store';
 import { bs, fechaCorta } from '../../components/propiedades/format';
@@ -18,6 +19,10 @@ interface FilaTarea extends EstadoTarea {
   equipo: Equipo;
 }
 
+type FiltroTarea = 'todas' | 'vencida' | 'proxima' | 'sin_historial' | 'al_dia' | 'taller';
+type FiltroHistorial = 'todos' | 'preventivo' | 'correctivo';
+const TONO_TAREA: Record<EstadoTarea['estado'], TonoFila> = { vencida: 'peligro', proxima: 'aviso', sin_historial: 'neutro', al_dia: 'ok' };
+
 const ORDEN: Record<EstadoTarea['estado'], number> = { vencida: 0, proxima: 1, sin_historial: 2, al_dia: 3 };
 
 /** Mantenimiento de todos los equipos: qué toca hacer y el historial. Aquí se registra el mantenimiento. */
@@ -25,6 +30,8 @@ export const MantenimientoPage: React.FC = () => {
   const p = usePropiedades();
   const navegar = useNavigate();
   const [vista, setVista] = useState<Vista>('pendientes');
+  const [filtro, setFiltro] = useState<FiltroTarea>('todas');
+  const [filtroH, setFiltroH] = useState<FiltroHistorial>('todos');
   const [modal, setModal] = useState<{ equipoId?: number; tareaId?: number } | null>(null);
   useEffect(() => {
     document.title = 'Mantenimiento | Propiedades';
@@ -36,9 +43,13 @@ export const MantenimientoPage: React.FC = () => {
     [p.e, p.visibles],
   );
   const historial = p.e.mantenimientos.filter((m) => equipos.some((q) => q.id === m.equipoId)).sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id);
-  const vencidas = tareas.filter((t) => t.estado === 'vencida').length;
-  const proximas = tareas.filter((t) => t.estado === 'proxima').length;
-  const enTaller = equipos.filter((q) => q.estado === 'mantenimiento').length;
+  const cuenta = (e: EstadoTarea['estado']) => tareas.filter((t) => t.estado === e).length;
+  const equiposDe = (e: EstadoTarea['estado']) => new Set(tareas.filter((t) => t.estado === e).map((t) => t.equipo.id)).size;
+  const detalleEquipos = (n: number) => (n ? `en ${n} equipo${n === 1 ? '' : 's'}` : undefined);
+  const enTaller = tareas.filter((t) => t.equipo.estado === 'mantenimiento').length;
+  const equiposEnTaller = equipos.filter((q) => q.estado === 'mantenimiento').length;
+  const tareasVisibles = tareas.filter((t) => filtro === 'todas' || (filtro === 'taller' ? t.equipo.estado === 'mantenimiento' : t.estado === filtro));
+  const historialVisible = historial.filter((m) => filtroH === 'todos' || m.tipo === filtroH);
   const nombreEquipo = (id: number) => p.e.equipos.find((q) => q.id === id);
   const costoInsumos = (m: MantenimientoEquipo) => m.insumos.reduce((t, l) => t + l.cantidad * p.costo(l.itemId), 0);
 
@@ -82,18 +93,40 @@ export const MantenimientoPage: React.FC = () => {
         )
       }
     >
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Kpi icono={VscWarning} etiqueta="Vencidas" valor={vencidas} tono={vencidas ? 'error' : 'normal'} />
-        <Kpi icono={VscTools} etiqueta="Próximas" valor={proximas} tono={proximas ? 'aviso' : 'normal'} />
-        <Kpi icono={VscPass} etiqueta="Equipos en mantenimiento" valor={enTaller} />
-      </div>
 
       <SegmentedSwitch<Vista> value={vista} onChange={setVista} options={[{ value: 'pendientes', label: `Lo que toca (${tareas.length})` }, { value: 'historial', label: `Historial (${historial.length})` }]} />
 
       {vista === 'pendientes' ? (
-        <TablaDatos filas={tareas} columnas={colTareas} clave={(t) => `${t.equipo.id}-${t.tarea.id}`} busqueda={(t) => `${t.equipo.nombre} ${t.equipo.codigo} ${t.tarea.nombre}`} placeholder="Buscar equipo o tarea..." nombre="tareas" vacio="Todavía no hay tareas en los planes de mantenimiento. Agrégalas en la hoja de vida de cada equipo." />
+        <TarjetasFiltro<FiltroTarea>
+          etiqueta="Filtrar lo que toca"
+          valor={filtro}
+          onChange={setFiltro}
+          opciones={[
+            { valor: 'vencida', titulo: 'Vencidas', icono: VscWarning, tono: 'peligro', cuenta: cuenta('vencida'), detalle: detalleEquipos(equiposDe('vencida')) },
+            { valor: 'proxima', titulo: 'Próximas', icono: VscCalendar, tono: 'aviso', cuenta: cuenta('proxima'), detalle: detalleEquipos(equiposDe('proxima')) },
+            { valor: 'sin_historial', titulo: 'Sin historial', icono: VscHistory, tono: 'neutro', cuenta: cuenta('sin_historial') },
+            { valor: 'al_dia', titulo: 'Al día', icono: VscPass, tono: 'ok', cuenta: cuenta('al_dia') },
+            { valor: 'taller', titulo: 'En el taller', icono: VscTools, tono: 'info', cuenta: equiposEnTaller, detalle: enTaller ? `${enTaller} tarea${enTaller === 1 ? '' : 's'} pendiente${enTaller === 1 ? '' : 's'}` : undefined },
+            { valor: 'todas', titulo: 'Todas las tareas', icono: VscListFlat, tono: 'primario', cuenta: tareas.length },
+          ]}
+        />
       ) : (
-        <TablaDatos filas={historial} columnas={colHistorial} clave={(m) => m.id} onFila={(m) => navegar(`/admin/propiedades/equipos/${m.equipoId}`)} busqueda={(m) => `${nombreEquipo(m.equipoId)?.nombre ?? ''} ${m.descripcion}`} placeholder="Buscar equipo o trabajo..." nombre="mantenimientos" vacio="Todavía no hay mantenimientos registrados." />
+        <TarjetasFiltro<FiltroHistorial>
+          etiqueta="Filtrar el historial"
+          valor={filtroH}
+          onChange={setFiltroH}
+          opciones={[
+            { valor: 'preventivo', titulo: 'Preventivos', icono: VscPass, tono: 'ok', cuenta: historial.filter((m) => m.tipo !== 'correctivo').length },
+            { valor: 'correctivo', titulo: 'Correctivos', icono: VscTools, tono: 'peligro', cuenta: historial.filter((m) => m.tipo === 'correctivo').length },
+            { valor: 'todos', titulo: 'Todo el historial', icono: VscListFlat, tono: 'primario', cuenta: historial.length },
+          ]}
+        />
+      )}
+
+      {vista === 'pendientes' ? (
+        <TablaDatos filas={tareasVisibles} columnas={colTareas} colorFila={(t) => TONO_TAREA[t.estado]} clave={(t) => `${t.equipo.id}-${t.tarea.id}`} busqueda={(t) => `${t.equipo.nombre} ${t.equipo.codigo} ${t.tarea.nombre}`} placeholder="Buscar equipo o tarea..." nombre="tareas" vacio={tareas.length === 0 ? "Todavía no hay tareas en los planes de mantenimiento. Agrégalas en la hoja de vida de cada equipo." : "No hay tareas con ese filtro."} />
+      ) : (
+        <TablaDatos filas={historialVisible} columnas={colHistorial} colorFila={(m) => (m.tipo === 'correctivo' ? 'peligro' : 'ok')} clave={(m) => m.id} onFila={(m) => navegar(`/admin/propiedades/equipos/${m.equipoId}`)} busqueda={(m) => `${nombreEquipo(m.equipoId)?.nombre ?? ''} ${m.descripcion}`} placeholder="Buscar equipo o trabajo..." nombre="mantenimientos" vacio={historial.length === 0 ? "Todavía no hay mantenimientos registrados." : "No hay mantenimientos de ese tipo."} />
       )}
 
       {modal && <ModalMantenimiento equipoId={modal.equipoId} tareaId={modal.tareaId} onClose={() => setModal(null)} />}

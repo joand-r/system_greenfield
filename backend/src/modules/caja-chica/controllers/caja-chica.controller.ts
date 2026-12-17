@@ -32,6 +32,12 @@ export class CajaChicaController {
     return this.servicio.misCajas(u);
   }
 
+  /** Inicio: estadísticas de las cajas que el usuario ve (`meses` = 3, 6 o 12) */
+  @Get('dashboard')
+  dashboard(@CurrentUser() u: any, @Query('meses') meses?: string) {
+    return this.servicio.dashboard(u, meses);
+  }
+
   /** Tipos de gasto activos y el monto desde el cual se necesita aprobación */
   @Get('opciones')
   opciones() {

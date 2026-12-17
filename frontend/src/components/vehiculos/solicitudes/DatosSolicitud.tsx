@@ -20,7 +20,7 @@ const Titulo: React.FC<{ children: React.ReactNode }> = ({ children }) => <h3 cl
 
 /** Datos de solo lectura de una solicitud (los ve el comercial y el operador) */
 export const DatosSolicitud: React.FC<{ s: SolicitudMantenimiento; /** Oculta el estado cuando la página ya lo muestra arriba */ sinEstado?: boolean }> = ({ s, sinEstado = false }) => {
-  const servicio = [s.es_rutinario && 'Mantenimiento rutinario', s.es_reparacion && 'Reparación'].filter(Boolean).join(' y ');
+  const servicio = [s.es_rutinario && 'Mantenimiento rutinario', s.es_reparacion && 'Reparación'].filter(Boolean).join(' y ') || (s.es_menor ? 'Servicio menor' : '');
   const agenda = s.fecha_agenda ? `${formatFechaHoraTexto(s.fecha_agenda, s.hora_agenda_inicio)}${s.hora_agenda_fin ? ` – ${s.hora_agenda_fin}` : ''}` : undefined;
   return (
     <div className="space-y-6">
@@ -34,7 +34,7 @@ export const DatosSolicitud: React.FC<{ s: SolicitudMantenimiento; /** Oculta el
           <Dato icono={VscTools} etiqueta="Servicio requerido" valor={servicio} />
           <Dato icono={VscLocation} etiqueta="Proveedor (taller)" valor={s.taller ? `${s.taller}${s.taller_direccion ? ` · ${s.taller_direccion}` : ''}` : undefined} />
           <Dato icono={VscCalendar} etiqueta="Solicitada el" valor={formatFecha(s.created_at)} />
-          <Dato icono={VscCalendar} etiqueta="Fecha agendada" valor={agenda ?? 'Aún sin definir'} destacar={!!agenda} />
+          <Dato icono={VscCalendar} etiqueta="Fecha agendada" valor={agenda ?? (s.es_menor ? 'No lleva fecha: va directo al taller' : 'Aún sin definir')} destacar={!!agenda} />
         </div>
       </div>
 

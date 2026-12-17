@@ -37,14 +37,16 @@ export class ControlVehicularRepository {
     return r.rows[0] || null;
   }
 
-  async listarActividades(f: { activo_id?: number; tipo?: string; estado?: string }) {
+  /** `limite`: por defecto 300 (pantallas de un vehículo); Control General pide hasta 5000 para ver todo el historial */
+  async listarActividades(f: { activo_id?: number; tipo?: string; estado?: string; limite?: number }) {
+    const limite = Number.isFinite(f.limite) && (f.limite as number) > 0 ? Math.min(Math.floor(f.limite as number), 5000) : 300;
     const r = await this.db.query(
       `SELECT * FROM v_actividades_vehiculares
         WHERE ($1::BIGINT IS NULL OR activo_id = $1)
           AND ($2::TEXT IS NULL OR tipo::TEXT = $2)
           AND ($3::TEXT IS NULL OR estado::TEXT = $3)
-        ORDER BY created_at DESC LIMIT 300`,
-      [f.activo_id ?? null, f.tipo ?? null, f.estado ?? null],
+        ORDER BY created_at DESC LIMIT $4`,
+      [f.activo_id ?? null, f.tipo ?? null, f.estado ?? null, limite],
     );
     return r.rows;
   }
@@ -125,7 +127,7 @@ export class ControlVehicularRepository {
           [id],
         ),
         this.db.query(
-          `SELECT d.id, d.tipo_mantenimiento_id, tm.nombre, d.nota, d.realizado
+          `SELECT d.id, d.tipo_mantenimiento_id, tm.nombre, d.nota, d.realizado, d.es_extra AS extra
              FROM mantenimiento_detalle d JOIN tipo_mantenimiento tm ON tm.id = d.tipo_mantenimiento_id
             WHERE d.mantenimiento_id = $1 ORDER BY d.id`,
           [id],
@@ -399,6 +401,15 @@ export class ControlVehicularRepository {
       for (const x of d.detalles || []) {
         await c.query('UPDATE mantenimiento_detalle SET realizado = $3 WHERE id = $2 AND mantenimiento_id = $1', [id, x.id, x.realizado]);
       }
+      // Trabajos que se hicieron en el taller sin estar planificados: quedan como realizados y cuentan para las alertas
+      for (const x of d.extras || []) {
+        await c.query(
+          `INSERT INTO mantenimiento_detalle (mantenimiento_id, tipo_mantenimiento_id, nota, realizado, es_extra)
+           VALUES ($1, $2, $3, true, true)
+           ON CONFLICT (mantenimiento_id, tipo_mantenimiento_id) DO UPDATE SET realizado = true`,
+          [id, x.tipo_mantenimiento_id, x.nota?.trim() || null],
+        );
+      }
       await c.query(
         `UPDATE actividad_mantenimiento
             SET validacion = $2, validacion_nota = $3, factura_url = COALESCE($4, factura_url),
@@ -407,7 +418,7 @@ export class ControlVehicularRepository {
           WHERE actividad_id = $1`,
         [id, d.resultado, d.nota?.trim() || null, d.factura_url ?? null, d.factura_monto ?? null, usuarioId ?? null, d.detalle_url ?? null],
       );
-      await this.auditar(c, id, 'VALIDACION', { resultado: d.resultado, nota: d.nota, factura_monto: d.factura_monto }, usuarioId, ip);
+      await this.auditar(c, id, 'VALIDACION', { resultado: d.resultado, nota: d.nota, factura_monto: d.factura_monto, extras: (d.extras || []).map((x: any) => x.tipo_mantenimiento_id) }, usuarioId, ip);
     });
   }
 

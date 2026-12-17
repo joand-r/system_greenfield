@@ -6,7 +6,7 @@ import { BotonRegresar } from '@/components/ui/BotonRegresar';
 import { SkeletonFormulario } from '../../components/ui/Skeleton';
 import ConfirmModal from '../../components/ui/ConfirmModal';
 import { DatosActividad, ModalCerrarActividad, PanelActaFirmada, PanelValidacion } from '../../components/vehiculos/detalle';
-import { getTipoActividad } from '../../components/vehiculos';
+import { ESTADO_ACTIVIDAD, getTipoActividad } from '../../components/vehiculos';
 import type { ActividadDetalle, CerrarActividad, ValidarMantenimiento } from '../../components/vehiculos';
 import { vehiculoService } from '../../services/vehiculos/vehiculos.service';
 import { useLoading } from '../../contexts/LoadingContext';
@@ -93,28 +93,37 @@ export const ActividadVehicularDetallePage: React.FC = () => {
         <SkeletonFormulario campos={6} />
       ) : (
         <>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h1 className="font-titulo text-2xl font-bold text-black dark:text-white">{tipo.label} · {a.placa}</h1>
-              <p className="text-xs text-body-color dark:text-body-color-dark">{a.codigo} · {a.vehiculo}</p>
+          <section className="tarjeta space-y-4 p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex min-w-0 items-center gap-4">
+                <span className="rounded-lg bg-black px-3.5 py-2 font-mono text-xl font-bold tracking-widest text-white dark:bg-white dark:text-black">{a.placa}</span>
+                <div className="min-w-0">
+                  <h1 className="font-titulo text-xl font-bold text-black dark:text-white sm:text-2xl">{tipo.label}</h1>
+                  <p className="text-xs text-body-color dark:text-body-color-dark">{a.vehiculo} · {a.codigo}</p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold ${tipo.clase}`}><tipo.icono className="h-3.5 w-3.5" />{tipo.label}</span>
+                <span className={`rounded-lg px-2.5 py-1 text-xs font-bold ${ESTADO_ACTIVIDAD[a.estado].clase}`}>{ESTADO_ACTIVIDAD[a.estado].label}</span>
+              </div>
             </div>
             {enCurso && (
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 border-t border-stroke pt-4 dark:border-white/10">
                 {a.tipo === 'ENTREGA' && (
                   <>
                     <Link to="/admin/panel/vehiculos/control/politicas" className="btn btn-md btn-secondary"><VscLaw className="h-4 w-4" />Política POL-06</Link>
                     {a.origen !== 'CARGA_INICIAL' && (
-                      <Boton type="button" onClick={descargarActa}><VscCloudDownload className="h-4 w-4" />Descargar acta</Boton>
+                      <Boton type="button" icono={VscCloudDownload} onClick={descargarActa}>Descargar acta</Boton>
                     )}
                   </>
                 )}
                 {abierta && puedeRegistrar && (
-                  <Boton type="button" onClick={() => setCerrando(true)}><VscCheck className="h-4 w-4" />{etiquetaCierre}</Boton>
+                  <Boton type="button" icono={VscCheck} onClick={() => setCerrando(true)}>{etiquetaCierre}</Boton>
                 )}
-                {puedeAnular && <Boton type="button" onClick={() => setAnulando(true)} variante="secondary"><VscCircleSlash className="h-4 w-4" />Anular</Boton>}
+                {puedeAnular && <Boton type="button" icono={VscCircleSlash} onClick={() => setAnulando(true)} variante="secondary">Anular</Boton>}
               </div>
             )}
-          </div>
+          </section>
 
           <section className="tarjeta p-5 sm:p-6"><DatosActividad a={a} /></section>
 
