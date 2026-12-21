@@ -8,7 +8,7 @@ import { activoService, Activo } from '../../services/activos/activo.service';
 import { lugarService, Lugar } from '../../services/activos/lugar.service';
 import SearchableSelect from '../../components/ui/SearchableSelect';
 import { VscArrowSwap, VscPackage } from 'react-icons/vsc';
-import { SkeletonFormulario } from '../../components/ui/Skeleton';
+import { SkeletonFormulario } from '../../components/ui/Skeleton';
 import { Boton } from '../../components/ui/Boton';
 
 export const RegistrarMovimientoPage: React.FC = () => {
@@ -279,6 +279,7 @@ export const RegistrarMovimientoPage: React.FC = () => {
                   <option value="DISPONIBLE">DISPONIBLE (Traslado a Almacén)</option>
                   <option value="ASIGNADO">ASIGNADO (En uso en nueva sede)</option>
                   <option value="DESUSO">DESUSO (Almacenado temporal)</option>
+                  <option value="REPARADO">REPARADO (Vuelve tras una reparación)</option>
                   <option value="DANADO">DAÑADO (Baja por daño)</option>
                   <option value="DONADO">DONADO (Baja por donación)</option>
                   <option value="VENDIDO">VENDIDO (Baja por venta)</option>

@@ -11,7 +11,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { usePropiedades } from '../../services/propiedades/usePropiedades';
 import { bs, cant, fechaCorta } from '../../components/propiedades/format';
 import { hoyISO } from '../../utils/fecha';
-import type { Entrada } from '../../components/propiedades/types';
+import type { Entrada } from '../../components/propiedades/types';
 import { Boton } from '../../components/ui/Boton';
 
 interface Form {
@@ -45,7 +45,7 @@ export const EntradasPage: React.FC = () => {
   const pago = (x: Entrada): Exclude<FiltroPago, 'todas'> => (x.condicion === 'contado' ? 'contado' : x.pagada ? 'pagada' : x.vence && x.vence < hoyISO() ? 'vencida' : 'debe');
   const cuenta = (f: Exclude<FiltroPago, 'todas'>) => base.filter((x) => pago(x) === f).length;
   const filas = base.filter((x) => filtro === 'todas' || pago(x) === filtro || (filtro === 'debe' && pago(x) === 'vencida'));
-  const TONO_PAGO: Record<Exclude<FiltroPago, 'todas'>, TonoFila> = { contado: 'ok', pagada: 'ok', debe: 'aviso', vencida: 'peligro' };
+  const TONO_PAGO: Record<Exclude<FiltroPago, 'todas'>, TonoFila> = { contado: 'ok', pagada: 'info', debe: 'aviso', vencida: 'peligro' };
   const items = p.e.items.filter((i) => i.activo).map((i) => ({ id: i.id, nombre: i.nombre, unidad: p.lista(i.unidadId).toLowerCase(), sublabel: p.lista(i.categoriaId) }));
   const set = (parche: Partial<Form>) => setForm((f) => (f ? { ...f, ...parche } : f));
   const det = detalle != null ? p.e.entradas.find((x) => x.id === detalle) : null;
@@ -144,7 +144,7 @@ export const EntradasPage: React.FC = () => {
               </CampoFormulario>
             )}
           </div>
-          <EditorLineas lineas={form.lineas} onChange={(l) => set({ lineas: l })} items={items} conCosto={p.puede.costos} admite={(id) => { const it = p.e.items.find((x) => x.id === id); return !it || itemAdmitidoEnDeposito(p.e, it, p.e.depositos.find((d) => d.id === Number(form.depositoId))); }} />
+          <EditorLineas lineas={form.lineas} onChange={(l) => set({ lineas: l })} items={items} conCosto admite={(id) => { const it = p.e.items.find((x) => x.id === id); return !it || itemAdmitidoEnDeposito(p.e, it, p.e.depositos.find((d) => d.id === Number(form.depositoId))); }} />
         </ModalBase>
       )}
 

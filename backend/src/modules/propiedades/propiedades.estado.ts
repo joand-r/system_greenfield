@@ -137,12 +137,12 @@ export class PropiedadesEstadoService {
            FROM prop_pedido p WHERE p.lugar_id = ANY($1) ORDER BY p.id`,
       ),
       q(
-        `SELECT q.id::int AS id, q.activo_id::int AS "activoId", a.codigo, a.nombre,
+        `SELECT q.id::int AS id, q.activo_id::int AS "activoId", q.codigo, a.nombre,
                 CASE WHEN a.tipo_activo = 'VEHICULO' THEN 'VEHICULO' ELSE 'MAQUINARIA' END AS "tipoActivo",
                 TRIM(COALESCE(m.nombre, '') || ' ' || COALESCE(mo.modelo, '')) AS "marcaModelo", mo.anho AS anio,
                 CASE WHEN mo.placa IS NOT NULL THEN mo.placa WHEN a.serie IS NOT NULL THEN 'Serie ' || a.serie ELSE '' END AS identificador,
                 q.lugar_id::int AS "propiedadId", q.clase_id::int AS "claseId", q.tipo_medidor AS "tipoMedidor", q.lectura_inicial::float8 AS "lecturaInicial",
-                q.combustible_item_id::int AS "combustibleItemId", q.consumo_ref::float8 AS "consumoRef", q.responsable_id::int AS "responsableId", q.estado
+                q.combustible_item_id::int AS "combustibleItemId", q.consumo_ref::float8 AS "consumoRef", q.responsable_id::int AS "responsableId", q.estado, a.imagen AS "fotoUrl"
            FROM prop_equipo q JOIN activo a ON a.id = q.activo_id LEFT JOIN marca m ON m.id = a.marca_id LEFT JOIN motorizados mo ON mo.activo_id = a.id
           WHERE q.lugar_id = ANY($1) ORDER BY q.id`,
       ),

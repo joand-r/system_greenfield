@@ -23,7 +23,7 @@ export class SuperadminRepository {
         ba.datos_anteriores,
         ba.datos_nuevos,
         ba.ip_usuario,
-        ba.fecha,
+        ba.fecha AT TIME ZONE current_setting('TIMEZONE') AS fecha,
         u.nombre  AS usuario_nombre,
         u.email   AS usuario_email,
         r.nombre  AS usuario_rol

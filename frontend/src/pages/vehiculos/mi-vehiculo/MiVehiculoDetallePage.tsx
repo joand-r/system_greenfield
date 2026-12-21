@@ -2,17 +2,17 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { VscArrowRight, VscTools } from 'react-icons/vsc';
 import { BotonRegresar } from '@/components/ui/BotonRegresar';
-import { SkeletonFormulario } from '../../components/ui/Skeleton';
-import ConfirmModal from '../../components/ui/ConfirmModal';
-import { SITUACION_VEHICULO } from '../../components/vehiculos';
-import { DatosSolicitud, EN_TRAMITE, InsigniaEstadoSolicitud, ayudaDe } from '../../components/vehiculos/solicitudes';
-import type { MiVehiculoDatos, SolicitudMantenimiento } from '../../components/vehiculos/solicitudes';
-import { solicitudService } from '../../services/vehiculos/solicitudes.service';
-import { useLoading } from '../../contexts/LoadingContext';
-import { useToast } from '../../contexts/ToastContext';
-import { formatFecha } from '../../utils/fecha';
-import { Boton } from '../../components/ui/Boton';
-import { BotonTarjeta } from '../../components/ui/Controles';
+import { SkeletonFormulario } from '../../../components/ui/Skeleton';
+import ConfirmModal from '../../../components/ui/ConfirmModal';
+import { SITUACION_VEHICULO } from '../../../components/vehiculos';
+import { DatosSolicitud, EN_TRAMITE, InsigniaEstadoSolicitud, ayudaDe } from '../../../components/vehiculos/solicitudes';
+import type { MiVehiculoDatos, SolicitudMantenimiento } from '../../../components/vehiculos/solicitudes';
+import { solicitudService } from '../../../services/vehiculos/solicitudes.service';
+import { useLoading } from '../../../contexts/LoadingContext';
+import { useToast } from '../../../contexts/ToastContext';
+import { formatFecha } from '../../../utils/fecha';
+import { Boton } from '../../../components/ui/Boton';
+import { BotonTarjeta } from '../../../components/ui/Controles';
 
 /** Dentro de Mi Vehículo: las opciones disponibles (hoy, solicitar mantenimiento) y el estado de tus solicitudes */
 export const MiVehiculoDetallePage: React.FC = () => {

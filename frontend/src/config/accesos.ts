@@ -19,6 +19,7 @@ export const RUTA_MODULO: { prefijo: string; clave: string }[] = [
   { prefijo: '/admin/propiedades/lotes', clave: 'prop_lotes' },
   { prefijo: '/admin/propiedades/combustible', clave: 'prop_combustible' },
   { prefijo: '/admin/propiedades/equipos', clave: 'prop_equipos' },
+  { prefijo: '/admin/propiedades/equipos-2', clave: 'prop_equipos' },
   { prefijo: '/admin/propiedades/mantenimiento', clave: 'prop_equipos' },
   { prefijo: '/admin/propiedades/pedidos', clave: 'prop_pedidos' },
   { prefijo: '/admin/propiedades/inventario', clave: 'prop_inventario' },

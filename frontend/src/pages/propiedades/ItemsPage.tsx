@@ -12,7 +12,7 @@ import { TarjetasFiltro } from '../../components/ui/TarjetasFiltro';
 import { useToast } from '../../contexts/ToastContext';
 import { usePropiedades } from '../../services/propiedades/usePropiedades';
 import { cant } from '../../components/propiedades/format';
-import type { ClaseItem, CompatItem, Item } from '../../components/propiedades/types';
+import type { ClaseItem, CompatItem, Item } from '../../components/propiedades/types';
 import { Boton, BotonIcono } from '../../components/ui/Boton';
 
 interface Form {
@@ -196,7 +196,7 @@ export const ItemsPage: React.FC = () => {
           { valor: 'todos', titulo: 'Todos los ítems', icono: VscListFlat, tono: 'primario', cuenta: p.e.items.length },
         ]}
       />
-      <TablaDatos filas={visibles} columnas={columnas} colorFila={(i) => (!i.activo ? 'neutro' : i.clase === 'herramienta' ? 'info' : 'primario')} clave={(i) => i.id} busqueda={(i) => `${i.nombre} ${i.codigo} ${p.lista(i.categoriaId)} ${i.descripcion}`} placeholder="Buscar ítem, código o categoría..." nombre="ítems" vacio={p.e.items.length === 0 ? 'Todavía no hay ítems. Crea el primero con "Nuevo ítem".' : 'No hay ítems con ese filtro.'} />
+      <TablaDatos filas={visibles} columnas={columnas} colorFila={(i) => (!i.activo ? 'neutro' : i.clase === 'herramienta' ? 'violeta' : 'info')} clave={(i) => i.id} busqueda={(i) => `${i.nombre} ${i.codigo} ${p.lista(i.categoriaId)} ${i.descripcion}`} placeholder="Buscar ítem, código o categoría..." nombre="ítems" vacio={p.e.items.length === 0 ? 'Todavía no hay ítems. Crea el primero con "Nuevo ítem".' : 'No hay ítems con ese filtro.'} />
 
       {form && (
         <ModalBase isOpen titulo={form.id ? 'Editar ítem' : 'Nuevo ítem'} subtitulo="Un ítem desactivado deja de ofrecerse, pero su historial se conserva" icono={VscSymbolMisc} ancho="lg" onClose={() => setForm(null)} onSubmit={guardar} pie={<PieModal onCancelar={() => setForm(null)} />}>

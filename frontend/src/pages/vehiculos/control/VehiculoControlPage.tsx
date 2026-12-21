@@ -2,18 +2,18 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { VscArrowRight, VscBell, VscFilePdf, VscNewFile, VscDebugReverseContinue } from 'react-icons/vsc';
 import { LiaTruckPickupSolid } from 'react-icons/lia';
-import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina';
-import { SkeletonTimeline } from '../../components/ui/Skeleton';
-import { ActividadesVehiculares, AvisoAlertas, MenuNuevoEvento, ModalReporteVehiculo, SITUACION_VEHICULO, TIPOS_ACTIVIDAD } from '../../components/vehiculos';
-import type { ActividadResumen, TipoActividad, VehiculoControl } from '../../components/vehiculos';
-import { InsigniaEstadoSolicitud, esperaOperador } from '../../components/vehiculos/solicitudes';
-import type { SolicitudMantenimiento } from '../../components/vehiculos/solicitudes';
-import { vehiculoService } from '../../services/vehiculos/vehiculos.service';
-import { solicitudService } from '../../services/vehiculos/solicitudes.service';
-import { useToast } from '../../contexts/ToastContext';
-import { useAuth } from '../../contexts/AuthContext';
-import { Boton } from '../../components/ui/Boton';
-import { Chip } from '../../components/ui/Controles';
+import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
+import { SkeletonTimeline } from '../../../components/ui/Skeleton';
+import { ActividadesVehiculares, AvisoAlertas, MenuNuevoEvento, ModalReporteVehiculo, SITUACION_VEHICULO, TIPOS_ACTIVIDAD } from '../../../components/vehiculos';
+import type { ActividadResumen, TipoActividad, VehiculoControl } from '../../../components/vehiculos';
+import { InsigniaEstadoSolicitud, esperaOperador } from '../../../components/vehiculos/solicitudes';
+import type { SolicitudMantenimiento } from '../../../components/vehiculos/solicitudes';
+import { vehiculoService } from '../../../services/vehiculos/vehiculos.service';
+import { solicitudService } from '../../../services/vehiculos/solicitudes.service';
+import { useToast } from '../../../contexts/ToastContext';
+import { useAuth } from '../../../contexts/AuthContext';
+import { Boton } from '../../../components/ui/Boton';
+import { Chip } from '../../../components/ui/Controles';
 
 const Dato: React.FC<{ etiqueta: string; valor?: React.ReactNode }> = ({ etiqueta, valor }) => (
   <div>

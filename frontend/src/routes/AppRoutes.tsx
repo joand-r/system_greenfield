@@ -12,18 +12,18 @@ import { PanelPage } from '../pages/inicio/PanelPage';
 import { TrialsInicioPage } from '../pages/trials/TrialsInicioPage';
 import { TrialsConfiguracionPage } from '../pages/trials/TrialsConfiguracionPage';
 import { PanelModuloPage } from '../pages/inicio/PanelModuloPage';
-import { ControlVehicularPage } from '../pages/vehiculos/ControlVehicularPage';
-import { ControlGeneralPage } from '../pages/vehiculos/ControlGeneralPage';
-import { VehiculoControlPage } from '../pages/vehiculos/VehiculoControlPage';
-import { RegistrarEntregaPage } from '../pages/vehiculos/RegistrarEntregaPage';
+import { ControlVehicularPage } from '../pages/vehiculos/control/ControlVehicularPage';
+import { ControlGeneralPage } from '../pages/vehiculos/control/ControlGeneralPage';
+import { VehiculoControlPage } from '../pages/vehiculos/control/VehiculoControlPage';
+import { RegistrarEntregaPage } from '../pages/vehiculos/registro/RegistrarEntregaPage';
 import { RegistrarBajaPage } from '../pages/activos/RegistrarBajaPage';
-import { PoliticasVehiculosPage } from '../pages/vehiculos/PoliticasVehiculosPage';
-import { VehiculosInicioPage } from '../pages/vehiculos/VehiculosInicioPage';
-import { InformacionVehicularPage } from '../pages/vehiculos/InformacionVehicularPage';
-import { VehiculoInformacionPage } from '../pages/vehiculos/VehiculoInformacionPage';
-import { RegistrarActividadVehicularPage } from '../pages/vehiculos/RegistrarActividadVehicularPage';
-import { NuevoMantenimientoPage } from '../pages/vehiculos/NuevoMantenimientoPage';
-import { ActividadVehicularDetallePage } from '../pages/vehiculos/ActividadVehicularDetallePage';
+import { PoliticasVehiculosPage } from '../pages/vehiculos/informacion/PoliticasVehiculosPage';
+import { VehiculosInicioPage } from '../pages/vehiculos/inicio/VehiculosInicioPage';
+import { InformacionVehicularPage } from '../pages/vehiculos/informacion/InformacionVehicularPage';
+import { VehiculoInformacionPage } from '../pages/vehiculos/informacion/VehiculoInformacionPage';
+import { RegistrarActividadVehicularPage } from '../pages/vehiculos/registro/RegistrarActividadVehicularPage';
+import { NuevoMantenimientoPage } from '../pages/vehiculos/solicitudes/NuevoMantenimientoPage';
+import { ActividadVehicularDetallePage } from '../pages/vehiculos/control/ActividadVehicularDetallePage';
 import { ActivosPage } from '../pages/activos/ActivosPage';
 import { RegistrarActivoPage } from '../pages/activos/RegistrarActivoPage';
 import { LineasPage } from '../pages/telefonia/LineasPage';
@@ -33,13 +33,13 @@ import { PlanesPage } from '../pages/telefonia/PlanesPage';
 import { TelefoniasPage } from '../pages/telefonia/TelefoniasPage';
 import { MovimientosPage } from '../pages/activos/MovimientosPage';
 import { RegistrarMovimientoPage } from '../pages/activos/RegistrarMovimientoPage';
-import { SolicitudesVehicularPage } from '../pages/vehiculos/SolicitudesVehicularPage';
-import { RegistrarIncidenciaPage } from '../pages/vehiculos/RegistrarIncidenciaPage';
-import { ReporteDetalleCamionetasPage } from '../pages/vehiculos/ReporteDetalleCamionetasPage';
-import { SolicitudDetallePage } from '../pages/vehiculos/SolicitudDetallePage';
-import { MiVehiculoPage } from '../pages/vehiculos/MiVehiculoPage';
-import { MiVehiculoDetallePage } from '../pages/vehiculos/MiVehiculoDetallePage';
-import { SolicitudMantenimientoPage } from '../pages/vehiculos/SolicitudMantenimientoPage';
+import { SolicitudesVehicularPage } from '../pages/vehiculos/solicitudes/SolicitudesVehicularPage';
+import { RegistrarIncidenciaPage } from '../pages/vehiculos/registro/RegistrarIncidenciaPage';
+import { ReporteDetalleCamionetasPage } from '../pages/vehiculos/reportes/ReporteDetalleCamionetasPage';
+import { SolicitudDetallePage } from '../pages/vehiculos/solicitudes/SolicitudDetallePage';
+import { MiVehiculoPage } from '../pages/vehiculos/mi-vehiculo/MiVehiculoPage';
+import { MiVehiculoDetallePage } from '../pages/vehiculos/mi-vehiculo/MiVehiculoDetallePage';
+import { SolicitudMantenimientoPage } from '../pages/vehiculos/solicitudes/SolicitudMantenimientoPage';
 import { SuperadminPage } from '../pages/administracion/SuperadminPage';
 import { GestionPage } from '../pages/administracion/GestionPage';
 import { CajaChicaHubPage } from '../pages/cajaChica/CajaChicaHubPage';
@@ -59,6 +59,7 @@ import { AjustesPage } from '../pages/propiedades/AjustesPage';
 import { PedidosPage } from '../pages/propiedades/PedidosPage';
 import { EquiposPage } from '../pages/propiedades/EquiposPage';
 import { EquipoDetallePage } from '../pages/propiedades/EquipoDetallePage';
+import { Equipos2Page } from '../pages/propiedades/Equipos2Page';
 import { MantenimientoPage } from '../pages/propiedades/MantenimientoPage';
 import { CombustiblePage } from '../pages/propiedades/CombustiblePage';
 import { LotesPage } from '../pages/propiedades/LotesPage';
@@ -153,6 +154,8 @@ export const AppRoutes: React.FC = () => {
           <Route path="propiedades/pedidos" element={<PedidosPage />} />
           <Route path="propiedades/equipos" element={<EquiposPage />} />
           <Route path="propiedades/equipos/:id" element={<EquipoDetallePage />} />
+          <Route path="propiedades/equipos-2" element={<Equipos2Page />} />
+          <Route path="propiedades/equipos-2/:id" element={<EquipoDetallePage />} />
           <Route path="propiedades/mantenimiento" element={<MantenimientoPage />} />
           <Route path="propiedades/combustible" element={<CombustiblePage />} />
           <Route path="propiedades/lotes" element={<LotesPage />} />

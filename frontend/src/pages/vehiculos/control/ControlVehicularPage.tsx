@@ -2,15 +2,15 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LiaTruckPickupSolid } from 'react-icons/lia';
 import { BotonRegresar } from '@/components/ui/BotonRegresar';
-import { CampoBusqueda } from '../../components/ui/CampoBusqueda';
-import { SkeletonTarjetas } from '../../components/ui/Skeleton';
-import { MenuNuevoEvento } from '../../components/vehiculos';
-import { MenuReportes } from '../../components/vehiculos/reportes';
-import type { VehiculoControl } from '../../components/vehiculos';
-import { TabsBar, TarjetasGrid, buildItems, norm } from '../../components/panel';
-import type { PanelData, TabItem } from '../../components/panel';
-import { vehiculoService } from '../../services/vehiculos/vehiculos.service';
-import { useToast } from '../../contexts/ToastContext';
+import { CampoBusqueda } from '../../../components/ui/CampoBusqueda';
+import { SkeletonTarjetas } from '../../../components/ui/Skeleton';
+import { MenuNuevoEvento } from '../../../components/vehiculos';
+import { MenuReportes } from '../../../components/vehiculos/reportes';
+import type { VehiculoControl } from '../../../components/vehiculos';
+import { TabsBar, TarjetasGrid, buildItems, norm } from '../../../components/panel';
+import type { PanelData, TabItem } from '../../../components/panel';
+import { vehiculoService } from '../../../services/vehiculos/vehiculos.service';
+import { useToast } from '../../../contexts/ToastContext';
 
 /** Control Vehicular: todas las camionetas en una sola lista, filtrables por situación. Al elegir una se abre su actividad, solicitudes y reporte. */
 export const ControlVehicularPage: React.FC = () => {

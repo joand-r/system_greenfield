@@ -1,18 +1,18 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { VscFilePdf } from 'react-icons/vsc';
-import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina';
-import { CampoBusqueda } from '../../components/ui/CampoBusqueda';
-import { SkeletonTarjetas } from '../../components/ui/Skeleton';
-import { TabsBar, norm } from '../../components/panel';
-import type { TabItem } from '../../components/panel';
-import { CarpetaVehiculo, ModalVistaPrevia, PanelActas, PanelGreenfield, categoriaInfo } from '../../components/vehiculos/informacion';
-import { nombreCarpeta } from '../../components/vehiculos/informacion/CarpetaVehiculo';
-import { DOCUMENTOS_GREENFIELD } from '../../components/vehiculos/informacion';
-import type { ActaInfo, DocumentoGreenfield, DocumentoResumen, DocumentoVehiculo, VehiculoInfo } from '../../components/vehiculos/informacion';
-import { informacionVehicularService } from '../../services/vehiculos/informacionVehicular.service';
-import { useTheme } from '../../contexts/ThemeContext';
-import { useToast } from '../../contexts/ToastContext';
+import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
+import { CampoBusqueda } from '../../../components/ui/CampoBusqueda';
+import { SkeletonTarjetas } from '../../../components/ui/Skeleton';
+import { TabsBar, norm } from '../../../components/panel';
+import type { TabItem } from '../../../components/panel';
+import { CarpetaVehiculo, ModalVistaPrevia, PanelActas, PanelGreenfield, categoriaInfo } from '../../../components/vehiculos/informacion';
+import { nombreCarpeta } from '../../../components/vehiculos/informacion/CarpetaVehiculo';
+import { DOCUMENTOS_GREENFIELD } from '../../../components/vehiculos/informacion';
+import type { ActaInfo, DocumentoGreenfield, DocumentoResumen, DocumentoVehiculo, VehiculoInfo } from '../../../components/vehiculos/informacion';
+import { informacionVehicularService } from '../../../services/vehiculos/informacionVehicular.service';
+import { useTheme } from '../../../contexts/ThemeContext';
+import { useToast } from '../../../contexts/ToastContext';
 
 const textoDe = (v: VehiculoInfo) => `${v.placa} ${v.nombre} ${v.codigo} ${v.modelo ?? ''} ${v.tipo_vehiculo ?? ''} ${v.comercial_actual ?? ''}`;
 

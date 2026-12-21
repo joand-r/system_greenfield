@@ -8,7 +8,7 @@ import {
   getColorClasificacion,
 } from '../../../services/activos/activo.service';
 import { VscInfo, VscClose, VscZoomIn, VscLocation, VscEdit } from 'react-icons/vsc';
-import { HistorialActivo } from '../../historial';
+import { HistorialActivo } from '../../historial';
 import { Boton, BotonIcono } from '../../ui/Boton';
 
 interface ModalDetalleActivoProps {
@@ -53,6 +53,8 @@ const getColorEstado = (estado: string) => {
       return 'bg-teal-100 text-teal-800 dark:bg-teal-500/20 dark:text-teal-300';
     case 'DANADO':
       return 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400';
+    case 'REPARADO':
+      return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400';
     case 'DONADO':
       return 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400';
     case 'VENDIDO':

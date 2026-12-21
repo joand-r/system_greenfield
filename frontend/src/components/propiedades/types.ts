@@ -262,6 +262,8 @@ export interface Equipo {
   consumoRef: number | null;
   responsableId: number | null;
   estado: EstadoEquipo;
+  /** Foto de la maquinaria (la imagen de su activo) */
+  fotoUrl?: string | null;
 }
 
 export interface BitacoraEquipo {

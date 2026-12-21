@@ -1,24 +1,25 @@
 import { MODO_DEMO } from '../../config/env';
 import React, { useEffect, useMemo, useState } from 'react';
-import { VscAdd, VscChecklist, VscEdit, VscWarning } from 'react-icons/vsc';
+import { VscAdd, VscChecklist, VscDiff, VscEdit, VscWarning } from 'react-icons/vsc';
 import { PaginaProp, Selector, PieModal, CampoNota, itemAdmitidoEnDeposito } from '../../components/propiedades/comunes';
 import { ModalIncidente } from '../../components/propiedades/ModalIncidente';
 import { ModalBase } from '../../components/ui/ModalBase';
 import { CampoFormulario } from '../../components/ui/CampoFormulario';
 import { SegmentedSwitch } from '../../components/ui/SegmentedSwitch';
 import { Insignia } from '../../components/ui/Insignia';
+import { TarjetasFiltro } from '../../components/ui/TarjetasFiltro';
 import { TablaDatos, type Columna } from '../../components/ui/TablaDatos';
 import { useToast } from '../../contexts/ToastContext';
 import { usePropiedades } from '../../services/propiedades/usePropiedades';
 import { cant, fechaCorta } from '../../components/propiedades/format';
 import { hoyISO } from '../../utils/fecha';
-import type { Ajuste, Conteo, IncidenteItem, TipoIncidente } from '../../components/propiedades/types';
+import type { Ajuste, Conteo, IncidenteItem, TipoIncidente } from '../../components/propiedades/types';
 import { Boton } from '../../components/ui/Boton';
 
 type Vista = 'conteos' | 'ajustes' | 'incidentes';
 const TIPO_INCIDENTE: Record<TipoIncidente, string> = { dano: 'Daño', perdida: 'Pérdida', robo: 'Robo' };
 
-/** Conteos y ajustes: cuadrar el stock del sistema con lo que realmente hay */
+/** Control de stock: conteos, ajustes e incidentes para cuadrar el sistema con lo que realmente hay */
 export const AjustesPage: React.FC = () => {
   const p = usePropiedades();
   const toast = useToast();
@@ -28,7 +29,7 @@ export const AjustesPage: React.FC = () => {
   const [conteoId, setConteoId] = useState<number | null>(null);
   const [form, setForm] = useState<{ depositoId: string; itemId: string; signo: '+' | '-'; cantidad: string; motivoId: string; nota: string } | null>(null);
   useEffect(() => {
-    document.title = 'Conteos y ajustes | Propiedades';
+    document.title = 'Control de stock | Propiedades';
   }, []);
 
   const idsDep = new Set(p.depositosAlcance.map((d) => d.id));
@@ -38,6 +39,10 @@ export const AjustesPage: React.FC = () => {
   const conteo = conteoId != null ? p.e.conteos.find((c) => c.id === conteoId) : null;
   const dep = (id: number) => p.e.depositos.find((d) => d.id === id)?.nombre ?? '—';
   const item = (id: number) => p.e.items.find((i) => i.id === id);
+
+  const mes = hoyISO().slice(0, 7);
+  const delMes = (n: number) => (n ? `${n} este mes` : undefined);
+  const abiertos = conteos.filter((c) => c.estado === 'abierta').length;
 
   const colConteos: Columna<Conteo>[] = [
     { titulo: 'Fecha', render: (c) => fechaCorta(c.fecha) },
@@ -94,8 +99,8 @@ export const AjustesPage: React.FC = () => {
 
   return (
     <PaginaProp
-      titulo="Conteos y ajustes"
-      descripcion="Cuenta lo que hay en el depósito; las diferencias se convierten en ajustes."
+      titulo="Control de stock"
+      descripcion="Cuenta lo que hay, corrige las diferencias y registra daños o pérdidas de herramientas."
       icono={VscChecklist}
       acciones={
         p.puede.registrar &&
@@ -114,21 +119,22 @@ export const AjustesPage: React.FC = () => {
         ))
       }
     >
-      <SegmentedSwitch<Vista>
-        value={vista}
+      <TarjetasFiltro<Vista>
+        etiqueta="Elegir qué ver"
+        valor={vista}
         onChange={setVista}
-        options={[
-          { value: 'conteos', label: `Conteos (${conteos.length})` },
-          { value: 'ajustes', label: `Ajustes (${ajustes.length})` },
-          { value: 'incidentes', label: `Incidentes (${incidentes.length})` },
+        opciones={[
+          { valor: 'conteos', titulo: 'Conteos', icono: VscChecklist, tono: 'info', cuenta: conteos.length, detalle: abiertos ? `${abiertos} abierto${abiertos === 1 ? '' : 's'}` : undefined },
+          { valor: 'ajustes', titulo: 'Ajustes de stock', icono: VscDiff, tono: 'aviso', cuenta: ajustes.length, detalle: delMes(ajustes.filter((a) => a.fecha.startsWith(mes)).length) },
+          { valor: 'incidentes', titulo: 'Incidentes de herramientas', icono: VscWarning, tono: 'peligro', cuenta: incidentes.length, detalle: delMes(incidentes.filter((x) => x.fecha.startsWith(mes)).length) },
         ]}
       />
       {vista === 'conteos' ? (
-        <TablaDatos filas={conteos} columnas={colConteos} clave={(c) => c.id} nombre="conteos" vacio="Todavía no hay conteos." />
+        <TablaDatos filas={conteos} columnas={colConteos} colorFila={(c) => (c.estado === 'abierta' ? 'aviso' : 'ok')} clave={(c) => c.id} nombre="conteos" vacio="Todavía no hay conteos." />
       ) : vista === 'incidentes' ? (
-        <TablaDatos filas={incidentes} columnas={colIncidentes} clave={(x) => x.id} busqueda={(x) => `${item(x.itemId)?.nombre ?? ''} ${x.descripcion}`} placeholder="Buscar incidente..." nombre="incidentes" vacio="Todavía no hay incidentes de herramientas." />
+        <TablaDatos filas={incidentes} columnas={colIncidentes} colorFila={(x) => (x.tipo === 'dano' ? 'aviso' : 'peligro')} clave={(x) => x.id} busqueda={(x) => `${item(x.itemId)?.nombre ?? ''} ${x.descripcion}`} placeholder="Buscar incidente..." nombre="incidentes" vacio="Todavía no hay incidentes de herramientas." />
       ) : (
-        <TablaDatos filas={ajustes} columnas={colAjustes} clave={(a) => a.id} busqueda={(a) => `${item(a.itemId)?.nombre ?? ''} ${dep(a.depositoId)} ${p.lista(a.motivoId)}`} placeholder="Buscar ajuste..." nombre="ajustes" vacio="Todavía no hay ajustes." />
+        <TablaDatos filas={ajustes} columnas={colAjustes} colorFila={(a) => (a.cantidad < 0 ? 'peligro' : 'ok')} clave={(a) => a.id} busqueda={(a) => `${item(a.itemId)?.nombre ?? ''} ${dep(a.depositoId)} ${p.lista(a.motivoId)}`} placeholder="Buscar ajuste..." nombre="ajustes" vacio="Todavía no hay ajustes." />
       )}
 
       {abrirDep != null && (

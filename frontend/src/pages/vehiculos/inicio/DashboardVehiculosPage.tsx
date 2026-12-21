@@ -3,15 +3,15 @@ import { Link } from 'react-router-dom';
 import { VscArrowRight, VscCreditCard, VscFile, VscFilePdf, VscHistory, VscTable, VscTools, VscVerified, VscWarning, VscGraph } from 'react-icons/vsc';
 import { LiaTruckPickupSolid } from 'react-icons/lia';
 import type { IconType } from 'react-icons';
-import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina';
-import { Boton } from '../../components/ui/Boton';
-import { BarraProgreso, Cambio, Columnas, Panel, Ranking, SinDatosProp, Sparkline } from '../../components/propiedades/GraficosProp';
+import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
+import { Boton } from '../../../components/ui/Boton';
+import { BarraProgreso, Cambio, Columnas, Panel, Ranking, SinDatosProp, Sparkline } from '../../../components/propiedades/GraficosProp';
 import {
   GraficoDona, ListaAlertas, FiltroPeriodo, SkeletonDashboard, bs, mesCorto, fechaCorta, rangoDe, descargarExcelVehiculos, descargarPdfVehiculos,
   type PeriodoClave, type DashboardVehiculos, type FiltroDashboard,
-} from '../../components/vehiculos/dashboard';
-import { dashboardService } from '../../services/vehiculos/dashboard.service';
-import { useAuth } from '../../contexts/AuthContext';
+} from '../../../components/vehiculos/dashboard';
+import { dashboardService } from '../../../services/vehiculos/dashboard.service';
+import { useAuth } from '../../../contexts/AuthContext';
 
 const SITUACIONES = [
   { clave: 'DISPONIBLE', etiqueta: 'Disponible', stroke: 'stroke-emerald-500', punto: 'bg-emerald-500' },

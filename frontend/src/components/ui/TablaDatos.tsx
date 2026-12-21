@@ -7,7 +7,7 @@ import { BotonIcono } from './Boton';
 import { useDataTable } from '../../hooks/useDataTable';
 
 /** Color de la barra lateral de cada fila (y de la insignia de estado). */
-export type TonoFila = 'ok' | 'aviso' | 'peligro' | 'info' | 'neutro' | 'primario';
+export type TonoFila = 'ok' | 'aviso' | 'peligro' | 'info' | 'neutro' | 'primario' | 'violeta';
 
 const BARRA: Record<TonoFila, string> = {
   ok: 'border-l-emerald-500',
@@ -16,6 +16,7 @@ const BARRA: Record<TonoFila, string> = {
   info: 'border-l-sky-500',
   neutro: 'border-l-gray-300 dark:border-l-gray-600',
   primario: 'border-l-primary dark:border-l-white/70',
+  violeta: 'border-l-violet-500',
 };
 
 /** Misma barra, pero como bloque de fondo: en las tarjetas del móvil el divisor sobreescribiría el color del borde */
@@ -28,6 +29,7 @@ const PILL: Record<TonoFila, string> = {
   info: 'bg-sky-500/10 text-sky-700 dark:text-sky-400',
   neutro: 'bg-gray-500/10 text-gray-600 dark:text-gray-300',
   primario: 'bg-primary/10 text-primary dark:bg-white/10 dark:text-white',
+  violeta: 'bg-violet-500/10 text-violet-700 dark:text-violet-400',
 };
 
 /** Insignia de estado: usa el mismo tono que la barra de la fila. */

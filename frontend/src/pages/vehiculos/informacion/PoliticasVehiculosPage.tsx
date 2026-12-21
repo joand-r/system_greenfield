@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { VscFilePdf, VscCloudDownload } from 'react-icons/vsc';
-import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina';
-import { POLITICA_VEHICULOS } from '../../components/vehiculos/informacion';
+import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
+import { POLITICA_VEHICULOS } from '../../../components/vehiculos/informacion';
 
 /** Política de uso y gestión de vehículos: solo se lee y se descarga, no maneja parámetros */
 export const PoliticasVehiculosPage: React.FC = () => {
