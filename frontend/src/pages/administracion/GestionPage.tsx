@@ -10,7 +10,7 @@ import { UsuariosComercialesPage } from './UsuariosComercialesPage';
 import { MarcasPage } from '../activos/MarcasPage';
 import { ProveedoresPage } from '../activos/ProveedoresPage';
 import { LugaresPage } from '../activos/LugaresPage';
-import { CatalogoVehiculoPage } from '../vehiculos/CatalogoVehiculoPage';
+import { CatalogoVehiculoPage } from '../vehiculos/catalogos/CatalogoVehiculoPage';
 import { PlanesPage } from '../telefonia/PlanesPage';
 import { TelefoniasPage } from '../telefonia/TelefoniasPage';
 import { CajasConfigPage } from '../cajaChica/CajasConfigPage';

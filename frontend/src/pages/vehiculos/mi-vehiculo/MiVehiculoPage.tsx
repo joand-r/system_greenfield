@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LiaTruckPickupSolid } from 'react-icons/lia';
-import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina';
-import { SkeletonTarjetas } from '../../components/ui/Skeleton';
-import { AvisoAlertas, SITUACION_VEHICULO } from '../../components/vehiculos';
-import { AvisoNotificaciones } from '../../components/notificaciones';
-import { EN_TRAMITE, InsigniaEstadoSolicitud } from '../../components/vehiculos/solicitudes';
-import { solicitudService } from '../../services/vehiculos/solicitudes.service';
-import type { MiVehiculoDatos } from '../../components/vehiculos/solicitudes';
-import { BotonTarjeta } from '../../components/ui/Controles';
+import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
+import { SkeletonTarjetas } from '../../../components/ui/Skeleton';
+import { AvisoAlertas, SITUACION_VEHICULO } from '../../../components/vehiculos';
+import { AvisoNotificaciones } from '../../../components/notificaciones';
+import { EN_TRAMITE, InsigniaEstadoSolicitud } from '../../../components/vehiculos/solicitudes';
+import { solicitudService } from '../../../services/vehiculos/solicitudes.service';
+import type { MiVehiculoDatos } from '../../../components/vehiculos/solicitudes';
+import { BotonTarjeta } from '../../../components/ui/Controles';
 
 /** Mi Vehículo: la persona ve los vehículos que tiene asignados (uno o varios) y entra a las opciones de cada uno */
 export const MiVehiculoPage: React.FC = () => {

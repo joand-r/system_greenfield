@@ -11,7 +11,7 @@ import { Lugar } from '../../../services/activos/lugar.service';
 import { Marca } from '../../../services/activos/marca.service';
 import { Proveedor } from '../../../services/activos/proveedor.service';
 import { VscClose, VscLoading, VscCloudUpload, VscTrash } from 'react-icons/vsc';
-import { SkeletonFormulario } from '../../ui/Skeleton';
+import { SkeletonFormulario } from '../../ui/Skeleton';
 import { Boton, BotonIcono } from '../../ui/Boton';
 
 export interface EditActivoFormData {
@@ -227,6 +227,7 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                       <option value="USADO">Usado</option>
                       <option value="DISPONIBLE">Disponible</option>
                       <option value="DANADO">Dañado</option>
+                      <option value="REPARADO">Reparado</option>
                       <option value="DONADO">Donado</option>
                       <option value="VENDIDO">Vendido</option>
                       <option value="TRANSFERIR">Por Transferir</option>

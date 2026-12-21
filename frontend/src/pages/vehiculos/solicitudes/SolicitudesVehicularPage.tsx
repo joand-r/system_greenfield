@@ -2,15 +2,15 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { VscArrowRight, VscBell, VscCalendar, VscCircleSlash, VscListFlat, VscPass, VscTools } from 'react-icons/vsc';
 import type { IconType } from 'react-icons';
-import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina';
-import { CampoBusqueda } from '../../components/ui/CampoBusqueda';
-import { TablaDatos, BotonFila } from '../../components/ui/TablaDatos';
-import type { Columna } from '../../components/ui/TablaDatos';
-import { TarjetasFiltro } from '../../components/ui/TarjetasFiltro';
-import type { TonoResumen } from '../../components/ui/TarjetasFiltro';
-import { NOMBRE_SERVICIO_MENOR, InsigniaEstadoSolicitud, TONO_SOLICITUD, esperaOperador, siguienteDe } from '../../components/vehiculos/solicitudes';
-import type { SolicitudMantenimiento } from '../../components/vehiculos/solicitudes';
-import { solicitudService } from '../../services/vehiculos/solicitudes.service';
+import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
+import { CampoBusqueda } from '../../../components/ui/CampoBusqueda';
+import { TablaDatos, BotonFila } from '../../../components/ui/TablaDatos';
+import type { Columna } from '../../../components/ui/TablaDatos';
+import { TarjetasFiltro } from '../../../components/ui/TarjetasFiltro';
+import type { TonoResumen } from '../../../components/ui/TarjetasFiltro';
+import { NOMBRE_SERVICIO_MENOR, InsigniaEstadoSolicitud, TONO_SOLICITUD, esperaOperador, siguienteDe } from '../../../components/vehiculos/solicitudes';
+import type { SolicitudMantenimiento } from '../../../components/vehiculos/solicitudes';
+import { solicitudService } from '../../../services/vehiculos/solicitudes.service';
 
 type Filtro = 'ATENDER' | 'RESERVADA' | 'COMPLETADA' | 'CERRADAS' | '';
 

@@ -51,6 +51,7 @@ export const claseEstado = (estado?: string | null) => {
   switch ((estado || '').toUpperCase()) {
     case 'DISPONIBLE':
     case 'NUEVO':
+    case 'REPARADO':
       return 'bg-emerald-500/25 text-emerald-200';
     case 'ACTIVA':
     case 'ACTIVO':
@@ -71,6 +72,7 @@ export const claseEstadoSuperficie = (estado?: string | null) => {
   switch ((estado || '').toUpperCase()) {
     case 'DISPONIBLE':
     case 'NUEVO':
+    case 'REPARADO':
       return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/25 dark:text-emerald-200';
     case 'ACTIVA':
     case 'ACTIVO':

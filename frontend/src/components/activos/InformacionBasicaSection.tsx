@@ -124,6 +124,7 @@ export const InformacionBasicaSection: React.FC<InformacionBasicaSectionProps> =
             <option value="DISPONIBLE">{getNombreEstadoActivo("DISPONIBLE")}</option>
             <option value="ASIGNADO">{getNombreEstadoActivo("ASIGNADO")}</option>
             <option value="DANADO">{getNombreEstadoActivo("DANADO")}</option>
+            <option value="REPARADO">{getNombreEstadoActivo("REPARADO")}</option>
             <option value="DESUSO">{getNombreEstadoActivo("DESUSO")}</option>
             <option value="DONADO">{getNombreEstadoActivo("DONADO")}</option>
             <option value="VENDIDO">{getNombreEstadoActivo("VENDIDO")}</option>

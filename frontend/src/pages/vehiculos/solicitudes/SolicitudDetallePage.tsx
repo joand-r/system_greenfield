@@ -2,18 +2,18 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { VscFilePdf } from 'react-icons/vsc';
 import { BotonRegresar } from '@/components/ui/BotonRegresar';
-import { SkeletonFormulario } from '../../components/ui/Skeleton';
-import { AccionesSolicitud, DatosSolicitud, InsigniaEstadoSolicitud, LineaTiempoMantenimiento, VistaPreviaSolicitud } from '../../components/vehiculos/solicitudes';
-import type { ReservarSolicitud, SolicitudMantenimiento } from '../../components/vehiculos/solicitudes';
-import { ModalCerrarActividad, PanelValidacion } from '../../components/vehiculos/detalle';
-import { AvisoAlertas } from '../../components/vehiculos';
-import type { ActividadDetalle, CerrarActividad, ValidarMantenimiento } from '../../components/vehiculos';
-import { solicitudService } from '../../services/vehiculos/solicitudes.service';
-import { vehiculoService } from '../../services/vehiculos/vehiculos.service';
-import { esPdfUrl } from '../../utils/archivo';
-import { useLoading } from '../../contexts/LoadingContext';
-import { useToast } from '../../contexts/ToastContext';
-import { useAuth } from '../../contexts/AuthContext';
+import { SkeletonFormulario } from '../../../components/ui/Skeleton';
+import { AccionesSolicitud, DatosSolicitud, InsigniaEstadoSolicitud, LineaTiempoMantenimiento, VistaPreviaSolicitud } from '../../../components/vehiculos/solicitudes';
+import type { ReservarSolicitud, SolicitudMantenimiento } from '../../../components/vehiculos/solicitudes';
+import { ModalCerrarActividad, PanelValidacion } from '../../../components/vehiculos/detalle';
+import { AvisoAlertas } from '../../../components/vehiculos';
+import type { ActividadDetalle, CerrarActividad, ValidarMantenimiento } from '../../../components/vehiculos';
+import { solicitudService } from '../../../services/vehiculos/solicitudes.service';
+import { vehiculoService } from '../../../services/vehiculos/vehiculos.service';
+import { esPdfUrl } from '../../../utils/archivo';
+import { useLoading } from '../../../contexts/LoadingContext';
+import { useToast } from '../../../contexts/ToastContext';
+import { useAuth } from '../../../contexts/AuthContext';
 
 /** Detalle de una solicitud para el operador: todo el trámite en un solo lugar (agendar, ingreso al taller, devolución y validación) */
 export const SolicitudDetallePage: React.FC = () => {

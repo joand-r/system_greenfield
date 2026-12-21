@@ -95,11 +95,11 @@ export class MovimientoRepository {
         estado,
       } = dto;
 
-      const estadosValidos = ['NUEVO', 'USADO', 'DISPONIBLE', 'DANADO', 'DONADO', 'VENDIDO', 'TRANSFERIR'];
+      const estadosValidos = ['NUEVO', 'USADO', 'DISPONIBLE', 'DANADO', 'REPARADO', 'DONADO', 'VENDIDO', 'TRANSFERIR'];
       const estadoFinal = estado ? estado.toUpperCase() : 'DISPONIBLE';
       if (!estadosValidos.includes(estadoFinal)) {
         throw new BadRequestException(
-          'Estado inválido. Use: NUEVO, USADO, DISPONIBLE, DANADO, DONADO, VENDIDO o TRANSFERIR',
+          'Estado inválido. Use: NUEVO, USADO, DISPONIBLE, DANADO, REPARADO, DONADO, VENDIDO o TRANSFERIR',
         );
       }
 
@@ -340,12 +340,12 @@ export class MovimientoRepository {
 
       let estadoFinal = datosAnteriores.estado;
       if (data.estado) {
-        const estadosValidos = ['NUEVO', 'USADO', 'DISPONIBLE', 'DANADO', 'DONADO', 'VENDIDO', 'TRANSFERIR'];
+        const estadosValidos = ['NUEVO', 'USADO', 'DISPONIBLE', 'DANADO', 'REPARADO', 'DONADO', 'VENDIDO', 'TRANSFERIR'];
         estadoFinal = data.estado.toUpperCase();
         if (!estadosValidos.includes(estadoFinal)) {
           await client.query('ROLLBACK');
           throw new BadRequestException(
-            'Estado inválido. Use: NUEVO, USADO, DISPONIBLE, DANADO, DONADO, VENDIDO o TRANSFERIR',
+            'Estado inválido. Use: NUEVO, USADO, DISPONIBLE, DANADO, REPARADO, DONADO, VENDIDO o TRANSFERIR',
           );
         }
       }

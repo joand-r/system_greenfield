@@ -2,18 +2,18 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { VscArrowRight, VscWarning } from 'react-icons/vsc';
 import { BotonRegresar } from '@/components/ui/BotonRegresar';
-import { StepperProgress } from '../../components/ui/Stepper';
-import { CampoFormulario } from '../../components/ui/CampoFormulario';
-import { SkeletonFormulario } from '../../components/ui/Skeleton';
-import { SelectorVehiculo } from '../../components/vehiculos/registro';
-import { FormularioSolicitud, EN_TRAMITE } from '../../components/vehiculos/solicitudes';
-import type { OpcionesSolicitud, PrepararSolicitud, SolicitudMantenimiento } from '../../components/vehiculos/solicitudes';
-import type { VehiculoControl } from '../../components/vehiculos';
-import { solicitudService } from '../../services/vehiculos/solicitudes.service';
-import { vehiculoService } from '../../services/vehiculos/vehiculos.service';
-import { useAuth } from '../../contexts/AuthContext';
-import { useLoading } from '../../contexts/LoadingContext';
-import { useToast } from '../../contexts/ToastContext';
+import { StepperProgress } from '../../../components/ui/Stepper';
+import { CampoFormulario } from '../../../components/ui/CampoFormulario';
+import { SkeletonFormulario } from '../../../components/ui/Skeleton';
+import { SelectorVehiculo } from '../../../components/vehiculos/registro';
+import { FormularioSolicitud, EN_TRAMITE } from '../../../components/vehiculos/solicitudes';
+import type { OpcionesSolicitud, PrepararSolicitud, SolicitudMantenimiento } from '../../../components/vehiculos/solicitudes';
+import type { VehiculoControl } from '../../../components/vehiculos';
+import { solicitudService } from '../../../services/vehiculos/solicitudes.service';
+import { vehiculoService } from '../../../services/vehiculos/vehiculos.service';
+import { useAuth } from '../../../contexts/AuthContext';
+import { useLoading } from '../../../contexts/LoadingContext';
+import { useToast } from '../../../contexts/ToastContext';
 
 /** El camino completo de un mantenimiento: es el mismo que sigue la solicitud de un comercial */
 const PASOS = [

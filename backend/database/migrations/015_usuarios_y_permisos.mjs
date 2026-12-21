@@ -1,6 +1,20 @@
 /**
  * 015 · Usuarios y permisos
  *
+ * Unión de las migraciones del módulo (antes sueltas: 015_usuarios_y_permisos y 025_usuario_nombre_de_personal).
+ *   · Permisos `clientes` y `usuarios_comerciales`, clave temporal (`usuario.debe_cambiar_clave`) e índice repetido de cargos.
+ *   · El nombre del usuario sale de su ficha en Personal (disparadores en ambos sentidos).
+ *
+ * Cada parte conserva su texto original y se ejecuta en orden dentro de una sola transacción;
+ * `down` las revierte en orden inverso. Idempotente.
+ */
+
+const PARTES = [
+  // ── 015_usuarios_y_permisos ──
+  (() => {
+/**
+ * 015 · Usuarios y permisos
+ *
  * Une las antiguas 013_catalogos_clientes, 015_usuarios_comerciales y 016_clave_temporal.
  *
  *   · Permiso `clientes` (Gestión): los clientes los usan varios módulos. En bases antiguas la tabla pasa de
@@ -24,7 +38,7 @@ async function permiso(client, [clave, nombre, descripcion, ruta, grupo, orden])
   return rows[0].nuevo;
 }
 
-export async function up(client) {
+async function up(client) {
   // ── Clientes ──
   await client.query(`
     DO $$
@@ -68,7 +82,7 @@ export async function up(client) {
   `);
 }
 
-export async function down(client) {
+async function down(client) {
   await client.query(`
     CREATE INDEX IF NOT EXISTS idx_cargo_departamento ON cargo (departamento_id);
     ALTER TABLE usuario DROP COLUMN IF EXISTS debe_cambiar_clave;
@@ -81,4 +95,73 @@ export async function down(client) {
       END IF;
     END $$;
   `);
+}
+
+  return { up, down };
+  })(),
+
+  // ── 025_usuario_nombre_de_personal ──
+  (() => {
+/**
+ * 025 · El nombre del usuario sale de Personal
+ *
+ * Todo usuario se une a una persona de Personal y su nombre es el de esa persona:
+ *  · al vincular (o cambiar) la persona, el nombre del usuario se copia de su ficha;
+ *  · si se corrige el nombre en Personal, se corrige también en sus usuarios;
+ *  · los usuarios que ya estaban vinculados se ponen al día ahora.
+ * Los usuarios sin persona vinculada conservan su nombre hasta que se les vincule una.
+ */
+async function up(client) {
+  await client.query(`
+    CREATE OR REPLACE FUNCTION trg_usuario_nombre_de_personal() RETURNS trigger AS $$
+    BEGIN
+      IF NEW.personal_id IS NOT NULL THEN
+        NEW.nombre := COALESCE((SELECT p.nombre FROM personal p WHERE p.id = NEW.personal_id), NEW.nombre);
+      END IF;
+      RETURN NEW;
+    END;
+    $$ LANGUAGE plpgsql;
+
+    DROP TRIGGER IF EXISTS trg_usuario_nombre_de_personal ON usuario;
+    CREATE TRIGGER trg_usuario_nombre_de_personal
+      BEFORE INSERT OR UPDATE OF personal_id, nombre ON usuario
+      FOR EACH ROW EXECUTE FUNCTION trg_usuario_nombre_de_personal();
+
+    CREATE OR REPLACE FUNCTION trg_personal_nombre_a_usuario() RETURNS trigger AS $$
+    BEGIN
+      UPDATE usuario SET nombre = NEW.nombre WHERE personal_id = NEW.id AND nombre IS DISTINCT FROM NEW.nombre;
+      RETURN NEW;
+    END;
+    $$ LANGUAGE plpgsql;
+
+    DROP TRIGGER IF EXISTS trg_personal_nombre_a_usuario ON personal;
+    CREATE TRIGGER trg_personal_nombre_a_usuario
+      AFTER UPDATE OF nombre ON personal
+      FOR EACH ROW EXECUTE FUNCTION trg_personal_nombre_a_usuario();
+
+    UPDATE usuario u SET nombre = p.nombre
+      FROM personal p
+     WHERE p.id = u.personal_id AND u.nombre IS DISTINCT FROM p.nombre;
+  `);
+}
+
+async function down(client) {
+  await client.query(`
+    DROP TRIGGER IF EXISTS trg_usuario_nombre_de_personal ON usuario;
+    DROP TRIGGER IF EXISTS trg_personal_nombre_a_usuario ON personal;
+    DROP FUNCTION IF EXISTS trg_usuario_nombre_de_personal();
+    DROP FUNCTION IF EXISTS trg_personal_nombre_a_usuario();
+  `);
+}
+
+  return { up, down };
+  })(),
+];
+
+export async function up(client) {
+  for (const parte of PARTES) await parte.up(client);
+}
+
+export async function down(client) {
+  for (const parte of [...PARTES].reverse()) await parte.down(client);
 }

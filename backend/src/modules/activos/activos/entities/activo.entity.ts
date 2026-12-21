@@ -24,7 +24,8 @@ export type EstadoActivo =
   | 'VENDIDO'
   | 'TRANSFERIR'
   | 'ASIGNADO'
-  | 'DESUSO';
+  | 'DESUSO'
+  | 'REPARADO';
 
 export type ClasificacionActivo = 'FIJO' | 'MENOR' | 'DIVERSO';
 

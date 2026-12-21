@@ -265,8 +265,8 @@ export class PropiedadesService {
       );
       const id = r.rows[0].id;
       for (const l of items) {
-        // Sin el permiso de costos no se puede fijar el precio: queda en cero
-        const costo = x.verCostos ? (decimal(l.costoUnit ?? 0, 'El costo', { min: 0 }) as number) : 0;
+        // Todos pueden anotar el costo al registrar; quien no tiene el permiso de costos no lo vuelve a ver (estado() se lo oculta)
+        const costo = decimal(l.costoUnit ?? 0, 'El costo', { min: 0 }) as number;
         await x.c.query(`INSERT INTO prop_entrada_item (entrada_id, item_id, cantidad, costo_unit) VALUES ($1,$2,$3,$4)`, [id, l.itemId, l.cantidad, costo]);
       }
       await this.aud(x, 'CREAR', 'prop_entrada', id, { depositoId, items: items.length });
@@ -518,6 +518,15 @@ export class PropiedadesService {
   }
 
   // ── Equipos y hoja de vida ──────────────────────────────────────────────────────────────────────────
+  /** Código del equipo: lo escriben ellos al habilitarlo (no es el de Activos). Mayúsculas; único en todo el sistema. */
+  private async codigoEquipo(x: Ctx, v: any, exceptoId?: number): Promise<string> {
+    const c = (texto(v, 'El código del equipo', { max: 30, requerido: true }) as string).toUpperCase().replace(/\s+/g, ' ');
+    if (!/^[A-Z0-9][A-Z0-9 ._/-]*$/.test(c)) mal('El código solo puede tener letras, números y los signos - _ . /');
+    const dup = await x.c.query(`SELECT 1 FROM prop_equipo WHERE UPPER(codigo) = $1 AND ($2::bigint IS NULL OR id <> $2)`, [c, exceptoId ?? null]);
+    if (dup.rows.length) mal(`Ya existe un equipo con el código ${c}`);
+    return c;
+  }
+
   habilitarEquipo(u: Usuario, d: any, ip?: string) {
     return this.tx(u, ip, async (x) => {
       const activoId = entero(d?.activoId, 'El activo') as number;
@@ -526,17 +535,18 @@ export class PropiedadesService {
       if (ya.rows[0]) mal('Ese activo ya es un equipo');
       const lugarId = entero(d?.propiedadId, 'La propiedad') as number;
       this.enAlcance(x, lugarId);
+      const codigo = await this.codigoEquipo(x, d?.codigo);
       const medidor = d?.tipoMedidor === 'km' ? 'km' : 'horas';
       const r = await x.c.query(
-        `INSERT INTO prop_equipo (activo_id, lugar_id, clase_id, tipo_medidor, lectura_inicial, combustible_item_id, consumo_ref, responsable_id)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id::int AS id`,
+        `INSERT INTO prop_equipo (activo_id, lugar_id, codigo, clase_id, tipo_medidor, lectura_inicial, combustible_item_id, consumo_ref, responsable_id)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id::int AS id`,
         [
-          activoId, lugarId, await this.valorLista(x, entero(d?.claseId, 'La clase', true), 'clase_equipo', 'La clase'), medidor,
+          activoId, lugarId, codigo, await this.valorLista(x, entero(d?.claseId, 'La clase', true), 'clase_equipo', 'La clase'), medidor,
           decimal(d?.lecturaInicial ?? 0, 'La lectura inicial', { min: 0 }), entero(d?.combustibleItemId, 'El combustible', true),
           decimal(d?.consumoRef, 'El consumo de referencia', { mayorQueCero: true, opcional: true }), entero(d?.responsableId, 'El responsable', true),
         ],
       );
-      await this.aud(x, 'CREAR', 'prop_equipo', r.rows[0].id, { activoId, lugarId });
+      await this.aud(x, 'CREAR', 'prop_equipo', r.rows[0].id, { activoId, lugarId, codigo });
       return { ok: true, id: r.rows[0].id };
     });
   }
@@ -546,12 +556,13 @@ export class PropiedadesService {
       await this.lugarDeEquipo(x, id);
       const lugarId = entero(d?.propiedadId, 'La propiedad') as number;
       this.enAlcance(x, lugarId);
+      const codigo = d?.codigo != null ? await this.codigoEquipo(x, d.codigo, id) : null;
       await x.c.query(
-        `UPDATE prop_equipo SET lugar_id=$1, clase_id=$2, tipo_medidor=$3, lectura_inicial=$4, combustible_item_id=$5, consumo_ref=$6, responsable_id=$7 WHERE id=$8`,
+        `UPDATE prop_equipo SET lugar_id=$1, clase_id=$2, tipo_medidor=$3, lectura_inicial=$4, combustible_item_id=$5, consumo_ref=$6, responsable_id=$7, codigo=COALESCE($9, codigo) WHERE id=$8`,
         [
           lugarId, await this.valorLista(x, entero(d?.claseId, 'La clase', true), 'clase_equipo', 'La clase'), d?.tipoMedidor === 'km' ? 'km' : 'horas',
           decimal(d?.lecturaInicial ?? 0, 'La lectura inicial', { min: 0 }), entero(d?.combustibleItemId, 'El combustible', true),
-          decimal(d?.consumoRef, 'El consumo de referencia', { mayorQueCero: true, opcional: true }), entero(d?.responsableId, 'El responsable', true), id,
+          decimal(d?.consumoRef, 'El consumo de referencia', { mayorQueCero: true, opcional: true }), entero(d?.responsableId, 'El responsable', true), id, codigo,
         ],
       );
       await this.aud(x, 'EDITAR', 'prop_equipo', id, d);

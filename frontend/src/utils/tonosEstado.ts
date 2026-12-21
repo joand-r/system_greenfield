@@ -6,6 +6,8 @@ export const tonoEstadoActivo = (estado?: string): TonoFila => {
     case 'DISPONIBLE':
     case 'ASIGNADO':
       return 'ok';
+    case 'REPARADO':
+      return 'violeta';
     case 'NUEVO':
       return 'info';
     case 'DESUSO':

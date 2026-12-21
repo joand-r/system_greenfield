@@ -5,8 +5,9 @@ import { RAIZ_BACKEND, crearPool } from '../lib/entorno.mjs';
 
 const MIGRACIONES = path.join(RAIZ_BACKEND, 'database', 'migrations');
 
-// Migraciones antiguas que ya se unieron por módulo (015_usuarios_y_permisos, 016_control_vehicular, 017_caja_chica,
-// 018_control_vehicular, 019_activos_y_lineas, 020_propiedades y 021_limpieza_vistas).
+// Migraciones antiguas que ya se unieron por módulo. Hoy cada módulo tiene UN archivo:
+//   015_usuarios_y_permisos · 016_control_vehicular · 017_caja_chica · 019_activos_y_lineas · 020_propiedades
+// (y las bases: 001_esquema_base, 003_cargos_y_departamentos, 014_trials_mapa).
 // Si alguna sigue como archivo se correría dos veces (con otro nombre), así que se detiene antes de tocar la base.
 const MIGRACIONES_UNIDAS = [
   '013_catalogos_clientes', '015_usuarios_comerciales', '016_clave_temporal', '017_asignacion_inicial',
@@ -15,6 +16,9 @@ const MIGRACIONES_UNIDAS = [
   // 018..026 de la primera versión por módulo (unidas el 2026-12-15 en 018_control_vehicular, 019_activos_y_lineas, 020_propiedades y 021_limpieza_vistas)
   '018_control_vehicular_columnas', '019_control_vehicular_permisos', '020_permisos_por_modulo', '021_permisos_activos_y_lineas',
   '022_activos_diversos', '023_propiedades', '024_propiedades_permisos_orden', '025_propiedades_lotes_sublotes', '026_limpieza_vistas_sin_uso',
+  // Segunda unión (2026-12-17): 018 y 022..026 pasaron a 016_control_vehicular, 021 a 019_activos_y_lineas y 025 a 015_usuarios_y_permisos
+  '018_control_vehicular', '021_limpieza_vistas', '022_alertas_km_confiables', '023_alertas_aceite_con_rutinario',
+  '024_trabajos_extra_mantenimiento', '025_usuario_nombre_de_personal', '026_servicio_menor',
 ];
 function verificarArchivos() {
   const sobrantes = MIGRACIONES_UNIDAS.filter((v) => fs.existsSync(path.join(MIGRACIONES, `${v}.mjs`)));

@@ -364,12 +364,20 @@ const accionesDemo = {
   // Equipos y hoja de vida
   habilitarEquipo: (d: Omit<Equipo, 'id' | 'estado'>): Resultado => {
     if (estado.equipos.some((q) => q.activoId === d.activoId)) return mal('Ese activo ya es un equipo');
-    const q: Equipo = { ...d, id: sigId(estado.equipos), estado: 'operativo' };
+    const codigo = d.codigo.trim().toUpperCase().replace(/\s+/g, ' ');
+    if (!codigo) return mal('Escribe el código del equipo');
+    if (!/^[A-Z0-9][A-Z0-9 ._/-]*$/.test(codigo)) return mal('El código solo puede tener letras, números y los signos - _ . /');
+    if (estado.equipos.some((q) => q.codigo.toUpperCase() === codigo)) return mal(`Ya existe un equipo con el código ${codigo}`);
+    const q: Equipo = { ...d, codigo, id: sigId(estado.equipos), estado: 'operativo' };
     poner({ equipos: [...estado.equipos, q] });
     return { ok: true, id: q.id };
   },
   guardarEquipo: (q: Equipo): Resultado => {
-    poner({ equipos: estado.equipos.map((x) => (x.id === q.id ? q : x)) });
+    const codigo = q.codigo.trim().toUpperCase().replace(/\s+/g, ' ');
+    if (!codigo) return mal('Escribe el código del equipo');
+    if (!/^[A-Z0-9][A-Z0-9 ._/-]*$/.test(codigo)) return mal('El código solo puede tener letras, números y los signos - _ . /');
+    if (estado.equipos.some((x) => x.id !== q.id && x.codigo.toUpperCase() === codigo)) return mal(`Ya existe un equipo con el código ${codigo}`);
+    poner({ equipos: estado.equipos.map((x) => (x.id === q.id ? { ...q, codigo } : x)) });
     return { ok: true };
   },
   cambiarEstadoEquipo: (id: number, nuevo: EstadoEquipo): Resultado => {

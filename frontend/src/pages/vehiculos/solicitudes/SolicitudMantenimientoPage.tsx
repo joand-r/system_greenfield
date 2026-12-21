@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { BotonRegresar } from '@/components/ui/BotonRegresar';
-import { SkeletonFormulario } from '../../components/ui/Skeleton';
-import { EN_TRAMITE, FormularioSolicitud } from '../../components/vehiculos/solicitudes';
-import type { OpcionesSolicitud, PrepararSolicitud } from '../../components/vehiculos/solicitudes';
-import { solicitudService } from '../../services/vehiculos/solicitudes.service';
-import { useAuth } from '../../contexts/AuthContext';
-import { useLoading } from '../../contexts/LoadingContext';
-import { useToast } from '../../contexts/ToastContext';
+import { SkeletonFormulario } from '../../../components/ui/Skeleton';
+import { EN_TRAMITE, FormularioSolicitud } from '../../../components/vehiculos/solicitudes';
+import type { OpcionesSolicitud, PrepararSolicitud } from '../../../components/vehiculos/solicitudes';
+import { solicitudService } from '../../../services/vehiculos/solicitudes.service';
+import { useAuth } from '../../../contexts/AuthContext';
+import { useLoading } from '../../../contexts/LoadingContext';
+import { useToast } from '../../../contexts/ToastContext';
 
 /** El comercial llena la "Solicitud de Mantenimiento y Reparación de vehículo" */
 export const SolicitudMantenimientoPage: React.FC = () => {

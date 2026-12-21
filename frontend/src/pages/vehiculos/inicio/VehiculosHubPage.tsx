@@ -2,10 +2,10 @@ import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { LiaTruckPickupSolid } from 'react-icons/lia';
 import { VscArrowRight } from 'react-icons/vsc';
-import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina';
-import { useAuth } from '../../contexts/AuthContext';
-import { tieneAcceso } from '../../config/accesos';
-import { modules } from '../../config/menu';
+import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
+import { useAuth } from '../../../contexts/AuthContext';
+import { tieneAcceso } from '../../../config/accesos';
+import { modules } from '../../../config/menu';
 
 /** "Vehículos": elige entre sus submódulos (solo los que el usuario puede ver) */
 export const VehiculosHubPage: React.FC = () => {

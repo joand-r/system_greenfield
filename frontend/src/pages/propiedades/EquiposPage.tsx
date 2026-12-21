@@ -12,7 +12,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { usePropiedades } from '../../services/propiedades/usePropiedades';
 import { estadoTareas, esCombustible, lecturaActual } from '../../services/propiedades/store';
 import { cant } from '../../components/propiedades/format';
-import type { EstadoEquipo } from '../../components/propiedades/types';
+import type { EstadoEquipo } from '../../components/propiedades/types';
 import { Boton } from '../../components/ui/Boton';
 
 export const ESTADOS_EQUIPO: Record<EstadoEquipo, { texto: string; tono: TonoInsignia }> = {
@@ -28,7 +28,7 @@ type FiltroEquipo = 'todos' | 'operativo' | 'mantenimiento' | 'fuera_servicio' |
 export const EquiposPage: React.FC = () => {
   const p = usePropiedades();
   const toast = useToast();
-  const [form, setForm] = useState<{ activoId: string; propiedadId: string; claseId: string; tipoMedidor: 'horas' | 'km'; lecturaInicial: string; combustibleItemId: string; consumoRef: string; responsableId: string } | null>(null);
+  const [form, setForm] = useState<{ activoId: string; codigo: string; propiedadId: string; claseId: string; tipoMedidor: 'horas' | 'km'; lecturaInicial: string; combustibleItemId: string; consumoRef: string; responsableId: string } | null>(null);
   useEffect(() => {
     document.title = 'Equipos | Propiedades';
   }, []);
@@ -46,10 +46,11 @@ export const EquiposPage: React.FC = () => {
     if (!form) return;
     const a = libres.find((x) => x.id === Number(form.activoId));
     if (!a) return toast.warning('Falta el activo', 'Elige el activo que se vuelve equipo');
+    if (!form.codigo.trim()) return toast.warning('Falta el código', 'Escribe el código con el que ustedes conocen al equipo');
     if (!form.propiedadId) return toast.warning('Falta la propiedad', 'Elige dónde trabaja el equipo');
     const r = await p.a.habilitarEquipo({
       activoId: a.id,
-      codigo: a.codigo,
+      codigo: form.codigo.trim().toUpperCase(),
       nombre: a.nombre,
       tipoActivo: a.tipo,
       marcaModelo: a.marcaModelo,
@@ -77,7 +78,7 @@ export const EquiposPage: React.FC = () => {
       meta={`${equipos.length} equipo${equipos.length === 1 ? '' : 's'}`}
       acciones={
         p.puede.equiposRegistrar && (
-          <Boton type="button" onClick={() => setForm({ activoId: '', propiedadId: p.propiedadPorDefecto, claseId: '', tipoMedidor: 'horas', lecturaInicial: '0', combustibleItemId: '', consumoRef: '', responsableId: '' })}>
+          <Boton type="button" onClick={() => setForm({ activoId: '', codigo: '', propiedadId: p.propiedadPorDefecto, claseId: '', tipoMedidor: 'horas', lecturaInicial: '0', combustibleItemId: '', consumoRef: '', responsableId: '' })}>
             <VscAdd className="h-4 w-4" /> Habilitar equipo
           </Boton>
         )
@@ -141,13 +142,16 @@ export const EquiposPage: React.FC = () => {
       )}
 
       {form && (
-        <ModalBase isOpen titulo="Habilitar equipo" subtitulo="Elige un activo de maquinaria o vehículo y completa los datos de trabajo" icono={VscTools} ancho="lg" onClose={() => setForm(null)} onSubmit={guardar} pie={<PieModal onCancelar={() => setForm(null)} texto="Habilitar" />}>
+        <ModalBase isOpen titulo="Habilitar equipo" icono={VscTools} ancho="lg" onClose={() => setForm(null)} onSubmit={guardar} pie={<PieModal onCancelar={() => setForm(null)} texto="Habilitar" />}>
           {libres.length === 0 ? (
             <p className="rounded-xl bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300">No hay activos de maquinaria o vehículo sin habilitar. Regístralos primero en Activos.</p>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
-              <CampoFormulario etiqueta="Activo" requerido className="sm:col-span-2" ayuda="El nombre, la marca y el código vienen del activo.">
+              <CampoFormulario etiqueta="Activo" requerido>
                 <Selector value={form.activoId} onChange={(v) => set({ activoId: v })} opciones={libres.map((a) => ({ id: a.id, label: `${a.nombre} (${a.codigo})` }))} />
+              </CampoFormulario>
+              <CampoFormulario etiqueta="Código del equipo" requerido>
+                <input type="text" value={form.codigo} maxLength={30} onChange={(e) => set({ codigo: e.target.value.toUpperCase() })} className="campo uppercase" placeholder="Ej: TR-01" />
               </CampoFormulario>
               <CampoFormulario etiqueta="Propiedad" requerido>
                 <Selector value={form.propiedadId} onChange={(v) => set({ propiedadId: v, responsableId: '' })} opciones={p.visibles.map((q) => ({ id: q.id, label: q.nombre }))} />
