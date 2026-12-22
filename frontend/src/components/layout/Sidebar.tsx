@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -14,7 +14,7 @@ import {
   VscChevronUp,
   VscGripper,
 } from 'react-icons/vsc';
-import type { Dock } from '../../config/menu';
+import type { Dock, SeccionMenu } from '../../config/menu';
 import { useNavegacion, type ModuloVisible } from './useNavegacion';
 import { useSolicitudesPendientes } from './useSolicitudesPendientes';
 import { BotonIcono, Boton } from '../ui/Boton';
@@ -29,6 +29,140 @@ const Insignia: React.FC<{ n: number; activa: boolean }> = ({ n, activa }) =>
       {n > 99 ? '99+' : n}
     </span>
   ) : null;
+
+/** Las opciones del módulo en una fila: las que caben se ven y el resto va en un menú "Más". La opción activa siempre queda a la vista. */
+const ListaSeccionesArriba: React.FC<{ secciones: SeccionMenu[]; seccionActiva: string | null; pendientes: number; titulo: string }> = ({ secciones, seccionActiva, pendientes, titulo }) => {
+  const { pathname } = useLocation();
+  const cajaRef = useRef<HTMLDivElement>(null);
+  const medidaRef = useRef<HTMLUListElement>(null);
+  const [ocultas, setOcultas] = useState<number[]>([]);
+  const [abierto, setAbierto] = useState(false);
+
+  const medir = () => {
+    const caja = cajaRef.current;
+    const med = medidaRef.current;
+    if (!caja || !med) return;
+    const anchos = Array.from(med.children).map((c) => (c as HTMLElement).offsetWidth + 4);
+    const total = anchos.reduce((a, b) => a + b, 0);
+    const disponible = caja.clientWidth;
+    let nuevas: number[] = [];
+    if (total > disponible) {
+      let n = 0;
+      let suma = 0;
+      while (n < anchos.length && suma + anchos[n] <= disponible - 96) {
+        suma += anchos[n];
+        n++;
+      }
+      n = Math.max(1, n);
+      const iActiva = secciones.findIndex((x) => x.path === seccionActiva);
+      const desde = iActiva >= n ? n - 1 : n;
+      nuevas = secciones.map((_, i) => i).filter((i) => i >= desde && i !== iActiva);
+    }
+    setOcultas((prev) => (prev.join(',') === nuevas.join(',') ? prev : nuevas));
+  };
+
+  useLayoutEffect(medir, [secciones, seccionActiva, pendientes]);
+  useEffect(() => {
+    const caja = cajaRef.current;
+    if (!caja) return;
+    const ro = new ResizeObserver(medir);
+    ro.observe(caja);
+    return () => ro.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [secciones, seccionActiva, pendientes]);
+
+  useEffect(() => setAbierto(false), [pathname]);
+  useEffect(() => {
+    if (!abierto) return;
+    const fuera = (e: PointerEvent) => { if (!cajaRef.current?.parentElement?.contains(e.target as Node)) setAbierto(false); };
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') setAbierto(false); };
+    document.addEventListener('pointerdown', fuera);
+    document.addEventListener('keydown', tecla);
+    return () => { document.removeEventListener('pointerdown', fuera); document.removeEventListener('keydown', tecla); };
+  }, [abierto]);
+
+  const enlace = (s: SeccionMenu, i: number, medida = false) => {
+    const SIcon = s.icon;
+    const esActiva = seccionActiva === s.path;
+    const cambioGrupo = (i > 0 && s.grupo !== secciones[i - 1]?.grupo) || !!s.atajo;
+    return (
+      <li key={s.path} className="flex shrink-0 items-center gap-1">
+        {cambioGrupo && <span aria-hidden className="mx-1 h-5 w-px bg-black/10 dark:bg-white/15" />}
+        <Link
+          to={s.path}
+          tabIndex={medida ? -1 : undefined}
+          aria-current={esActiva && !medida ? 'page' : undefined}
+          className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-3 py-1.5 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
+            esActiva ? 'bg-primary text-white shadow-btn' : 'text-black hover:bg-gray-light dark:text-white dark:hover:bg-white/10'
+          }`}
+        >
+          <SIcon className="h-4 w-4 shrink-0" />
+          {s.title}
+          {s.path === RUTA_SOLICITUDES && <Insignia n={pendientes} activa={esActiva} />}
+          {s.atajo && <VscArrowRight aria-hidden className="h-3.5 w-3.5 shrink-0 opacity-60" />}
+        </Link>
+      </li>
+    );
+  };
+
+  const hayPendienteOculta = ocultas.some((i) => secciones[i].path === RUTA_SOLICITUDES) && pendientes > 0;
+
+  return (
+    <div className="relative flex min-w-0 flex-1 items-center gap-1">
+      <div ref={cajaRef} className="min-w-0 flex-1 overflow-hidden">
+        <ul className="flex items-center gap-1" aria-label={`Secciones de ${titulo}`}>
+          {secciones.map((s, i) => (ocultas.includes(i) ? null : enlace(s, i)))}
+        </ul>
+        <ul ref={medidaRef} aria-hidden className="pointer-events-none invisible absolute left-0 top-0 -z-10 flex h-0 w-max items-center gap-1 overflow-hidden">
+          {secciones.map((s, i) => enlace(s, i, true))}
+        </ul>
+      </div>
+      {ocultas.length > 0 && (
+        <div className="shrink-0">
+          <button
+            type="button"
+            onClick={() => setAbierto((a) => !a)}
+            aria-expanded={abierto}
+            aria-haspopup="menu"
+            className="relative flex items-center gap-1.5 rounded-xl border border-black/10 px-3 py-1.5 text-[13px] font-semibold text-black transition-colors hover:bg-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+          >
+            Más
+            <VscChevronDown className={`h-3.5 w-3.5 transition-transform ${abierto ? 'rotate-180' : ''}`} />
+            {hayPendienteOculta && <span aria-label="Hay solicitudes por atender" className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-red-500" />}
+          </button>
+          {abierto && (
+            <ul role="menu" aria-label={`Más secciones de ${titulo}`} className="absolute right-0 top-full z-10 mt-3 max-h-[70vh] w-60 animate-fadeIn space-y-0.5 overflow-y-auto rounded-2xl border border-black/5 bg-white p-2 shadow-two [scrollbar-width:thin] dark:border-white/10 dark:bg-dark">
+              {ocultas.map((i, k) => {
+                const s = secciones[i];
+                const SIcon = s.icon;
+                const esActiva = seccionActiva === s.path;
+                const previa = k > 0 ? secciones[ocultas[k - 1]] : undefined;
+                const cabecera = s.grupo && s.grupo !== previa?.grupo ? s.grupo : null;
+                return (
+                  <li key={s.path} role="none" className={s.atajo ? 'mt-1 border-t border-black/10 pt-1 dark:border-white/10' : undefined}>
+                    {cabecera && <p className="px-2.5 pb-1 pt-2 text-[10px] font-bold uppercase tracking-wider text-body-color/80 dark:text-body-color-dark/80">{cabecera}</p>}
+                    <Link
+                      role="menuitem"
+                      to={s.path}
+                      className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
+                        esActiva ? 'bg-primary text-white' : 'text-black hover:bg-gray-light dark:text-white dark:hover:bg-white/10'
+                      }`}
+                    >
+                      <SIcon className="h-4 w-4 shrink-0" />
+                      <span className="min-w-0 truncate">{s.title}</span>
+                      {s.path === RUTA_SOLICITUDES && <Insignia n={pendientes} activa={esActiva} />}
+                      {s.atajo && <VscArrowRight aria-hidden className="ml-auto h-3.5 w-3.5 shrink-0 opacity-60" />}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
 
 export type { Dock };
 
@@ -275,7 +409,7 @@ export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColaps
 
   // Arriba: una barra con los módulos en fila (se desliza en celular)
   const principalArriba = (
-    <header className={`flex flex-wrap items-center gap-x-1.5 gap-y-1.5 rounded-2xl p-2 sm:max-w-[calc(100vw-2rem)] sm:flex-nowrap sm:gap-2 sm:self-center ${surface}`} aria-label="Menú principal">
+    <header className={`flex flex-wrap items-center gap-x-1.5 gap-y-1.5 rounded-2xl p-2 sm:max-w-[calc(100vw-2rem)] sm:flex-nowrap sm:gap-2 ${surface}`} aria-label="Menú principal">
       {grip('hidden h-9 w-5 sm:flex')}
       {logo('h-10 w-10')}
       <nav
@@ -387,7 +521,7 @@ export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColaps
     hayPanel && activo ? (
       <nav
         aria-label={`Menú de ${activo.title}`}
-        className={`flex min-w-0 animate-fadeIn items-center gap-1.5 rounded-2xl p-2 sm:max-w-[calc(100vw-2rem)] sm:self-center ${surfaceSolida}`}
+        className={`flex min-w-0 animate-fadeIn items-center gap-1.5 rounded-2xl p-2 ${secundarioColapsado ? 'sm:self-center' : '[contain:inline-size]'} ${surfaceSolida}`}
       >
         <span className={iconBox(true)} title={activo.title}>
           <activo.icon className="h-4 w-4" />
@@ -395,30 +529,7 @@ export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColaps
         {!secundarioColapsado && (
           <>
             <span className="hidden shrink-0 pr-1 font-titulo text-sm font-bold text-black dark:text-white sm:block">{activo.title}</span>
-            <ul className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label={`Secciones de ${activo.title}`}>
-              {activo.secciones.map((s, i) => {
-                const SIcon = s.icon;
-                const esActiva = seccionActiva === s.path;
-                const cambioGrupo = (i > 0 && s.grupo !== activo.secciones[i - 1]?.grupo) || !!s.atajo;
-                return (
-                  <li key={s.path} className="flex shrink-0 items-center gap-1">
-                    {cambioGrupo && <span aria-hidden className="mx-1 h-5 w-px bg-black/10 dark:bg-white/15" />}
-                    <Link
-                      to={s.path}
-                      aria-current={esActiva ? 'page' : undefined}
-                      className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-3 py-1.5 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
-                        esActiva ? 'bg-primary text-white shadow-btn' : 'text-black hover:bg-gray-light dark:text-white dark:hover:bg-white/10'
-                      }`}
-                    >
-                      <SIcon className="h-4 w-4 shrink-0" />
-                      {s.title}
-                      {s.path === RUTA_SOLICITUDES && <Insignia n={pendientes} activa={esActiva} />}
-                      {s.atajo && <VscArrowRight aria-hidden className="h-3.5 w-3.5 shrink-0 opacity-60" />}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+            <ListaSeccionesArriba secciones={activo.secciones} seccionActiva={seccionActiva} pendientes={pendientes} titulo={activo.title} />
           </>
         )}
         <BotonIcono etiqueta={secundarioColapsado ? `Mostrar el menú de ${activo.title}` : `Contraer el menú de ${activo.title}`} className="ml-auto h-8 w-8 rounded-xl p-0"
@@ -463,8 +574,17 @@ export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColaps
 
       {/* En vertical, el menú secundario queda al lado del principal pero separado; arriba, debajo */}
       <div ref={rootRef} className={`pointer-events-none fixed z-50 flex font-fruitela [&>*]:pointer-events-auto ${rootPos}`}>
-        {vertical ? principalVertical : principalArriba}
-        {vertical ? secundarioVertical : secundarioArriba}
+        {vertical ? (
+          <>
+            {principalVertical}
+            {secundarioVertical}
+          </>
+        ) : (
+          <div className="flex w-full max-w-[calc(100vw-1rem)] flex-col gap-3 sm:w-fit sm:max-w-[calc(100vw-2rem)]">
+            {principalArriba}
+            {secundarioArriba}
+          </div>
+        )}
       </div>
     </>
   );

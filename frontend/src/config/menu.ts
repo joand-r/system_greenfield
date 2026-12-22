@@ -198,13 +198,13 @@ export const modules: ModuleItem[] = [
     // Por ahora es solo diseño con datos de ejemplo: lo ve únicamente el administrador
     soloAdmin: true,
     secciones: [
-      { title: 'Inicio', path: '/admin/patrimonio', icon: VscHome, clave: '', description: 'Qué vence, qué falta y cómo está cada tipo de documento.' },
+      { title: 'Inicio', path: '/admin/patrimonio', icon: VscHome, clave: '', description: 'Qué vence, qué falta y cómo está cada documentación.' },
       { title: 'Todos los documentos', path: '/admin/patrimonio/documentos', icon: VscFile, clave: '', description: 'La lista completa, con filtros por estado.' },
-      { title: 'Padrones', path: '/admin/patrimonio/padrones', icon: VscBook, clave: '', grupo: 'Por tipo', description: 'Registros del SENASAG.' },
-      { title: 'Licencias', path: '/admin/patrimonio/licencias', icon: VscVerified, clave: '', grupo: 'Por tipo', description: 'Funcionamiento, ambientales y sanitarias.' },
-      { title: 'Contratos de alquiler', path: '/admin/patrimonio/contratos', icon: VscNote, clave: '', grupo: 'Por tipo', description: 'Oficinas, terrenos y depósitos.' },
-      { title: 'Avalúos', path: '/admin/patrimonio/avaluos', icon: VscGraph, clave: '', grupo: 'Por tipo', description: 'Por inmueble, con su historial.' },
-      { title: 'Marcas registradas', path: '/admin/patrimonio/marcas', icon: VscTag, clave: '', grupo: 'Por tipo', description: 'Marcas, logotipos y etiquetas.' },
+      { title: 'Padrones', path: '/admin/patrimonio/padrones', icon: VscBook, clave: '', grupo: 'Documentación', description: 'Registros del SENASAG.' },
+      { title: 'Licencias', path: '/admin/patrimonio/licencias', icon: VscVerified, clave: '', grupo: 'Documentación', description: 'Funcionamiento, ambientales y sanitarias.' },
+      { title: 'Contratos de alquiler', path: '/admin/patrimonio/contratos', icon: VscNote, clave: '', grupo: 'Documentación', description: 'Oficinas, terrenos y depósitos.' },
+      { title: 'Avalúos', path: '/admin/patrimonio/avaluos', icon: VscGraph, clave: '', grupo: 'Documentación', description: 'Por inmueble, con su historial.' },
+      { title: 'Marcas registradas', path: '/admin/patrimonio/marcas', icon: VscTag, clave: '', grupo: 'Documentación', description: 'Marcas, logotipos y etiquetas.' },
     ],
   },
   {

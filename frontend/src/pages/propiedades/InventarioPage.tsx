@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { VscCircleSlash, VscListFlat, VscPackage, VscPass, VscWarning } from 'react-icons/vsc';
 import { PaginaProp, Selector } from '../../components/propiedades/comunes';
+import { ModalKardexItem } from '../../components/propiedades/ModalKardexItem';
 import { EstadoPill, TablaDatos, type Columna, type TonoFila } from '../../components/ui/TablaDatos';
 import { TarjetasFiltro } from '../../components/ui/TarjetasFiltro';
 import { usePropiedades } from '../../services/propiedades/usePropiedades';
@@ -49,6 +50,7 @@ export const InventarioPage: React.FC = () => {
   const [dep, setDep] = useState('');
   const [cat, setCat] = useState('');
   const [filtro, setFiltro] = useState<Filtro>('todas');
+  const [kardexDe, setKardexDe] = useState<number | null>(null);
   useEffect(() => {
     document.title = 'Inventario | Propiedades';
   }, []);
@@ -149,6 +151,7 @@ export const InventarioPage: React.FC = () => {
         columnas={columnas}
         clave={(f) => f.id}
         colorFila={(f) => TONO[f.estado]}
+        onFila={(f) => setKardexDe(f.itemId)}
         busqueda={(f) => `${f.nombre} ${f.codigo} ${f.categoria} ${f.deposito}`}
         placeholder="Buscar ítem, código o depósito..."
         nombre="líneas"
@@ -160,6 +163,7 @@ export const InventarioPage: React.FC = () => {
           </>
         }
       />
+      {kardexDe != null && <ModalKardexItem itemId={kardexDe} onClose={() => setKardexDe(null)} />}
     </PaginaProp>
   );
 };

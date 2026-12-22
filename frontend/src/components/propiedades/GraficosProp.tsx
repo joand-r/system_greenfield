@@ -9,8 +9,8 @@ const num = (n: number, dec = 0) => n.toLocaleString('es-BO', { maximumFractionD
 /** Cuadro con título y una línea que explica qué se está viendo */
 export const Panel: React.FC<{ titulo: string; subtitulo?: string; derecha?: React.ReactNode; className?: string; children: React.ReactNode }> = ({ titulo, subtitulo, derecha, className = '', children }) => (
   <section className={`tarjeta flex flex-col p-5 ${className}`}>
-    <header className="mb-4 flex items-start justify-between gap-3">
-      <div>
+    <header className="mb-4 flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+      <div className="min-w-0 flex-1 basis-56">
         <h2 className="font-titulo text-base font-bold text-black dark:text-white">{titulo}</h2>
         {subtitulo && <p className="text-[11px] text-body-color dark:text-body-color-dark">{subtitulo}</p>}
       </div>
@@ -174,24 +174,20 @@ export const MapaCalor: React.FC<{ semanas: CeldaCalor[][] }> = ({ semanas }) =>
   const max = Math.max(...semanas.flat().map((c) => c.n), 1);
   const nivel = (n: number) => (n === 0 ? 0 : Math.min(4, Math.ceil((n / max) * 4)));
   return (
-    <div className="space-y-3">
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
-        <div className="flex shrink-0 flex-col gap-1.5 text-[10px] font-bold text-body-color dark:text-body-color-dark">
-          {DIAS.map((d, i) => (
-            <span key={i} className="flex h-7 items-center">{i % 2 === 0 ? d : ''}</span>
-          ))}
-        </div>
-        {semanas.map((sem, w) => (
-          <div key={w} className="flex shrink-0 flex-col gap-1.5">
-            {sem.map((c) => (
-              <div
-                key={c.fecha}
-                title={c.futuro ? '' : `${c.fecha}: ${c.n} movimiento${c.n === 1 ? '' : 's'}`}
-                className={`h-7 w-7 rounded-md ${c.futuro ? 'bg-transparent' : NIVELES_CALOR[nivel(c.n)]}`}
-              />
-            ))}
-          </div>
+    <div className="w-full min-w-0 space-y-3 lg:w-fit">
+      <div className="grid gap-1 sm:gap-1.5" style={{ gridAutoFlow: 'column', gridTemplateRows: 'repeat(7, auto)', gridTemplateColumns: `auto repeat(${semanas.length}, minmax(0, 1fr))` }}>
+        {DIAS.map((d, i) => (
+          <span key={i} className="mr-1 flex items-center text-[10px] font-bold text-body-color dark:text-body-color-dark">{i % 2 === 0 ? d : ''}</span>
         ))}
+        {semanas.flatMap((sem) =>
+          sem.map((c) => (
+            <div
+              key={c.fecha}
+              title={c.futuro ? '' : `${c.fecha}: ${c.n} movimiento${c.n === 1 ? '' : 's'}`}
+              className={`aspect-square w-full rounded-md lg:h-7 lg:w-7 ${c.futuro ? 'bg-transparent' : NIVELES_CALOR[nivel(c.n)]}`}
+            />
+          )),
+        )}
       </div>
       <div className="flex items-center gap-1.5 text-[10px] text-body-color dark:text-body-color-dark">
         Menos

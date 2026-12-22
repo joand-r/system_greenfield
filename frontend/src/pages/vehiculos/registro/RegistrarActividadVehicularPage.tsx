@@ -10,7 +10,7 @@ import { useLoading } from '../../../contexts/LoadingContext';
 import { useToast } from '../../../contexts/ToastContext';
 import { vehiculoService } from '../../../services/vehiculos/vehiculos.service';
 import { hoyISO, horaAhora } from '../../../utils/fecha';
-import { TIPOS_REGISTRABLES, getTipoActividad } from '../../../components/vehiculos/tipos';
+import { MAX_FOTOS_REVISION, TIPOS_REGISTRABLES, getTipoActividad } from '../../../components/vehiculos/tipos';
 import type { OpcionesFormulario, TipoActividad, VehiculoControl } from '../../../components/vehiculos/types';
 import {
   CamposPeriodo, ChecklistAccesorios, DanioTercero, FotosActividad, ResumenActividad, SelectorTipoActividad, SelectorVehiculo, SeccionConductor,
@@ -323,7 +323,7 @@ export const RegistrarActividadVehicularPage: React.FC = () => {
                 {tipo === 'REVISION' && (
                   <>
                     <ChecklistAccesorios accesorios={accesoriosAplican} valores={accesorios} onChange={(id, v) => { setAccesorios((a) => ({ ...a, [id]: v })); setErrores({}); }} error={errores.accesorios} />
-                    <FotosActividad fotos={fotos} onChange={setFotos} />
+                    <FotosActividad fotos={fotos} onChange={setFotos} max={MAX_FOTOS_REVISION} />
                     <CampoFormulario etiqueta="Detalle de la revisión" requerido error={errores.detalle_revision} ayuda="Es la conclusión: qué encontraste y en qué estado quedó el vehículo.">
                       <textarea rows={4} maxLength={2000} className="campo resize-none" value={detalleRevision} onChange={(e) => { setDetalleRevision(e.target.value); setErrores({}); }} placeholder="Ej: El vehículo está en buen estado general; se sugiere cambiar las llantas traseras en el próximo mantenimiento." />
                     </CampoFormulario>

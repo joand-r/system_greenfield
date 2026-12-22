@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { VscFilePdf } from 'react-icons/vsc';
 import { BotonRegresar } from '@/components/ui/BotonRegresar';
+import { VisorArchivo } from '../../../components/ui/VisorArchivo';
 import { SkeletonFormulario } from '../../../components/ui/Skeleton';
 import { AccionesSolicitud, DatosSolicitud, InsigniaEstadoSolicitud, LineaTiempoMantenimiento, VistaPreviaSolicitud } from '../../../components/vehiculos/solicitudes';
 import type { ReservarSolicitud, SolicitudMantenimiento } from '../../../components/vehiculos/solicitudes';
@@ -27,6 +28,7 @@ export const SolicitudDetallePage: React.FC = () => {
   const [error, setError] = useState('');
   const [mant, setMant] = useState<ActividadDetalle | null>(null);
   const [devolviendo, setDevolviendo] = useState(false);
+  const [verFirmada, setVerFirmada] = useState(false);
   // Al registrar un mantenimiento se llega aquí con la vista previa abierta, lista para imprimir
   const { state } = useLocation();
   const [vistaPrevia, setVistaPrevia] = useState(!!(state as { vistaPrevia?: boolean } | null)?.vistaPrevia);
@@ -122,9 +124,12 @@ export const SolicitudDetallePage: React.FC = () => {
           <VistaPreviaSolicitud s={s} isOpen={vistaPrevia} onClose={() => setVistaPrevia(false)} />
 
           {s.firmado_url && (
-            <a href={s.firmado_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-stroke px-3.5 py-2 text-xs font-bold text-primary transition-colors hover:bg-primary/5 dark:border-stroke-dark dark:text-white dark:hover:bg-white/5">
-              <VscFilePdf className="h-4 w-4" />Ver la hoja firmada{esPdfUrl(s.firmado_url) ? ' (PDF)' : ''}
-            </a>
+            <>
+              <button type="button" onClick={() => setVerFirmada(true)} className="inline-flex items-center gap-2 rounded-xl border border-stroke px-3.5 py-2 text-xs font-bold text-primary transition-colors hover:bg-primary/5 dark:border-stroke-dark dark:text-white dark:hover:bg-white/5">
+                <VscFilePdf className="h-4 w-4" />Ver la hoja firmada{esPdfUrl(s.firmado_url) ? ' (PDF)' : ''}
+              </button>
+              {verFirmada && <VisorArchivo archivos={[{ url: s.firmado_url, titulo: 'Hoja firmada' }]} onClose={() => setVerFirmada(false)} />}
+            </>
           )}
 
           <section className="tarjeta p-5 sm:p-6"><DatosSolicitud s={s} sinEstado /></section>

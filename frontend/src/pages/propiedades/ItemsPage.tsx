@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { VscAdd, VscCircleSlash, VscEdit, VscListFlat, VscPackage, VscSymbolMisc, VscTools, VscWarning } from 'react-icons/vsc';
+import { VscAdd, VscCircleSlash, VscEdit, VscListFlat, VscPackage, VscSymbolMisc, VscTools } from 'react-icons/vsc';
 import { PaginaProp, Selector, PieModal } from '../../components/propiedades/comunes';
 import { FotoCampo } from '../../components/propiedades/FotoCampo';
-import { ModalIncidente } from '../../components/propiedades/ModalIncidente';
+import { ModalKardexItem } from '../../components/propiedades/ModalKardexItem';
 import { ModalBase } from '../../components/ui/ModalBase';
+import { ImagenAmpliable } from '../../components/ui/VisorArchivo';
 import { CampoFormulario } from '../../components/ui/CampoFormulario';
 import { SegmentedSwitch } from '../../components/ui/SegmentedSwitch';
 import { Insignia } from '../../components/ui/Insignia';
@@ -52,7 +53,7 @@ export const ItemsPage: React.FC = () => {
   const toast = useToast();
   const [form, setForm] = useState<Form | null>(null);
   const [filtro, setFiltro] = useState<'todos' | 'consumible' | 'herramienta' | 'inactivo'>('todos');
-  const [incidenteDe, setIncidenteDe] = useState<number | null>(null);
+  const [kardexDe, setKardexDe] = useState<number | null>(null);
   useEffect(() => {
     document.title = 'Ítems | Propiedades';
   }, []);
@@ -124,7 +125,7 @@ export const ItemsPage: React.FC = () => {
       render: (i) => (
         <div className="flex items-center gap-3">
           {i.fotoUrl ? (
-            <img src={i.fotoUrl} alt="" className="h-9 w-9 shrink-0 rounded-lg border border-black/10 object-cover dark:border-white/10" />
+            <ImagenAmpliable src={i.fotoUrl} alt={i.nombre} claseBoton="block shrink-0" className="h-9 w-9 rounded-lg border border-black/10 object-cover dark:border-white/10" />
           ) : (
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gray-light text-body-color dark:bg-white/10">
               <VscSymbolMisc className="h-4 w-4" />
@@ -145,23 +146,6 @@ export const ItemsPage: React.FC = () => {
     { titulo: 'Envase', render: (i) => (i.envase ? `${p.lista(i.envase.unidadCompraId)} de ${cant(i.envase.contenido)}` : '—') },
     { titulo: 'Depósito habitual', render: (i) => (i.depositoHabitualId ? p.e.depositos.find((d) => d.id === i.depositoHabitualId)?.nombre ?? '—' : '—') },
     { titulo: 'Estado', render: (i) => <Insignia tono={i.activo ? 'ok' : 'neutro'}>{i.activo ? 'Activo' : 'Desactivado'}</Insignia> },
-    {
-      titulo: 'Acciones',
-      derecha: true,
-      render: (i) =>
-        p.puede.registrar ? (
-          <div className="flex justify-end gap-1">
-            {i.clase === 'herramienta' && i.activo && (
-              <BotonIcono type="button" onClick={() => setIncidenteDe(i.id)} etiqueta={`Registrar incidente de ${i.nombre}`} tono="peligro">
-                <VscWarning className="h-4 w-4" />
-              </BotonIcono>
-            )}
-            <BotonIcono type="button" onClick={() => abrirEditar(i)} etiqueta={`Editar ${i.nombre}`} tono="aviso">
-              <VscEdit className="h-4 w-4" />
-            </BotonIcono>
-          </div>
-        ) : null,
-    },
   ];
 
   const cuenta = useMemo(() => ({ consumible: p.e.items.filter((i) => i.activo && i.clase === 'consumible').length, herramienta: p.e.items.filter((i) => i.activo && i.clase === 'herramienta').length, inactivo: p.e.items.filter((i) => !i.activo).length }), [p.e.items]);
@@ -196,7 +180,7 @@ export const ItemsPage: React.FC = () => {
           { valor: 'todos', titulo: 'Todos los ítems', icono: VscListFlat, tono: 'primario', cuenta: p.e.items.length },
         ]}
       />
-      <TablaDatos filas={visibles} columnas={columnas} colorFila={(i) => (!i.activo ? 'neutro' : i.clase === 'herramienta' ? 'violeta' : 'info')} clave={(i) => i.id} busqueda={(i) => `${i.nombre} ${i.codigo} ${p.lista(i.categoriaId)} ${i.descripcion}`} placeholder="Buscar ítem, código o categoría..." nombre="ítems" vacio={p.e.items.length === 0 ? 'Todavía no hay ítems. Crea el primero con "Nuevo ítem".' : 'No hay ítems con ese filtro.'} />
+      <TablaDatos filas={visibles} columnas={columnas} colorFila={(i) => (!i.activo ? 'neutro' : i.clase === 'herramienta' ? 'violeta' : 'info')} onFila={(i) => setKardexDe(i.id)} acciones={(i) => (p.puede.registrar ? <BotonIcono type="button" onClick={() => abrirEditar(i)} etiqueta={`Editar ${i.nombre}`} tono="aviso"><VscEdit className="h-4 w-4" /></BotonIcono> : null)} clave={(i) => i.id} busqueda={(i) => `${i.nombre} ${i.codigo} ${p.lista(i.categoriaId)} ${i.descripcion}`} placeholder="Buscar ítem, código o categoría..." nombre="ítems" vacio={p.e.items.length === 0 ? 'Todavía no hay ítems. Crea el primero con "Nuevo ítem".' : 'No hay ítems con ese filtro.'} />
 
       {form && (
         <ModalBase isOpen titulo={form.id ? 'Editar ítem' : 'Nuevo ítem'} subtitulo="Un ítem desactivado deja de ofrecerse, pero su historial se conserva" icono={VscSymbolMisc} ancho="lg" onClose={() => setForm(null)} onSubmit={guardar} pie={<PieModal onCancelar={() => setForm(null)} />}>
@@ -321,7 +305,7 @@ export const ItemsPage: React.FC = () => {
           )}
         </ModalBase>
       )}
-      {incidenteDe != null && <ModalIncidente itemId={incidenteDe} onClose={() => setIncidenteDe(null)} />}
+      {kardexDe != null && <ModalKardexItem itemId={kardexDe} onClose={() => setKardexDe(null)} />}
     </PaginaProp>
   );
 };

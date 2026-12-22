@@ -155,7 +155,7 @@ export const DatosActividad: React.FC<{ a: ActividadDetalle }> = ({ a }) => {
           <Titulo>Fotos y documentos ({a.fotos.length})</Titulo>
           <div className="flex flex-wrap gap-2.5">
             {a.fotos.map((f) => (
-              <MiniaturaArchivo key={f.id} url={f.url} alt="Foto de la actividad" />
+              <MiniaturaArchivo key={f.id} url={f.url} alt="Foto de la actividad" grupo={a.fotos.map((x) => x.url)} />
             ))}
           </div>
         </div>

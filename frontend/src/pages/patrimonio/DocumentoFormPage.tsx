@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { VscAdd, VscCheck, VscSave, VscSync } from 'react-icons/vsc';
+import { VscAdd, VscCheck, VscCloudUpload, VscSave, VscSync, VscTrash } from 'react-icons/vsc';
 import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina';
 import { Boton } from '../../components/ui/Boton';
 import { CampoFormulario } from '../../components/ui/CampoFormulario';
@@ -12,10 +12,12 @@ import { AvisoDiseno, EstadoDocPill, FotoInmueble } from '../../components/patri
 import { TablaValores } from '../../components/patrimonio/TablaValores';
 import { ZonaSubida } from '../../components/patrimonio/ZonaSubida';
 import { ModalInmueble } from '../../components/patrimonio/ModalInmueble';
-import { INMUEBLES, ORDEN_TIPOS, PERSONAL_GERENCIA, TIPOS, TIPOS_LICENCIA, TIPOS_MARCA, contratoDe, padronDe, TIPO_CAMBIO_EJEMPLO, VALORES_AVALUO, docPorId, estadoDe, inmuebleDe, nombreAuto, tipoDeSlug, type Archivo, type EstadoAvaluo, type Inmueble, type TipoDoc } from '../../components/patrimonio/datos';
+import { INMUEBLES, ORDEN_TIPOS, PERSONAL_GERENCIA, TIPOS, TIPOS_LICENCIA, TIPOS_MARCA, padronDe, TIPO_CAMBIO_EJEMPLO, VALORES_AVALUO, docPorId, estadoDe, inmuebleDe, nombreAuto, tipoDeSlug, tipoLugarDe, type Archivo, type EstadoAvaluo, type Inmueble, type TipoDoc } from '../../components/patrimonio/datos';
 
 
 /** Formulario de documento: datos comunes + datos propios del tipo + archivos (VISTA DE DISEÑO: no guarda nada) */
+const TIPOS_LUGAR = ['Oficina', 'Almacén', 'Center', 'Otro'];
+
 export const DocumentoFormPage: React.FC = () => {
   const { id } = useParams();
   const [params] = useSearchParams();
@@ -27,7 +29,7 @@ export const DocumentoFormPage: React.FC = () => {
     nombre: existente?.nombre ?? '', entidad: existente?.entidad ?? '', relacionado: existente?.relacionado ?? '', emision: existente?.emision ?? '', vence: existente?.vence ?? '',
     responsable: existente?.responsable ?? PERSONAL_GERENCIA[0], enTramite: existente?.base === 'EN_TRAMITE',
   });
-  const [datos, setDatos] = useState<Record<string, string>>(existente?.datos ?? (params.get('tipo') === 'contrato' && params.get('inmueble') ? { inmueble: params.get('inmueble') as string } : {}));
+  const [datos, setDatos] = useState<Record<string, string>>(existente?.datos ?? {});
   const [subtipo, setSubtipo] = useState(existente?.subtipo ?? (params.get('tipo') === 'padron' ? params.get('producto') ?? '' : ''));
   const [archivos, setArchivos] = useState<Archivo[]>(existente?.archivos ?? []);
 
@@ -56,16 +58,16 @@ export const DocumentoFormPage: React.FC = () => {
   const evaluado = av.estado === 'EVALUADO';
   // Padrón, licencia y marca piden solo lo suyo (sin entidad, responsable ni emisión)
   const simple = tipo === 'padron' || tipo === 'licencia' || tipo === 'marca';
+  const esContrato = tipo === 'contrato';
   // Licencia y padrón se renuevan: al crear piden su primera caducidad y PDF; después se renuevan desde su detalle (el contrato también, pero pide sus datos completos)
   const nuevaLicencia = (tipo === 'licencia' || tipo === 'padron') && !existente;
   const renovableForm = tipo === 'licencia' || tipo === 'padron' || tipo === 'contrato';
-  const contratoExistente = tipo === 'contrato' && !existente && datos.inmueble ? contratoDe(datos.inmueble) : undefined;
   const padronExistente = tipo === 'padron' && !existente && subtipo ? padronDe(subtipo) : undefined;
   const inmSel = inmuebleDe(av.inmuebleId) ?? inmuebles.find((i) => i.id === av.inmuebleId);
   const venceTexto = comunes.enTramite ? '' : comunes.vence ?? '';
   const estadoPrevio = estadoDe({ id: 0, codigo: '', tipo, nombre: '', entidad: '', emision: null, vence: venceTexto || null, responsable: '', relacionado: '', datos: {}, archivos: [], versiones: [] });
   // Padrón, contrato y avalúo: el nombre se arma solo
-  const nombreArmado = nombreAuto(tipo, { subtipo, inmueble: esAvaluo ? inmSel?.nombre : datos.inmueble, fechaTasacion: av.fechaTasacion });
+  const nombreArmado = nombreAuto(tipo, { subtipo, inmueble: esAvaluo ? inmSel?.nombre : undefined, lugar: [tipoLugarDe(datos), datos.ubicacion].filter(Boolean).join(' · '), fechaTasacion: av.fechaTasacion });
   const opcionesSubtipo = tipo === 'licencia' ? TIPOS_LICENCIA : TIPOS_MARCA;
   useEffect(() => { document.title = `${existente ? 'Editar' : 'Agregar'} documento | Patrimonio`; }, [existente]);
 
@@ -82,15 +84,15 @@ export const DocumentoFormPage: React.FC = () => {
     <div className="mx-auto w-full max-w-5xl space-y-5 font-fruitela">
       <EncabezadoPagina
         titulo={existente ? `Editar ${existente.codigo}` : `Agregar ${t.titulo.toLowerCase()}`}
-        descripcion={esAvaluo ? 'Qué se evaluó, qué banco lo evaluó, cuándo y su resumen de valores.' : simple ? t.descripcion : 'Primero lo común a todos; después lo propio del tipo elegido.'}
+        descripcion={esAvaluo ? 'Qué se evaluó, qué banco lo evaluó, cuándo y su resumen de valores.' : simple ? t.descripcion : 'Primero lo común a todos; después lo propio de la documentación elegida.'}
         icono={t.icono}
         regresarA={existente ? `/admin/patrimonio/documento/${existente.id}` : tipo === 'avaluo' ? (params.get('inmueble') ? `/admin/patrimonio/inmueble/${params.get('inmueble')}` : '/admin/patrimonio/avaluos') : tipo === 'padron' ? '/admin/patrimonio/padrones' : tipo === 'contrato' ? '/admin/patrimonio/contratos' : '/admin/patrimonio'}
       />
       <AvisoDiseno />
 
       <form onSubmit={guardar} className="space-y-4">
-        <Panel titulo={'1. ¿Qué tipo de documento es?'} subtitulo="Cambia los campos de abajo">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" role="radiogroup" aria-label="Tipo de documento">
+        <Panel titulo="1. Documentación" subtitulo="Cambia los campos de abajo">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" role="radiogroup" aria-label="Documentación">
             {ORDEN_TIPOS.map((x) => {
               const I = TIPOS[x].icono;
               const sel = x === tipo;
@@ -125,7 +127,7 @@ export const DocumentoFormPage: React.FC = () => {
               )}
             </div>
           </Panel>
-        ) : (
+        ) : esContrato ? null : (
         <Panel titulo="2. Datos generales" subtitulo="Los tienen todos los documentos">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
@@ -181,26 +183,45 @@ export const DocumentoFormPage: React.FC = () => {
             </Panel>
           </>
         ) : simple ? null : (
-          <Panel titulo={`3. Datos de ${t.titulo.toLowerCase()}`} subtitulo={`Solo ${t.plural.toLowerCase()} tienen estos campos`}>
+          <Panel titulo={esContrato ? '2. Datos del contrato' : `3. Datos de ${t.titulo.toLowerCase()}`} subtitulo={esContrato ? undefined : `Solo ${t.plural.toLowerCase()} tienen estos campos`}>
             <div className="grid gap-4 sm:grid-cols-2">
               {campos.map((c) => (
-                <CampoFormulario key={c.clave} etiqueta={c.etiqueta} ayuda={c.ayuda}>
-                  {c.tipo === 'si_no' ? (
+                <CampoFormulario key={c.clave} etiqueta={c.etiqueta} requerido={esContrato} className={c.tipo === 'lugar' || c.clave === 'ubicacion' || c.tipo === 'foto' ? 'sm:col-span-2' : ''}>
+                  {c.tipo === 'lugar' ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <SegmentedSwitch aria-label="Tipo de lugar" options={TIPOS_LUGAR.map((x) => ({ value: x, label: x }))} value={(datos[c.clave] || '') as string} onChange={(v) => setDatos({ ...datos, [c.clave]: v })} />
+                      {datos[c.clave] === 'Otro' && <input className="campo min-w-[180px] flex-1" value={datos.tipo_otro ?? ''} onChange={(e) => setDatos({ ...datos, tipo_otro: e.target.value })} placeholder="¿Qué tipo de lugar?" maxLength={40} />}
+                    </div>
+                  ) : c.tipo === 'foto' ? (
+                    datos.foto ? (
+                      <div className="space-y-2">
+                        <FotoInmueble inmueble={{ id: 3, nombre: 'Lugar alquilado', foto: true }} tam="lg" />
+                        <Boton type="button" tamano="sm" variante="secondary" icono={VscTrash} onClick={() => setDatos({ ...datos, foto: '' })}>Quitar imagen</Boton>
+                      </div>
+                    ) : (
+                      <button type="button" onClick={() => setDatos({ ...datos, foto: 'Sí' })} className="flex w-full flex-col items-center gap-1.5 rounded-xl border-2 border-dashed border-stroke p-6 text-center transition-colors hover:border-primary hover:bg-primary/5 dark:border-stroke-dark dark:hover:border-emerald-400">
+                        <VscCloudUpload className="h-7 w-7 text-primary dark:text-white" />
+                        <span className="text-xs font-bold text-black dark:text-white">Elegir imagen</span>
+                      </button>
+                    )
+                  ) : c.tipo === 'factura' ? (
+                    <SegmentedSwitch aria-label="Con o sin factura" options={[{ value: 'Con factura', label: 'Con factura' }, { value: 'Sin factura', label: 'Sin factura' }]} value={(datos[c.clave] || 'Con factura') as 'Con factura' | 'Sin factura'} onChange={(v) => setDatos({ ...datos, [c.clave]: v })} />
+                  ) : c.tipo === 'si_no' ? (
                     <select className="campo" value={datos[c.clave] ?? ''} onChange={(e) => setDatos({ ...datos, [c.clave]: e.target.value })}><option value="">Elegir…</option><option>Sí</option><option>No</option></select>
                   ) : (
                     <input className="campo" type={c.tipo === 'fecha' ? 'date' : c.tipo === 'numero' ? 'number' : 'text'} inputMode={c.tipo === 'dinero' ? 'decimal' : undefined} value={datos[c.clave] ?? ''} onChange={(e) => setDatos({ ...datos, [c.clave]: e.target.value })} />
                   )}
                 </CampoFormulario>
               ))}
-              {contratoExistente && (
-                <p role="note" className="rounded-xl bg-amber-500/10 px-4 py-2.5 text-xs font-bold text-amber-800 dark:text-amber-300 sm:col-span-2">Ya existe un contrato de “{contratoExistente.datos.inmueble}” ({contratoExistente.codigo}): no se crea otro, se renueva desde su detalle.</p>
+              {esContrato && (
+                <CampoFormulario etiqueta="Fecha de caducidad" requerido><input type="date" className="campo" value={comunes.vence ?? ''} onChange={(e) => set({ vence: e.target.value })} /></CampoFormulario>
               )}
             </div>
           </Panel>
         )}
 
         {!(renovableForm && existente) && (
-        <Panel titulo={esAvaluo ? '5. PDF del avalúo' : simple ? '3. PDF' : tipo === 'contrato' ? '4. PDF del contrato' : '4. Archivos'} subtitulo={esAvaluo ? 'Solo el informe del banco (las fotos van en el inmueble) · almacenamiento privado' : simple || tipo === 'contrato' ? (renovableForm ? 'El PDF inicial · las renovaciones se agregan después desde su detalle' : 'Un solo PDF · almacenamiento privado') : 'PDF o imágenes · hasta 20 MB cada uno · almacenamiento privado'}>
+        <Panel titulo={esAvaluo ? '5. PDF del avalúo' : simple ? '3. PDF' : tipo === 'contrato' ? '3. PDF del contrato' : '4. Archivos'} subtitulo={esAvaluo ? 'Solo el informe del banco (las fotos van en el inmueble) · almacenamiento privado' : simple || tipo === 'contrato' ? (renovableForm ? 'El PDF inicial · las renovaciones se agregan después desde su detalle' : 'Un solo PDF · almacenamiento privado') : 'PDF o imágenes · hasta 20 MB cada uno · almacenamiento privado'}>
           <ZonaSubida archivos={archivos} onSubir={simularSubida} onQuitar={quitarArchivo} texto={esAvaluo || simple || tipo === 'contrato' ? 'Arrastra el PDF aquí o toca para elegirlo' : 'Arrastra aquí o toca para elegir'} />
         </Panel>
         )}

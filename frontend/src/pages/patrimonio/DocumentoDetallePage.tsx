@@ -11,7 +11,7 @@ import { CampoFormulario } from '../../components/ui/CampoFormulario';
 import { AvisoDiseno, BannerVigencia, EstadoDocPill, FotoInmueble } from '../../components/patrimonio/Comunes';
 import { TablaValores, type ValoresTexto } from '../../components/patrimonio/TablaValores';
 import { ZonaSubida } from '../../components/patrimonio/ZonaSubida';
-import { TIPOS, VALORES_AVALUO, diasPara, docPorId, estadoDe, fechaCorta, inmuebleDe, tamano, tcTexto, textoDias, type Archivo, type DocPatrimonio, type Renovacion } from '../../components/patrimonio/datos';
+import { TIPOS, VALORES_AVALUO, diasPara, docPorId, estadoDe, fechaCorta, inmuebleDe, tamano, tipoLugarDe, tcTexto, textoDias, type Archivo, type DocPatrimonio, type Renovacion } from '../../components/patrimonio/datos';
 
 const Dato: React.FC<{ k: string; v: React.ReactNode }> = ({ k, v }) => (
   <div className="min-w-0">
@@ -30,10 +30,10 @@ export const DocumentoDetallePage: React.FC = () => {
   // Padrones, licencias y contratos: las renovaciones se acumulan (solo en esta pantalla, no se guardan)
   const [renovaciones, setRenovaciones] = useState<Renovacion[]>(base?.renovaciones ?? []);
   const [modalRenovar, setModalRenovar] = useState(false);
-  const [nueva, setNueva] = useState<{ fecha: string; canon: string; archivo: Archivo | null }>({ fecha: '', canon: '', archivo: null });
+  const [nueva, setNueva] = useState<{ fecha: string; monto: string; archivo: Archivo | null }>({ fecha: '', monto: '', archivo: null });
   useEffect(() => { document.title = `${base?.codigo ?? 'Documento'} | Patrimonio`; }, [base]);
   if (!base) return <Navigate to="/admin/patrimonio/documentos" replace />;
-  const doc: DocPatrimonio = base.renovaciones ? { ...base, renovaciones, vence: renovaciones[0]?.fechaCaducidad ?? null, archivos: renovaciones.map((r) => r.archivo), datos: renovaciones[0]?.canon ? { ...base.datos, canon: renovaciones[0].canon } : base.datos } : base;
+  const doc: DocPatrimonio = base.renovaciones ? { ...base, renovaciones, vence: renovaciones[0]?.fechaCaducidad ?? null, archivos: renovaciones.map((r) => r.archivo), datos: renovaciones[0]?.monto ? { ...base.datos, monto: renovaciones[0].monto } : base.datos } : base;
   const esLicencia = doc.tipo === 'licencia';
   const esMarca = doc.tipo === 'marca';
   const esPadron = doc.tipo === 'padron';
@@ -45,8 +45,8 @@ export const DocumentoDetallePage: React.FC = () => {
   const registrarRenovacion = (e: React.FormEvent) => {
     e.preventDefault();
     if (!nueva.fecha || !nueva.archivo) return;
-    setRenovaciones((r) => [{ id: Math.max(0, ...r.map((x) => x.id)) + 1, fechaCaducidad: nueva.fecha, archivo: nueva.archivo as Archivo, registrada: new Date().toISOString().slice(0, 10), ...(esContrato && nueva.canon.trim() ? { canon: `Bs ${nueva.canon.trim()}` } : {}) }, ...r]);
-    setModalRenovar(false); setNueva({ fecha: '', canon: '', archivo: null });
+    setRenovaciones((r) => [{ id: Math.max(0, ...r.map((x) => x.id)) + 1, fechaCaducidad: nueva.fecha, archivo: nueva.archivo as Archivo, registrada: new Date().toISOString().slice(0, 10), ...(esContrato && nueva.monto.trim() ? { monto: `Bs ${nueva.monto.trim()}` } : {}) }, ...r]);
+    setModalRenovar(false); setNueva({ fecha: '', monto: '', archivo: null });
     toast.info('Vista de diseño', 'La renovación se sumó solo en esta pantalla.');
   };
 
@@ -147,8 +147,14 @@ export const DocumentoDetallePage: React.FC = () => {
           {!av && !simple && (
             <Panel titulo={`Datos de ${t.titulo.toLowerCase()}`}>
               <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {t.campos.map((c) => <Dato key={c.clave} k={c.clave === 'canon' ? 'Canon mensual vigente' : c.etiqueta} v={doc.datos[c.clave]} />)}
-                {esContrato && <Dato k="Responsable" v={doc.responsable} />}
+                {t.campos.map((c) => (
+                  <Dato key={c.clave} k={c.clave === 'monto' ? 'Monto vigente' : c.etiqueta} v={
+                    c.tipo === 'fecha' && doc.datos[c.clave] ? fechaCorta(doc.datos[c.clave])
+                    : c.tipo === 'lugar' ? tipoLugarDe(doc.datos)
+                    : c.tipo === 'foto' ? <FotoInmueble inmueble={{ id: doc.id, nombre: doc.nombre, foto: !!doc.datos.foto }} tam="lg" />
+                    : doc.datos[c.clave]
+                  } />
+                ))}
               </dl>
             </Panel>
           )}
@@ -179,7 +185,7 @@ export const DocumentoDetallePage: React.FC = () => {
                         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-red-500/10 text-red-600 dark:text-red-400"><VscFilePdf className="h-5 w-5" /></span>
                         <div className="min-w-0 flex-1">
                           <p className="text-xs font-bold text-black dark:text-white">Caduca {fechaCorta(r.fechaCaducidad)}{i === 0 ? ' · vigente' : ''}</p>
-                          <p className="truncate text-[11px] text-body-color dark:text-body-color-dark">{r.archivo.nombre} · registrada el {fechaCorta(r.registrada)}{r.canon ? ` · canon ${r.canon}` : ''}</p>
+                          <p className="truncate text-[11px] text-body-color dark:text-body-color-dark">{r.archivo.nombre} · registrada el {fechaCorta(r.registrada)}{r.monto ? ` · monto ${r.monto}` : ''}</p>
                         </div>
                         <BotonIcono icono={VscEye} etiqueta="Ver" tono="info" onClick={() => setVisor(r.archivo)} />
                         <BotonIcono icono={VscCloudDownload} etiqueta="Descargar" tono="neutro" onClick={() => aviso('Aquí se descargará el archivo y quedará anotado quién lo bajó.')} />
@@ -238,7 +244,7 @@ export const DocumentoDetallePage: React.FC = () => {
       <ModalBase isOpen={modalRenovar} titulo={`Renovar ${t.titulo.toLowerCase()}`} subtitulo="Se suma como una renovación nueva; la anterior se conserva" icono={VscRefresh} onClose={() => setModalRenovar(false)} onSubmit={registrarRenovacion}
         pie={<><Boton type="button" variante="secondary" onClick={() => setModalRenovar(false)}>Cancelar</Boton><Boton type="submit" disabled={!nueva.fecha || !nueva.archivo}>Guardar renovación</Boton></>}>
         <CampoFormulario etiqueta="Nueva fecha de caducidad" requerido><input type="date" className="campo" value={nueva.fecha} onChange={(e) => setNueva({ ...nueva, fecha: e.target.value })} /></CampoFormulario>
-        {esContrato && <CampoFormulario etiqueta="Canon mensual (Bs)" ayuda="Solo si cambió; si no, déjalo vacío"><input className="campo" inputMode="decimal" value={nueva.canon} onChange={(e) => setNueva({ ...nueva, canon: e.target.value })} placeholder={doc.datos.canon?.replace('Bs ', '')} /></CampoFormulario>}
+        {esContrato && <CampoFormulario etiqueta="Monto (Bs)"><input className="campo" inputMode="decimal" value={nueva.monto} onChange={(e) => setNueva({ ...nueva, monto: e.target.value })} placeholder={doc.datos.monto?.replace('Bs ', '')} /></CampoFormulario>}
         <CampoFormulario etiqueta={esContrato ? 'PDF del contrato renovado' : 'PDF de la renovación'} requerido>
           <ZonaSubida archivos={nueva.archivo ? [nueva.archivo] : []} onSubir={() => setNueva({ ...nueva, archivo: { nombre: `renovacion-${renovaciones.length + 1}.pdf`, formato: 'PDF', kb: 700, paginas: 1 } })} onQuitar={() => setNueva({ ...nueva, archivo: null })} />
         </CampoFormulario>
