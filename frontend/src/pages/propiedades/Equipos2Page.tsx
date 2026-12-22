@@ -5,6 +5,7 @@ import { LiaGasPumpSolid, LiaTractorSolid, LiaTruckPickupSolid } from 'react-ico
 import { PaginaProp, Vacio } from '../../components/propiedades/comunes';
 import { IconoTanque, colorPorNivel } from '../../components/propiedades/TarjetaTanque';
 import { CampoBusqueda } from '../../components/ui/CampoBusqueda';
+import { ImagenAmpliable } from '../../components/ui/VisorArchivo';
 import { usePropiedades } from '../../services/propiedades/usePropiedades';
 import { esCombustible, esTanque } from '../../services/propiedades/store';
 import { cant } from '../../components/propiedades/format';
@@ -79,7 +80,7 @@ export const Equipos2Page: React.FC = () => {
                   {/* Foto de la maquinaria (la del activo); si no tiene, un dibujo grande */}
                   <div className="relative aspect-[16/9] w-full bg-primary/10 dark:bg-white/5">
                     {q.fotoUrl ? (
-                      <img src={q.fotoUrl} alt={q.nombre} loading="lazy" className="h-full w-full object-cover" />
+                      <ImagenAmpliable src={q.fotoUrl} alt={q.nombre} claseBoton="block h-full w-full" />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center text-primary/70 dark:text-white/50">
                         <Icono className="h-24 w-24" aria-hidden="true" />

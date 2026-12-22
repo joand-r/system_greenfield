@@ -133,7 +133,7 @@ export const PatrimonioInicioPage: React.FC = () => {
           ) : (
             <p className="flex items-center gap-2 rounded-xl bg-green-50 p-4 text-xs font-bold text-green-800 dark:bg-green-950/30 dark:text-green-300"><VscCheck className="h-4 w-4" /> Todo al día: nada vence pronto.</p>
           )}
-          <p className="mt-4 text-[11px] text-body-color dark:text-body-color-dark">El aviso de “por vencer” se adelanta distinto según el tipo (padrones 60 días, licencias 90).</p>
+          <p className="mt-4 text-[11px] text-body-color dark:text-body-color-dark">El aviso de “por vencer” se adelanta distinto según la documentación (padrones 60 días, licencias 90).</p>
         </Panel>
       </div>
 
@@ -147,7 +147,7 @@ export const PatrimonioInicioPage: React.FC = () => {
 
       {/* ── Por tipo ───────────────────────────────────────────────────── */}
       <div className="grid gap-4 lg:grid-cols-3">
-        <Panel className="lg:col-span-2" titulo="Por tipo de documento">
+        <Panel className="lg:col-span-2" titulo="Por documentación">
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {ORDEN_TIPOS.map((t) => {
               const docs = r.activos.filter((d) => d.tipo === t);

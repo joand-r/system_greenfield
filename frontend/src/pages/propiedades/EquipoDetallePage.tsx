@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { VscAdd, VscEdit, VscTools } from 'react-icons/vsc';
+import { VscAdd, VscTools } from 'react-icons/vsc';
 import { LiaGasPumpSolid, LiaTractorSolid, LiaTruckPickupSolid } from 'react-icons/lia';
 import { PaginaProp, Selector, PieModal, CampoNota, EditorLineas, lineasValidas, Kpi, Dato, Vacio, type LineaForm } from '../../components/propiedades/comunes';
 import { ModalCarga } from '../../components/propiedades/ModalCarga';
@@ -18,13 +18,13 @@ import { estadoTareas, lecturaActual, rendimientoCarga, type EstadoTarea } from 
 import { bs, cant, fechaCorta } from '../../components/propiedades/format';
 import { hoyISO } from '../../utils/fecha';
 import { ESTADOS_EQUIPO } from './EquiposPage';
-import type { CargaCombustible, EstadoEquipo, MantenimientoEquipo } from '../../components/propiedades/types';
+import type { CargaCombustible, MantenimientoEquipo } from '../../components/propiedades/types';
 import { etiquetaLote, ordenarLotes } from '../../components/propiedades/types';
 import { Boton } from '../../components/ui/Boton';
 import { BotonLink } from '../../components/ui/Controles';
 
 type Vista = 'resumen' | 'bitacora' | 'plan' | 'mantenimientos' | 'combustible';
-type Modal = null | 'bitacora' | 'tarea' | 'mantenimiento' | 'carga' | 'codigo';
+type Modal = null | 'bitacora' | 'tarea' | 'mantenimiento' | 'carga';
 const VISTAS: Vista[] = ['resumen', 'bitacora', 'plan', 'mantenimientos', 'combustible'];
 
 
@@ -44,7 +44,6 @@ export const EquipoDetallePage: React.FC = () => {
     document.title = `${q?.nombre ?? 'Equipo'} | Propiedades`;
   }, [q?.nombre]);
 
-  const [nuevoCodigo, setNuevoCodigo] = useState('');
   const [bit, setBit] = useState({ fecha: hoyISO(), operadorId: '', origen: '', destino: '', loteId: '', labor: '', lecturaInicial: '', lecturaFinal: '', nota: '' });
   const [tar, setTar] = useState({ nombre: '', mide: 'medidor' as 'medidor' | 'dias' | 'ambos', cadaValor: '', cadaDias: '', ultimaFecha: '', ultimaLectura: '', kit: [] as LineaForm[] });
 
@@ -67,13 +66,6 @@ export const EquipoDetallePage: React.FC = () => {
   const puede = p.puede.equiposRegistrar;
   const personal = p.e.personal.filter((x) => p.e.propiedades.find((o) => o.id === q.propiedadId)?.personalIds.includes(x.id));
 
-  const guardarCodigo = async (ev: React.FormEvent) => {
-    ev.preventDefault();
-    const r = await p.a.guardarEquipo({ ...q, codigo: nuevoCodigo.trim().toUpperCase() });
-    if (!r.ok) return toast.warning('Revisa el código', r.error);
-    toast.success('Código actualizado');
-    setModal(null);
-  };
   const guardarBitacora = async (ev: React.FormEvent) => {
     ev.preventDefault();
     const r = await p.a.registrarBitacora({ equipoId: q.id, fecha: bit.fecha, operadorId: bit.operadorId ? Number(bit.operadorId) : null, origen: bit.origen.trim(), destino: bit.destino.trim(), loteId: bit.loteId ? Number(bit.loteId) : null, labor: bit.labor.trim(), lecturaInicial: Number(bit.lecturaInicial), lecturaFinal: Number(bit.lecturaFinal), nota: bit.nota.trim() });
@@ -115,18 +107,6 @@ export const EquipoDetallePage: React.FC = () => {
       icono={Icono}
       regresarA={lista}
       sinPropiedad
-      acciones={
-        puede && (
-          <>
-          <Boton type="button" variante="secondary" tamano="sm" onClick={() => { setNuevoCodigo(q.codigo); setModal('codigo'); }}>
-            <VscEdit className="h-4 w-4" /> Cambiar código
-          </Boton>
-          <select aria-label="Estado del equipo" value={q.estado} onChange={async (e) => { const r = await p.a.cambiarEstadoEquipo(q.id, e.target.value as EstadoEquipo); if (!r.ok) return toast.error('No se pudo cambiar', r.error); toast.success('Estado actualizado'); }} className="campo campo-sm w-auto font-bold">
-            {(Object.keys(ESTADOS_EQUIPO) as EstadoEquipo[]).map((k) => <option key={k} value={k}>{ESTADOS_EQUIPO[k].texto}</option>)}
-          </select>
-          </>
-        )
-      }
     >
       <SegmentedSwitch<Vista>
         value={vista}
@@ -198,14 +178,6 @@ export const EquipoDetallePage: React.FC = () => {
           {p.puede.combustibleRegistrar && q.combustibleItemId && <div><Boton type="button" onClick={() => setModal('carga')}><VscAdd className="h-4 w-4" /> Cargar combustible</Boton></div>}
           <TablaDatos filas={cargas} columnas={colCarga} clave={(c) => c.id} nombre="cargas" vacio="Todavía no hay cargas de combustible." />
         </>
-      )}
-
-      {modal === 'codigo' && (
-        <ModalBase isOpen titulo="Cambiar código" subtitulo={q.nombre} icono={VscEdit} onClose={() => setModal(null)} onSubmit={guardarCodigo} pie={<PieModal onCancelar={() => setModal(null)} />}>
-          <CampoFormulario etiqueta="Código del equipo" requerido>
-            <input type="text" value={nuevoCodigo} maxLength={30} autoFocus onChange={(e) => setNuevoCodigo(e.target.value.toUpperCase())} className="campo uppercase" placeholder="Ej: TR-01" />
-          </CampoFormulario>
-        </ModalBase>
       )}
 
       {modal === 'bitacora' && (

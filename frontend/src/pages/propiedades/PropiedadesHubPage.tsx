@@ -330,17 +330,17 @@ export const PropiedadesHubPage: React.FC = () => {
             <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
               <MapaCalor semanas={s.calor} />
               <dl className="grid shrink-0 grid-cols-3 gap-3 text-center lg:w-80 lg:grid-cols-1 lg:text-left">
-                <div className="rounded-xl bg-gray-light/70 px-3 py-2.5 dark:bg-white/[0.06]">
+                <div className="min-w-0 rounded-xl bg-gray-light/70 px-2 py-2.5 sm:px-3 dark:bg-white/[0.06]">
                   <dt className="text-[10px] font-bold uppercase tracking-wide text-body-color dark:text-body-color-dark">Día más movido</dt>
                   <dd className="font-titulo text-base font-bold capitalize text-black dark:text-white">{diaTop === null ? '—' : DIAS_LARGOS[diaTop]}</dd>
                 </div>
-                <div className="rounded-xl bg-gray-light/70 px-3 py-2.5 dark:bg-white/[0.06]">
+                <div className="min-w-0 rounded-xl bg-gray-light/70 px-2 py-2.5 sm:px-3 dark:bg-white/[0.06]">
                   <dt className="text-[10px] font-bold uppercase tracking-wide text-body-color dark:text-body-color-dark">Días con actividad</dt>
                   <dd className="font-titulo text-base font-bold text-black dark:text-white">{diasActivos} de {diasTotales}</dd>
                 </div>
-                <div className="rounded-xl bg-gray-light/70 px-3 py-2.5 dark:bg-white/[0.06]">
+                <div className="min-w-0 rounded-xl bg-gray-light/70 px-2 py-2.5 sm:px-3 dark:bg-white/[0.06]">
                   <dt className="text-[10px] font-bold uppercase tracking-wide text-body-color dark:text-body-color-dark">Récord en un día</dt>
-                  <dd className="font-titulo text-base font-bold text-black dark:text-white">{num(maxDia)} movimientos</dd>
+                  <dd className="font-titulo text-base font-bold text-black dark:text-white">{num(maxDia)}<span className="block text-[11px] font-semibold lg:inline lg:text-base lg:font-bold"> movimientos</span></dd>
                 </div>
               </dl>
             </div>

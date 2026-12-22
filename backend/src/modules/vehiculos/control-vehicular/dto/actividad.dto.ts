@@ -25,10 +25,10 @@ export class ActividadBaseDto {
   @IsString()
   motivo?: string;
 
-  /** URLs de las fotos ya subidas (máximo 10) */
+  /** URLs de las fotos ya subidas (hasta 30 en la revisión; las demás actividades las limita el formulario a 10) */
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(10, { message: 'Máximo 10 fotos por actividad' })
+  @ArrayMaxSize(30, { message: 'Máximo 30 fotos por actividad' })
   @IsString({ each: true })
   fotos?: string[];
 }

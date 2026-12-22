@@ -7,6 +7,7 @@ import { CARPETAS_IMAGEN } from '../../../config';
 import { ACEPTA_FOTO_O_PDF, esImagenPermitida, esPdfArchivo, esPdfUrl } from '../../../utils/archivo';
 import { BotonIcono } from '../../ui/Boton';
 import { BotonLibre } from '../../ui/Controles';
+import { VisorArchivo } from '../../ui/VisorArchivo';
 
 export interface FotoItem {
   id: string;
@@ -28,6 +29,7 @@ export const FotosActividad: React.FC<Props> = ({ fotos, onChange, max = MAX_FOT
   const input = useRef<HTMLInputElement>(null);
   const toast = useToast();
   const [subiendo, setSubiendo] = useState(0);
+  const [visor, setVisor] = useState<number | null>(null);
   const lleno = fotos.length + subiendo >= max;
 
   const agregar = async (archivos: File[]) => {
@@ -57,15 +59,17 @@ export const FotosActividad: React.FC<Props> = ({ fotos, onChange, max = MAX_FOT
         </span>
       </div>
       <div className="flex flex-wrap gap-2.5">
-        {fotos.map((f) => (
+        {fotos.map((f, idx) => (
           <div key={f.id} className="group relative h-24 w-24 overflow-hidden rounded-xl border border-stroke dark:border-stroke-dark">
             {esPdfUrl(f.url) ? (
-              <a href={f.url} target="_blank" rel="noreferrer" title="Abrir el PDF" className="flex h-full w-full flex-col items-center justify-center gap-1 bg-red-50 text-red-600 dark:bg-red-950/30 dark:text-red-400">
+              <button type="button" onClick={() => setVisor(idx)} title="Ver el PDF" className="flex h-full w-full cursor-zoom-in flex-col items-center justify-center gap-1 bg-red-50 text-red-600 dark:bg-red-950/30 dark:text-red-400">
                 <VscFilePdf className="h-8 w-8" />
                 <span className="text-[10px] font-bold">PDF</span>
-              </a>
+              </button>
             ) : (
-              <img src={f.url} alt="Foto de la actividad" className="h-full w-full object-cover" />
+              <button type="button" onClick={() => setVisor(idx)} title="Ver en grande" className="block h-full w-full cursor-zoom-in">
+                <img src={f.url} alt="Foto de la actividad" className="h-full w-full object-cover" />
+              </button>
             )}
             <BotonIcono etiqueta="Quitar archivo" tono="oscuro" redondo tamano="sm" className="absolute right-1 top-1 h-6 w-6 p-0 opacity-0 focus:opacity-100 group-hover:opacity-100"
               type="button"
@@ -90,6 +94,7 @@ export const FotosActividad: React.FC<Props> = ({ fotos, onChange, max = MAX_FOT
         )}
       </div>
       <p className="mt-1.5 text-[10px] text-body-color dark:text-body-color-dark">Formatos: JPG, PNG o PDF.</p>
+      {visor !== null && <VisorArchivo archivos={fotos.map((f, n) => ({ url: f.url, titulo: `Archivo ${n + 1} de ${fotos.length}` }))} inicial={visor} onClose={() => setVisor(null)} />}
       <input
         ref={input}
         type="file"

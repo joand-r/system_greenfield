@@ -150,3 +150,5 @@ export const ESTADO_VALIDACION: Record<Validacion, { label: string; clase: strin
 };
 
 export const MAX_FOTOS = 10;
+/** La revisión de la camioneta admite más fotos (cada parte del vehículo) */
+export const MAX_FOTOS_REVISION = 30;

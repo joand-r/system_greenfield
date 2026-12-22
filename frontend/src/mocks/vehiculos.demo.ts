@@ -387,7 +387,7 @@ const validar = (d: DatosBase & { fecha_inicio?: string; hora_inicio?: string },
   const v = vehiculoDe(d.activo_id);
   if (!v) return 'El vehículo no existe';
   if (d.kilometraje < v.kilometraje_actual) return `El kilometraje (${d.kilometraje}) no puede ser menor al último registrado (${v.kilometraje_actual})`;
-  if ((d.fotos?.length ?? 0) > 10) return 'Máximo 10 fotos por actividad';
+  if ((d.fotos?.length ?? 0) > (tipo === 'REVISION' ? 30 : 10)) return `Máximo ${tipo === 'REVISION' ? 30 : 10} fotos por actividad`;
   if (tipo !== 'REVISION' && tipo !== 'SINIESTRO') {
     const abierta = actividades.find((a) => String(a.activo_id) === String(d.activo_id) && a.estado === 'EN_CURSO' && !a.fecha_fin && ['PRESTAMO', 'MANTENIMIENTO'].includes(a.tipo));
     if (abierta) return `El vehículo ya tiene la actividad ${abierta.codigo} en esas fechas (cierra o devuelve esa primero)`;

@@ -61,6 +61,11 @@
   body {
     font-family: 'Fruitela', 'Quicksand', sans-serif;
   }
+  /* Un "grid" sin columnas para el celular (grid gap-4 lg:grid-cols-3) tenía una columna automática que crece con su contenido
+     y se salía de la pantalla. Esta columna nunca pasa del ancho disponible; las clases grid-cols-* la reemplazan. */
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
   /* Todo botón (con o sin la clase .btn) muestra foco de teclado y el cursor correcto cuando está deshabilitado.
      Los que ya dibujan su propio anillo (.btn, .btn-icono o focus-visible:ring-*) no reciben el contorno extra. */
   button:disabled {
@@ -503,4 +508,23 @@ html.dark body.mapa-moviendo .vidrio {
 body.mapa-moviendo.dark .vidrio-fuerte,
 html.dark body.mapa-moviendo .vidrio-fuerte {
   background-color: rgba(10, 14, 12, 0.8);
+}
+
+/* Campos en celular: ninguno pasa del ancho de su caja (fechas, selects con opciones largas) y llevan 1rem (=16 px, relativo al tamaño de letra del sistema),
+   porque con menos iPhone hace zoom al tocarlos y la pantalla queda "salida" de su marco. */
+input, select, textarea {
+  max-width: 100%;
+}
+input[type='date'], input[type='time'], input[type='datetime-local'], input[type='month'], input[type='week'] {
+  min-width: 0;
+}
+select {
+  text-overflow: ellipsis;
+}
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+  select,
+  textarea {
+    font-size: 1rem !important;
+  }
 }

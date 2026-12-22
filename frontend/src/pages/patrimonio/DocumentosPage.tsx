@@ -13,7 +13,7 @@ type Filtro = '' | EstadoDoc;
 
 /** Columnas propias de cada tipo (las 2 más útiles de sus datos) */
 const EXTRA: Record<string, { clave: string; titulo: string }[]> = {
-  contrato: [{ clave: 'canon', titulo: 'Canon mensual' }, { clave: 'inmueble', titulo: 'Inmueble' }],
+  contrato: [{ clave: 'monto', titulo: 'Monto' }, { clave: 'ubicacion', titulo: 'Ubicación' }],
 };
 
 const tonoFila = (d: DocPatrimonio): TonoFila => ESTADOS[estadoDe(d)].tono;
@@ -119,8 +119,8 @@ export const DocumentosPage: React.FC = () => {
         colorFila={esMarca ? undefined : tonoFila}
         onFila={(d) => navegar(`/admin/patrimonio/documento/${d.id}`)}
         barra={!tipo ? (
-          <select className="campo w-auto min-w-[180px]" aria-label="Tipo de documento" value="" onChange={(e) => e.target.value && navegar(`/admin/patrimonio/${TIPOS[e.target.value as keyof typeof TIPOS].slug}`)}>
-            <option value="">Ir a un tipo…</option>
+          <select className="campo w-auto min-w-[180px]" aria-label="Documentación" value="" onChange={(e) => e.target.value && navegar(`/admin/patrimonio/${TIPOS[e.target.value as keyof typeof TIPOS].slug}`)}>
+            <option value="">Ir a una documentación…</option>
             {ORDEN_TIPOS.map((t) => <option key={t} value={t}>{TIPOS[t].plural}</option>)}
           </select>
         ) : undefined}

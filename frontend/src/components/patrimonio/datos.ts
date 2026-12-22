@@ -15,7 +15,7 @@ export type TonoEstado = 'ok' | 'aviso' | 'peligro' | 'info' | 'neutro';
 export interface CampoTipo {
   clave: string;
   etiqueta: string;
-  tipo: 'texto' | 'dinero' | 'fecha' | 'numero' | 'si_no';
+  tipo: 'texto' | 'dinero' | 'fecha' | 'numero' | 'si_no' | 'lugar' | 'foto' | 'factura';
   ayuda?: string;
 }
 
@@ -51,16 +51,16 @@ export const TIPOS: Record<TipoDoc, MetaTipo> = {
   },
   contrato: {
     id: 'contrato', slug: 'contratos', titulo: 'Contrato de alquiler', plural: 'Contratos de alquiler', icono: VscNote, aviso: 60, color: '#a78bfa',
-    descripcion: 'Un contrato por inmueble alquilado. Se renueva y cada renovación queda guardada.',
+    descripcion: 'Un contrato por lugar alquilado (oficina, almacén, center u otro). Se renueva y cada renovación queda guardada.',
     chip: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
     campos: [
-      { clave: 'arrendador', etiqueta: 'Arrendador', tipo: 'texto' },
-      { clave: 'arrendatario', etiqueta: 'Arrendatario', tipo: 'texto' },
-      { clave: 'inmueble', etiqueta: 'Inmueble', tipo: 'texto' },
-      { clave: 'canon', etiqueta: 'Canon mensual (Bs)', tipo: 'dinero' },
-      { clave: 'garantia', etiqueta: 'Garantía (Bs)', tipo: 'dinero' },
-      { clave: 'dia_pago', etiqueta: 'Día de pago', tipo: 'numero' },
-      { clave: 'auto', etiqueta: 'Renovación automática', tipo: 'si_no' },
+      { clave: 'tipo_lugar', etiqueta: 'Tipo de lugar', tipo: 'lugar' },
+      { clave: 'ubicacion', etiqueta: 'Dirección', tipo: 'texto' },
+      { clave: 'foto', etiqueta: 'Imagen del lugar', tipo: 'foto' },
+      { clave: 'nro', etiqueta: 'Nro', tipo: 'texto' },
+      { clave: 'fecha_pago', etiqueta: 'Fecha de pago', tipo: 'fecha' },
+      { clave: 'monto', etiqueta: 'Monto (Bs)', tipo: 'dinero' },
+      { clave: 'factura', etiqueta: 'Con o sin factura', tipo: 'factura' },
     ],
   },
   avaluo: {
@@ -134,7 +134,7 @@ export const INMUEBLES: Inmueble[] = [
 export const inmuebleDe = (id: number | undefined): Inmueble | undefined => INMUEBLES.find((i) => i.id === id);
 
 /** Una renovación de licencia: con su propia fecha de caducidad y su PDF. Las anteriores no se pierden. */
-export interface Renovacion { id: number; fechaCaducidad: string; archivo: Archivo; registrada: string; /** Solo en contratos de alquiler: el canon mensual de esa renovación, si cambió */ canon?: string }
+export interface Renovacion { id: number; fechaCaducidad: string; archivo: Archivo; registrada: string; /** Solo en contratos de alquiler: el monto de esa renovación, si cambió */ monto?: string }
 
 export interface DocPatrimonio {
   id: number;
@@ -148,7 +148,7 @@ export interface DocPatrimonio {
   base?: 'EN_TRAMITE' | 'ARCHIVADO';
   responsable: string;
   relacionado: string;
-  /** Número usado en los totales (canon mensual o valor avaluado), en Bs */
+  /** Número usado en los totales (monto del contrato o valor avaluado), en Bs */
   monto?: number;
   datos: Record<string, string>;
   /** Solo en avalúos */
@@ -224,27 +224,27 @@ const DOCUMENTOS_BASE: DocPatrimonio[] = [
     renovaciones: [{ id: 1, fechaCaducidad: iso(-20), archivo: { nombre: 'operacion-estacion.pdf', formato: 'PDF', kb: 1200, paginas: 9 }, registrada: iso(-385) }] },
 
   { id: 9, codigo: 'CON-001', tipo: 'contrato', nombre: 'Alquiler · Oficina central', entidad: 'Inmobiliaria Ejemplo S.R.L.', emision: iso(-155), vence: iso(210), responsable: RESP.legal, relacionado: 'Oficina central', monto: 8500,
-    datos: { arrendador: 'Inmobiliaria Ejemplo S.R.L.', arrendatario: 'Empresa de ejemplo S.R.L.', inmueble: 'Oficina piso 3', canon: 'Bs 8.500', garantia: 'Bs 17.000', dia_pago: '5', auto: 'Sí' },
+    datos: { nro: 'AL-2026-01', tipo_lugar: 'Oficina', ubicacion: 'Calle Ejemplo 123, piso 3 · Centro', foto: 'Sí', fecha_pago: iso(5), monto: 'Bs 8.500', factura: 'Con factura' },
     archivos: [], versiones: [],
     renovaciones: [
-      { id: 2, fechaCaducidad: iso(210), canon: 'Bs 8.500', archivo: { nombre: 'contrato-oficina-central-2026.pdf', formato: 'PDF', kb: 2300, paginas: 11 }, registrada: iso(-155) },
-      { id: 1, fechaCaducidad: iso(-155), canon: 'Bs 7.800', archivo: { nombre: 'contrato-oficina-central-2025.pdf', formato: 'PDF', kb: 2100, paginas: 10 }, registrada: iso(-520) },
+      { id: 2, fechaCaducidad: iso(210), monto: 'Bs 8.500', archivo: { nombre: 'contrato-oficina-central-2026.pdf', formato: 'PDF', kb: 2300, paginas: 11 }, registrada: iso(-155) },
+      { id: 1, fechaCaducidad: iso(-155), monto: 'Bs 7.800', archivo: { nombre: 'contrato-oficina-central-2025.pdf', formato: 'PDF', kb: 2100, paginas: 10 }, registrada: iso(-520) },
     ] },
   { id: 10, codigo: 'CON-002', tipo: 'contrato', nombre: 'Alquiler · Terreno Los Almendros', entidad: 'Propietario de ejemplo', emision: iso(-327), vence: iso(38), responsable: RESP.general, relacionado: 'Los Almendros', monto: 12500,
-    datos: { arrendador: 'Propietario de ejemplo', arrendatario: 'Empresa de ejemplo S.R.L.', inmueble: 'Terreno de 40 ha', canon: 'Bs 12.500', garantia: 'Bs 25.000', dia_pago: '10', auto: 'No' },
+    datos: { nro: 'AL-2026-02', tipo_lugar: 'Otro', tipo_otro: 'Terreno agrícola', ubicacion: 'Camino a Los Almendros, km 12', foto: 'Sí', fecha_pago: iso(12), monto: 'Bs 12.500', factura: 'Sin factura' },
     archivos: [], versiones: [],
     renovaciones: [
-      { id: 2, fechaCaducidad: iso(38), canon: 'Bs 12.500', archivo: { nombre: 'contrato-los-almendros-2026.pdf', formato: 'PDF', kb: 3100, paginas: 15 }, registrada: iso(-327) },
-      { id: 1, fechaCaducidad: iso(-327), canon: 'Bs 11.800', archivo: { nombre: 'contrato-los-almendros-2025.pdf', formato: 'PDF', kb: 2900, paginas: 14 }, registrada: iso(-692) },
+      { id: 2, fechaCaducidad: iso(38), monto: 'Bs 12.500', archivo: { nombre: 'contrato-los-almendros-2026.pdf', formato: 'PDF', kb: 3100, paginas: 15 }, registrada: iso(-327) },
+      { id: 1, fechaCaducidad: iso(-327), monto: 'Bs 11.800', archivo: { nombre: 'contrato-los-almendros-2025.pdf', formato: 'PDF', kb: 2900, paginas: 14 }, registrada: iso(-692) },
     ] },
   { id: 11, codigo: 'CON-003', tipo: 'contrato', nombre: 'Alquiler · Depósito sur', entidad: 'Depósitos del Sur (ejemplo)', emision: iso(-370), vence: iso(-5), responsable: RESP.conta, relacionado: 'Depósito sur', monto: 4200,
-    datos: { arrendador: 'Depósitos del Sur', arrendatario: 'Empresa de ejemplo S.R.L.', inmueble: 'Galpón de 600 m²', canon: 'Bs 4.200', garantia: 'Bs 8.400', dia_pago: '1', auto: 'Sí' },
+    datos: { nro: 'AL-2026-03', tipo_lugar: 'Almacén', ubicacion: 'Parque industrial, galpón 4', fecha_pago: iso(-2), monto: 'Bs 4.200', factura: 'Con factura' },
     archivos: [], versiones: [],
-    renovaciones: [{ id: 1, fechaCaducidad: iso(-5), canon: 'Bs 4.200', archivo: { nombre: 'contrato-deposito-sur.pdf', formato: 'PDF', kb: 1800, paginas: 8 }, registrada: iso(-370) }] },
+    renovaciones: [{ id: 1, fechaCaducidad: iso(-5), monto: 'Bs 4.200', archivo: { nombre: 'contrato-deposito-sur.pdf', formato: 'PDF', kb: 1800, paginas: 8 }, registrada: iso(-370) }] },
   { id: 12, codigo: 'CON-004', tipo: 'contrato', nombre: 'Alquiler · Vivienda técnica', entidad: 'Propietaria de ejemplo', emision: iso(-100), vence: iso(520), responsable: RESP.conta, relacionado: 'Vivienda técnica', monto: 2800,
-    datos: { arrendador: 'Propietaria de ejemplo', arrendatario: 'Empresa de ejemplo S.R.L.', inmueble: 'Casa de 3 dormitorios', canon: 'Bs 2.800', garantia: 'Bs 2.800', dia_pago: '3', auto: 'Sí' },
+    datos: { nro: 'AL-2026-04', tipo_lugar: 'Otro', tipo_otro: 'Vivienda', ubicacion: 'Zona sur, calle 5 Nº 220', foto: 'Sí', fecha_pago: iso(20), monto: 'Bs 2.800', factura: 'Con factura' },
     archivos: [], versiones: [],
-    renovaciones: [{ id: 1, fechaCaducidad: iso(520), canon: 'Bs 2.800', archivo: { nombre: 'contrato-vivienda.pdf', formato: 'PDF', kb: 1500, paginas: 6 }, registrada: iso(-100) }] },
+    renovaciones: [{ id: 1, fechaCaducidad: iso(520), monto: 'Bs 2.800', archivo: { nombre: 'contrato-vivienda.pdf', formato: 'PDF', kb: 1500, paginas: 6 }, registrada: iso(-100) }] },
 
   { id: 13, codigo: 'AVA-001', tipo: 'avaluo', nombre: 'Avalúo · Predio Las Palmas', entidad: 'Banco de ejemplo A', emision: iso(-120), vence: null, responsable: RESP.general, relacionado: 'Predio Las Palmas', monto: 2920000,
     datos: {}, avaluo: { estado: 'EVALUADO', fechaTasacion: iso(-132), fechaInforme: iso(-120), inmuebleId: 1, banco: 'Banco de ejemplo A', tipoCambio: 6.86, valores: { comercial: { bs: 2920000, usd: 425656 }, reposicion: { bs: 2750000, usd: 400875 }, impositivo: { bs: 61000, usd: 8892 }, realizacion: { bs: 2480000, usd: 361516 }, venta_rapida: { bs: 2050000, usd: 298834 } } },
@@ -276,17 +276,19 @@ const DOCUMENTOS_BASE: DocPatrimonio[] = [
 /** Padrón, contrato y avalúo no llevan nombre escrito: se arma con sus propios datos (el tipo de producto, el inmueble) */
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 export const NOMBRE_AUTOMATICO: TipoDoc[] = ['padron', 'contrato', 'avaluo'];
-export const nombreAuto = (tipo: TipoDoc, o: { subtipo?: string; inmueble?: string; fechaTasacion?: string | null }): string => {
+/** Texto del tipo de lugar de un contrato (si es "Otro", lo que se escribió) */
+export const tipoLugarDe = (d: Record<string, string>): string => (d.tipo_lugar === 'Otro' ? d.tipo_otro?.trim() || 'Otro' : d.tipo_lugar || '');
+export const nombreAuto = (tipo: TipoDoc, o: { subtipo?: string; inmueble?: string; fechaTasacion?: string | null; lugar?: string }): string => {
   if (tipo === 'padron') return `Padrón · ${o.subtipo || 'sin tipo de producto'}`;
-  if (tipo === 'contrato') return `Alquiler · ${o.inmueble?.trim() || 'sin inmueble'}`;
+  if (tipo === 'contrato') return `Alquiler · ${o.lugar?.trim() || 'sin lugar'}`;
   const f = o.fechaTasacion ? new Date(`${o.fechaTasacion}T00:00:00`) : null;
   return `Avalúo · ${o.inmueble || 'sin inmueble'}${f ? ` · ${MESES[f.getMonth()]} ${f.getFullYear()}` : ''}`;
 };
 
-/** En padrones, licencias y contratos, la caducidad vigente (y el canon) y los archivos salen de las renovaciones (la más nueva va primero) */
+/** En padrones, licencias y contratos, la caducidad vigente (y el monto) y los archivos salen de las renovaciones (la más nueva va primero) */
 export const DOCUMENTOS: DocPatrimonio[] = DOCUMENTOS_BASE.map((d0) => {
-  const d = d0.renovaciones ? { ...d0, vence: d0.renovaciones[0].fechaCaducidad, archivos: d0.renovaciones.map((r) => r.archivo), datos: d0.renovaciones[0].canon ? { ...d0.datos, canon: d0.renovaciones[0].canon } : d0.datos } : d0;
-  return NOMBRE_AUTOMATICO.includes(d.tipo) ? { ...d, nombre: nombreAuto(d.tipo, { subtipo: d.subtipo, inmueble: d.tipo === 'avaluo' ? inmuebleDe(d.avaluo?.inmuebleId)?.nombre : d.datos.inmueble, fechaTasacion: d.avaluo?.fechaTasacion }) } : d;
+  const d = d0.renovaciones ? { ...d0, vence: d0.renovaciones[0].fechaCaducidad, archivos: d0.renovaciones.map((r) => r.archivo), datos: d0.renovaciones[0].monto ? { ...d0.datos, monto: d0.renovaciones[0].monto } : d0.datos } : d0;
+  return NOMBRE_AUTOMATICO.includes(d.tipo) ? { ...d, nombre: nombreAuto(d.tipo, { subtipo: d.subtipo, inmueble: d.tipo === 'avaluo' ? inmuebleDe(d.avaluo?.inmuebleId)?.nombre : undefined, lugar: [tipoLugarDe(d.datos), d.datos.ubicacion].filter(Boolean).join(' · '), fechaTasacion: d.avaluo?.fechaTasacion }) } : d;
 });
 
 export const ACCESOS: Acceso[] = [
@@ -348,7 +350,5 @@ export const tamano = (kb: number): string => (kb >= 1024 ? `${(kb / 1024).toFix
 const igual = (a?: string, b?: string) => (a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase();
 /** El padrón de un tipo de producto (hay uno solo; se renueva). El tipo de producto es texto libre */
 export const padronDe = (producto: string): DocPatrimonio | undefined => (producto.trim() ? DOCUMENTOS.find((d) => d.tipo === 'padron' && igual(d.subtipo, producto)) : undefined);
-/** El contrato de un inmueble alquilado (hay uno solo; se renueva). El inmueble es texto libre */
-export const contratoDe = (inmueble: string): DocPatrimonio | undefined => (inmueble.trim() ? DOCUMENTOS.find((d) => d.tipo === 'contrato' && igual(d.datos.inmueble, inmueble)) : undefined);
 
 export const docPorId = (id: number | string | undefined): DocPatrimonio | undefined => DOCUMENTOS.find((d) => String(d.id) === String(id));
