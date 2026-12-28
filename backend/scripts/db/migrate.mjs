@@ -34,15 +34,23 @@ const FUSIONES = {
 };
 const FUSIONADAS_VIEJAS = [...new Set(Object.values(FUSIONES).flat())];
 
+// Migraciones con fecha que ya se sumaron al archivo de su módulo (2026-12-28). Mismo criterio: producción ya las tenía aplicadas.
+const ABSORBIDAS = {
+  '005_vehiculos': ['20261228_180000_prestamo_observaciones_devolucion'],
+  '007_activos': ['20261228_200000_activo_cantidad'],
+  '009_recepcion': ['20261228_160000_tipo_personal', '20261228_190000_personal_carnet_vence'],
+};
+const ABSORBIDAS_PLANAS = Object.values(ABSORBIDAS).flat();
+
 function nombresDeArchivos() {
   return new Set(fs.readdirSync(MIGRACIONES).filter((f) => f.endsWith('.mjs')).map((f) => f.replace(/\.mjs$/, '')));
 }
 
 function verificarArchivos() {
-  const sobrantes = MIGRACIONES_UNIDAS.filter((v) => fs.existsSync(path.join(MIGRACIONES, `${v}.mjs`)));
+  const sobrantes = [...MIGRACIONES_UNIDAS, ...ABSORBIDAS_PLANAS].filter((v) => fs.existsSync(path.join(MIGRACIONES, `${v}.mjs`)));
   if (sobrantes.length) {
     throw new Error(
-      `Estas migraciones ya se unieron en las nuevas por módulo; borra los archivos de database/migrations antes de migrar:\n   - ${sobrantes.join('.mjs\n   - ')}.mjs`,
+      `Estas migraciones ya se unieron en los archivos por módulo; borra los archivos de database/migrations antes de migrar (node tools/limpieza/absorber-migraciones.mjs --ejecutar):\n   - ${sobrantes.join('.mjs\n   - ')}.mjs`,
     );
   }
   const archivos = nombresDeArchivos();
@@ -84,6 +92,26 @@ async function fusionarHistorial(client) {
   }
   console.log(`🧩 Historial: ${FUSIONADAS_VIEJAS.length} migraciones viejas pasaron a las ${nuevas.length} nuevas por módulo (sin ejecutar nada).\n`);
 }
+
+// Los módulos que ya estaban aplicados antes de sumarles cambios con fecha se ejecutan otra vez (todo es idempotente) para recibirlos.
+// Producción ya tenía aplicadas esas migraciones con fecha: allí no se ejecuta nada.
+async function absorberFechadas(client) {
+  const { rows } = await client.query('SELECT version FROM schema_migrations');
+  const aplicadas = new Set(rows.map((r) => r.version));
+  const repetir = Object.entries(ABSORBIDAS)
+    .filter(([modulo, lista]) => aplicadas.has(modulo) && lista.some((v) => !aplicadas.has(v)))
+    .map(([modulo]) => modulo);
+  if (!repetir.length) return;
+  await client.query('BEGIN');
+  try {
+    await client.query('DELETE FROM schema_migrations WHERE version = ANY($1::text[])', [repetir]);
+    await client.query('COMMIT');
+  } catch (e) {
+    await client.query('ROLLBACK');
+    throw e;
+  }
+  console.log(`🔁 Se ejecutan de nuevo (les faltaban cambios con fecha): ${repetir.join(', ')}\n`);
+}
 const pool = crearPool();
 
 /**
@@ -103,6 +131,7 @@ async function createMigrationsTable(client) {
     );
   `);
   await fusionarHistorial(client);
+  await absorberFechadas(client);
   // Las migraciones antiguas se unieron por módulo (001 base, 003 organización, 014 trials, 015 usuarios y permisos,
   // 016 control vehicular, 017 caja chica). Se borran del historial las de la serie 000..027 que ya no existen como archivo:
   // las vigentes nunca se tocan y las nuevas se ejecutan una sola vez (son idempotentes: no pierden ni duplican datos).
@@ -119,7 +148,7 @@ async function getExecutedMigrations(client) {
   const result = await client.query(`
     SELECT version FROM schema_migrations ORDER BY version
   `);
-  return result.rows.map(row => row.version);
+  return result.rows.map(row => row.version).filter((version) => !ABSORBIDAS_PLANAS.includes(version));
 }
 
 // Registrar migración ejecutada
@@ -127,6 +156,9 @@ async function recordMigration(client, version) {
   await client.query(`
     INSERT INTO schema_migrations (version) VALUES ($1)
   `, [version]);
+  for (const absorbida of ABSORBIDAS[version] ?? []) {
+    await client.query('INSERT INTO schema_migrations (version) VALUES ($1) ON CONFLICT DO NOTHING', [absorbida]);
+  }
 }
 
 // Eliminar registro de migración
@@ -134,6 +166,9 @@ async function removeMigration(client, version) {
   await client.query(`
     DELETE FROM schema_migrations WHERE version = $1
   `, [version]);
+  if (ABSORBIDAS[version]) {
+    await client.query('DELETE FROM schema_migrations WHERE version = ANY($1::text[])', [ABSORBIDAS[version]]);
+  }
 }
 
 // Revertir última migración

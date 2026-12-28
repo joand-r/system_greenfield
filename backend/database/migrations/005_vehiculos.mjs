@@ -1,7 +1,7 @@
 /**
  * 005 · Vehículos: control vehicular
  *
- * Reúne la antigua 016_control_vehicular. Idempotente.
+ * Reúne la antigua 016_control_vehicular y las observaciones al devolver un préstamo de camioneta. Idempotente.
  */
 
 const P016 = (() => {
@@ -803,6 +803,15 @@ return { up, down };
 
 const PARTES = [
   { nombre: '016_control_vehicular', ...P016 },
+  {
+    nombre: 'prestamo_observaciones_devolucion',
+    async up(client) {
+      await client.query(`ALTER TABLE actividad_prestamo ADD COLUMN IF NOT EXISTS observaciones_devolucion text`);
+    },
+    async down(client) {
+      await client.query(`ALTER TABLE actividad_prestamo DROP COLUMN IF EXISTS observaciones_devolucion`);
+    },
+  },
 ];
 
 export async function up(client) {

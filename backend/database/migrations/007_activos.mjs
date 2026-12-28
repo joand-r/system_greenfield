@@ -6,6 +6,7 @@
  *   · 023_activos_estado_reparado: estado REPARADO;
  *   · ajustes de Activos de la 024: `fecha_adquisicion`/`costo_adquisicion` (antes con falta de ortografía) y CHECK `ck_activo_tipo_activo`;
  *   · código de activo de la 025: `generar_codigo_activo` ignora los códigos que no terminan en número.
+ *   · cantidad: solo la usan los Activos Menores (varias unidades en un registro); los demás quedan en 1.
  * Cada parte conserva su texto original y se ejecuta en orden; `down` las revierte en orden inverso. Idempotente.
  */
 
@@ -15,6 +16,7 @@ const P019 = (() => {
  *
  * Unión de las migraciones por módulo (antes sueltas: 019_activos_y_lineas y 021_limpieza_vistas;
  * esta última también quita la vista sin uso de Trials, `trials.v_parcela_campo`).
+ *   · cantidad: solo la usan los Activos Menores (varias unidades en un registro); los demás quedan en 1.
  * Cada parte conserva su texto original y se ejecuta en orden dentro de una sola transacción;
  * `down` las revierte en orden inverso. Idempotente.
  */
@@ -375,6 +377,18 @@ const PARTES = [
   { nombre: '023_activos_estado_reparado', ...P023 },
   { nombre: '024_ajustes_activo', ...P024ajustes },
   { nombre: '025_codigo_activo', ...P025codigo },
+  {
+    nombre: 'activo_cantidad',
+    async up(client) {
+      await client.query(`ALTER TABLE activo ADD COLUMN IF NOT EXISTS cantidad integer NOT NULL DEFAULT 1`);
+      await client.query(`ALTER TABLE activo DROP CONSTRAINT IF EXISTS activo_cantidad_check`);
+      await client.query(`ALTER TABLE activo ADD CONSTRAINT activo_cantidad_check CHECK (cantidad >= 1)`);
+    },
+    async down(client) {
+      await client.query(`ALTER TABLE activo DROP CONSTRAINT IF EXISTS activo_cantidad_check`);
+      await client.query(`ALTER TABLE activo DROP COLUMN IF EXISTS cantidad`);
+    },
+  },
 ];
 
 export async function up(client) {

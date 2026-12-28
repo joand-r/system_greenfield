@@ -1,0 +1,130 @@
+import {
+  BadGatewayException,
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { entorno } from '@/config';
+import { KilometrajeRepository } from '../repositories/kilometraje.repository';
+import { GoogleSheetsLector } from '../hoja/google-sheets.lector';
+import { DIAS_AL_DIA, diasDesde, evaluarLecturas, situacionKm } from '../domain/lecturas';
+import type { AccionRevision } from '../dto/kilometraje.dto';
+
+type Origen = 'MANUAL' | 'AUTO';
+
+export const hoyEnBolivia = (ahora = new Date()): string =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/La_Paz' }).format(ahora);
+
+@Injectable()
+export class KilometrajeService {
+  private readonly logger = new Logger(KilometrajeService.name);
+  private enCurso = false;
+
+  constructor(
+    private readonly repo: KilometrajeRepository,
+    private readonly hoja: GoogleSheetsLector,
+  ) {}
+
+  async resumen() {
+    const [filas, ultima, porRevisar] = await Promise.all([
+      this.repo.resumenVehiculos(),
+      this.repo.ultimaSincronizacion(),
+      this.repo.contarPorRevisar(),
+    ]);
+    const hoy = hoyEnBolivia();
+    const vehiculos = filas.map((f) => {
+      const estadoKm = situacionKm(f.fechaUltima, hoy);
+      return {
+        id: f.id,
+        placa: f.placa,
+        nombre: f.nombre,
+        modelo: f.modelo,
+        situacion: f.situacion,
+        asignadoA: f.asignadoA,
+        kmActual: f.km ?? null,
+        fechaUltima: f.fechaUltima ?? null,
+        diasSinLectura: f.fechaUltima ? diasDesde(f.fechaUltima, hoy) : null,
+        estadoKm,
+        responsableUltimo: f.responsableUltimo ?? null,
+        pendientes: f.pendientes,
+        kmControl: f.kmControl || null,
+      };
+    });
+    const contar = (e: string) => vehiculos.filter((v) => v.estadoKm === e).length;
+    return {
+      configurada: entorno.hojaKilometraje.configurada,
+      diasAlDia: DIAS_AL_DIA,
+      ultimaSincronizacion: ultima,
+      totales: {
+        alDia: contar('AL_DIA'),
+        desactualizadas: contar('DESACTUALIZADA'),
+        sinLecturas: contar('SIN_LECTURAS'),
+        porRevisar,
+      },
+      vehiculos,
+    };
+  }
+
+  porRevisar() {
+    return this.repo.porRevisar(500);
+  }
+
+  async historial(activoId: number) {
+    return this.repo.historial(activoId, 300);
+  }
+
+  async revisar(id: number, accion: AccionRevision, usuarioId: number | null) {
+    const revision = accion === 'APROBAR' ? 'APROBADA' : accion === 'DESCARTAR' ? 'DESCARTADA' : null;
+    if (!(await this.repo.marcarRevision(id, revision, revision ? usuarioId : null))) {
+      throw new NotFoundException('Lectura no encontrada');
+    }
+    await this.reevaluar();
+    return { ok: true };
+  }
+
+  async sincronizar(origen: Origen, usuarioId: number | null = null) {
+    if (!this.hoja.configurada) {
+      throw new ServiceUnavailableException('La hoja de kilometraje aún no está configurada en el servidor');
+    }
+    if (this.enCurso) throw new ConflictException('Ya hay una sincronización en curso');
+    this.enCurso = true;
+    const id = await this.repo.abrirSincronizacion(origen, usuarioId);
+    try {
+      const filas = await this.hoja.leer();
+      const vehiculos = new Map((await this.repo.vehiculosPorPlaca()).map((v) => [v.placa, v.activoId]));
+      const nuevas = await this.repo.guardarFilas(
+        filas.map((f) => ({ ...f, activoId: f.placa ? (vehiculos.get(f.placa) ?? null) : null })),
+      );
+      await this.reevaluar();
+      await this.repo.cerrarSincronizacion(id, filas.length, nuevas, null);
+      return { leidas: filas.length, nuevas };
+    } catch (causa) {
+      const mensaje = causa instanceof Error ? causa.message : 'Error desconocido';
+      await this.repo.cerrarSincronizacion(id, null, null, mensaje.slice(0, 500));
+      this.logger.error(`Sincronización de kilometraje fallida: ${mensaje}`);
+      throw new BadGatewayException(`No se pudo leer la hoja: ${mensaje}`);
+    } finally {
+      this.enCurso = false;
+    }
+  }
+
+  async sincronizarSiHaceFalta(): Promise<void> {
+    const minutos = entorno.hojaKilometraje.minutosEntreLecturas;
+    if (!minutos || !this.hoja.configurada) return;
+    const ultima = await this.repo.ultimaSincronizacionCorrecta();
+    if (ultima && Date.now() - ultima.getTime() < minutos * 60_000 * 0.9) return;
+    await this.sincronizar('AUTO');
+  }
+
+  private async reevaluar(): Promise<void> {
+    const [lecturas, actuales] = await Promise.all([this.repo.lecturasParaEvaluar(), this.repo.estadosActuales()]);
+    const antes = new Map(actuales.map((a) => [a.id, a]));
+    const cambios = evaluarLecturas(lecturas).filter((e) => {
+      const a = antes.get(e.id);
+      return !a || a.estado !== e.estado || a.motivo !== e.motivo;
+    });
+    await this.repo.actualizarEstados(cambios);
+  }
+}

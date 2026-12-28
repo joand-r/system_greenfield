@@ -21,6 +21,9 @@ const PanelModuloPage = lazy(() =>
 const ControlVehicularPage = lazy(() =>
   import('../pages/vehiculos/control/ControlVehicularPage').then((m) => ({ default: m.ControlVehicularPage })),
 );
+const KilometrajePage = lazy(() =>
+  import('../pages/vehiculos/kilometraje/KilometrajePage').then((m) => ({ default: m.KilometrajePage })),
+);
 const ReportesVehiculosPage = lazy(() =>
   import('../pages/vehiculos/reportes/ReportesVehiculosPage').then((m) => ({ default: m.ReportesVehiculosPage })),
 );
@@ -237,6 +240,7 @@ export const AppRoutes: React.FC = () => {
               path="panel/vehiculos/control-general"
               element={<Navigate to="/admin/panel/vehiculos/reportes" replace />}
             />
+            <Route path="panel/vehiculos/kilometraje" element={<KilometrajePage />} />
             <Route path="panel/vehiculos/reportes" element={<ReportesVehiculosPage />} />
             <Route
               path="panel/vehiculos/reportes/control-general"

@@ -28,6 +28,7 @@ import { UsuariosComercialesModule } from './modules/administracion/usuarios-com
 import { CajaChicaModule } from './modules/caja-chica/caja-chica.module';
 import { PropiedadesModule } from './modules/propiedades/propiedades.module';
 import { RecepcionModule } from './modules/recepcion/recepcion.module';
+import { KilometrajeModule } from './modules/vehiculos/kilometraje/kilometraje.module';
 import { HealthController } from './health.controller';
 
 @Module({
@@ -65,6 +66,7 @@ import { HealthController } from './health.controller';
     CajaChicaModule,
     PropiedadesModule,
     RecepcionModule,
+    KilometrajeModule,
   ],
 })
 export class AppModule {}

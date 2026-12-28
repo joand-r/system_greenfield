@@ -2,6 +2,7 @@ import type { IconType } from 'react-icons';
 import { LiaTruckPickupSolid, LiaTractorSolid, LiaGasPumpSolid } from 'react-icons/lia';
 import {
   VscHome,
+  VscDashboard,
   VscOrganization,
   VscPackage,
   VscArrowSwap,
@@ -142,6 +143,13 @@ export const modules: ModuleItem[] = [
         icon: LiaTruckPickupSolid,
         clave: 'vehiculos',
         description: 'Actas de entrega, bajas, préstamos, revisiones, mantenimientos, siniestros y solicitudes.',
+      },
+      {
+        title: 'Kilometraje',
+        path: '/admin/panel/vehiculos/kilometraje',
+        icon: VscDashboard,
+        clave: 'vehiculos',
+        description: 'Kilometraje al día de cada camioneta, leído de las rendiciones de combustible.',
       },
       {
         title: 'Información Vehicular',

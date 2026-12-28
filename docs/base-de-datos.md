@@ -46,6 +46,17 @@ Se comprobó que **bajar todas las migraciones de la 009 a la 002 y volver a sub
 
 Una base que ya tenía las migraciones anteriores (003, 014 a 025) pasa sola al historial nuevo la primera vez que se ejecuta `npm run db:migrate`: no ejecuta nada, solo renombra el historial. Si le faltaba alguna de las anteriores, se detiene y lo avisa.
 
+Los cambios con fecha que ya estaban en producción (2026-12-28) se sumaron al archivo de su módulo:
+
+| Cambio | Ahora en |
+|---|---|
+| Tipo de personal (GREENFIELD, EXTERNO, FAMILIA) y permiso `rec_personal_familia` | `009_recepcion` |
+| Vencimiento del carnet (`personal.carnet_vence`) | `009_recepcion` |
+| Observaciones al devolver un préstamo de camioneta | `005_vehiculos` |
+| Cantidad de activos menores (`activo.cantidad`) | `007_activos` |
+
+El tipo de personal va en la 009 y no en la 002 porque sus disparadores recorren todas las tablas que apuntan a `personal`, y esas tablas se crean en archivos posteriores. Una base que ya tenía esos cambios con fecha no ejecuta nada. Una base que tenía el archivo del módulo pero no el cambio vuelve a ejecutar ese módulo (es idempotente) y lo recibe. El script `tools/limpieza/absorber-migraciones.mjs` borra los 4 archivos sueltos.
+
 La `001_esquema_base` no se puede revertir (borraría todo `public`): para volver atrás se restaura un respaldo.
 
 Para generar el diccionario de nuevo, contra una base **local** con todo migrado:
@@ -55,14 +66,6 @@ node tools/refactor/documentar-bd.mjs --url=postgres://postgres@127.0.0.1:5432/a
 ```
 
 El script se niega a conectarse a cualquier servidor que no sea local.
-
-## Tipos de personal
-
-`personal.tipo` vale `GREENFIELD` (en planilla), `EXTERNO` (mismos datos, fuera de planilla) o `FAMILIA` (familia de gerencia, dato sensible). Solo `FAMILIA` puede tener `cargo_id` vacío.
-
-Una persona `FAMILIA` solo puede ser titular de una línea. Para todo lo demás (vehículos, cajas, documentos, lugares, usuarios…) la base lo rechaza con triggers `trg_<tabla>_<columna>_sin_familia`, creados en la migración `20261228_160000_tipo_personal`.
-
-Si una tabla nueva referencia `personal`, debe crear su propio trigger con `trg_personal_sin_familia('<columna>')` (excepto líneas).
 
 ## Deuda conocida (decidida con el equipo)
 

@@ -40,6 +40,7 @@ export const RUTA_MODULO: { prefijo: string; clave: string }[] = [
   { prefijo: '/admin/panel/vehiculos/control/incidencia', clave: 'vehiculos_registrar' },
   { prefijo: '/admin/panel/vehiculos/control/mantenimiento/nuevo', clave: 'vehiculos_registrar' },
   { prefijo: '/admin/panel/vehiculos/control', clave: 'vehiculos' },
+  { prefijo: '/admin/panel/vehiculos/kilometraje', clave: 'vehiculos' },
   { prefijo: '/admin/panel/vehiculos/reportes', clave: 'vehiculos' },
   { prefijo: '/admin/panel/vehiculos', clave: 'vehiculos_grupo' },
   { prefijo: '/admin/panel/activos', clave: 'activos' },
