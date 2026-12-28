@@ -44,6 +44,7 @@ export interface Activo {
   nombre: string;
   tipo_activo: TipoActivo;
   clasificacion?: ClasificacionActivo;
+  cantidad?: number;
   codigo: string;
   serie?: string | null;
   imagen?: string | null;
@@ -134,6 +135,7 @@ export interface CrearActivoDTO {
   nombre: string;
   tipo_activo: TipoActivo;
   clasificacion?: ClasificacionActivo;
+  cantidad?: number;
   serie?: string;
   imagen?: string;
   estado?: EstadoActivo;

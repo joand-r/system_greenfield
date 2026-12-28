@@ -20,7 +20,9 @@ interface InformacionBasicaSectionProps {
     lugar_id: string;
     marca_id: string;
     proveedor_id: string;
+    cantidad: string;
   };
+  esMenor: boolean;
   onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => void;
   onLugarChange: (lugarId: string) => void;
   onMarcaChange: (marcaId: string) => void;
@@ -40,6 +42,7 @@ interface InformacionBasicaSectionProps {
 
 export const InformacionBasicaSection: React.FC<InformacionBasicaSectionProps> = ({
   formData,
+  esMenor,
   onChange,
   onLugarChange,
   onMarcaChange,
@@ -148,6 +151,26 @@ export const InformacionBasicaSection: React.FC<InformacionBasicaSectionProps> =
               type="proveedor"
               onChange={onProveedorChange}
               onCreated={onReloadSelects}
+            />
+          </div>
+        )}
+
+        {esMenor && (
+          <div>
+            <label htmlFor="cantidad" className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
+              Cantidad <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="number"
+              min={1}
+              step={1}
+              name="cantidad"
+              id="cantidad"
+              value={formData.cantidad}
+              onChange={onChange}
+              required
+              placeholder="Ej: 10"
+              className="campo"
             />
           </div>
         )}

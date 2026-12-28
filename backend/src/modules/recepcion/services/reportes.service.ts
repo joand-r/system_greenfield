@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PermisosService } from '@/modules/administracion/permisos/services/permisos.service';
 import { Fila } from '@/database/fila';
+import { PERMISO_FAMILIA } from '@/common/tipos/personal';
 import { hoyBolivia } from '../../propiedades/domain/validadores';
 import { esFechaIso } from '../domain/fechas';
 import { DocumentosRepository } from '../repositories/documentos.repository';
@@ -36,7 +37,8 @@ export class ReportesService {
     private readonly documentos: DocumentosRepository,
   ) {}
 
-  async datos(f: { desde?: string; hasta?: string }) {
+  async datos(u: Usuario, f: { desde?: string; hasta?: string }) {
+    const conFamilia = await this.permisos.tieneAcceso(u.id, PERMISO_FAMILIA);
     const hasta = esFechaIso(f.hasta) ? f.hasta : hoyBolivia();
     const desde = esFechaIso(f.desde) ? f.desde : sumarDias(hasta, -29);
     const [docs, entradas, salidas, items, personal, contactos] = await Promise.all([
@@ -44,7 +46,7 @@ export class ReportesService {
       this.repo.entradasDelPeriodo(desde, hasta, TOPE + 1),
       this.repo.salidasDelPeriodo(desde, hasta, TOPE + 1),
       this.repo.itemsConStock(),
-      this.repo.personalCompleto(),
+      this.repo.personalCompleto(conFamilia),
       this.repo.contactosCompletos(),
     ]);
     const corta = (r: Fila[]) => r.length > TOPE;
@@ -107,23 +109,36 @@ export class ReportesService {
     }
 
     if (vPer) {
-      const r = await this.repo.personalActivoParaInicio();
+      const r = await this.repo.personalActivoParaInicio(await this.permisos.tieneAcceso(u.id, PERMISO_FAMILIA));
       const cumples = r
         .filter((x) => x.nac)
         .map((x) => ({ id: x.id, nombre: x.nombre, cargo: x.cargo, fecha: x.nac, dias: diasParaCumple(x.nac, hoy) }))
         .filter((x) => x.dias <= DIAS_AVISO)
         .sort((a, b) => a.dias - b.dias);
-      const licencias = r
-        .filter((x) => x.lic)
-        .map((x) => ({ id: x.id, nombre: x.nombre, cargo: x.cargo, vence: x.lic, dias: diasEntre(x.lic, hoy) }))
+      const vencimientos = r
+        .flatMap((x) =>
+          [
+            { documento: 'Licencia', vence: x.lic },
+            { documento: 'Carnet', vence: x.carnet },
+          ]
+            .filter((d) => d.vence)
+            .map((d) => ({
+              id: x.id,
+              nombre: x.nombre,
+              cargo: x.cargo,
+              documento: d.documento,
+              vence: d.vence,
+              dias: diasEntre(d.vence, hoy),
+            })),
+        )
         .filter((x) => x.dias <= DIAS_AVISO)
         .sort((a, b) => a.dias - b.dias);
       salida.personal = {
         activos: r.length,
         cumples: cumples.slice(0, 6),
         cumplesTotal: cumples.length,
-        licencias: licencias.slice(0, 6),
-        licenciasTotal: licencias.length,
+        vencimientos: vencimientos.slice(0, 6),
+        vencimientosTotal: vencimientos.length,
         incompletas: r.filter((x) => !x.nac || !x.celular_personal || !x.emergencia_nombre).length,
       };
     }

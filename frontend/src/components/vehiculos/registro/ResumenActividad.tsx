@@ -70,7 +70,7 @@ export const ResumenActividad: React.FC<{ d: ResumenDatos }> = ({ d }) => {
         {d.tipo === 'MANTENIMIENTO' ? (
           <Dato etiqueta="Observación" valor={d.observacion} />
         ) : (
-          <Dato etiqueta="Motivo" valor={d.motivo} />
+          <Dato etiqueta={d.tipo === 'PRESTAMO' ? 'Nota' : 'Motivo'} valor={d.motivo} />
         )}
         {d.tipo === 'SINIESTRO' && <Dato etiqueta="Lugar" valor={d.lugar} />}
         {d.tipo === 'SINIESTRO' && <Dato etiqueta="Conductor" valor={d.conductor} />}

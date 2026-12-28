@@ -391,7 +391,9 @@ export const RegistrarActividadVehicularPage: React.FC = () => {
                       <CamposPeriodo value={periodo} onChange={cambiarPeriodo} errores={errores} ayudaFin="" />
                     )}
 
-                    <CampoFormulario etiqueta={tipo === 'SINIESTRO' ? 'Qué ocurrió' : 'Motivo'}>
+                    <CampoFormulario
+                      etiqueta={tipo === 'SINIESTRO' ? 'Qué ocurrió' : tipo === 'PRESTAMO' ? 'Nota' : 'Motivo'}
+                    >
                       <textarea
                         rows={3}
                         className="campo resize-none"

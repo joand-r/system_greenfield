@@ -49,7 +49,7 @@ export const LugaresPage: React.FC = () => {
     document.title = 'Lista de Lugares';
     cargarLugares();
     lineaService
-      .getPersonal()
+      .getPersonal({ asignable: true })
       .then((lista) =>
         setPersonal((lista || []).filter((p) => p.estado === 'ACTIVO').map((p) => ({ id: p.id, nombre: p.nombre }))),
       )

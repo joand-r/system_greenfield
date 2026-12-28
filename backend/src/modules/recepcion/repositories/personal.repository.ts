@@ -1,30 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '@/database/database.service';
 import { Fila } from '@/database/fila';
+import { COLUMNAS_FICHA, SET_FICHA, valoresFicha, type DatosFicha } from '../domain/ficha';
 
-const FICHA = `p.id::int AS id, p.nombre, d.nombre AS departamento, c.nombre AS cargo, p.estado, p.ci, p.zona,
-  to_char(p.fecha_nacimiento, 'YYYY-MM-DD') AS "fechaNacimiento", p.celular_personal AS "celularPersonal", p.celular_corporativo AS "celularCorporativo",
-  p.emergencia_nombre AS "emergenciaNombre", p.emergencia_telefono AS "emergenciaTelefono", to_char(p.licencia_vence, 'YYYY-MM-DD') AS "licenciaVence",
-  (p.carnet_pdf_id IS NOT NULL) AS "tieneCarnet", (p.licencia_pdf_id IS NOT NULL) AS "tieneLicencia"
-  FROM personal p JOIN cargo c ON c.id = p.cargo_id JOIN departamento d ON d.id = c.departamento_id`;
+const FICHA = `p.id::int AS id, p.nombre, d.nombre AS departamento, c.nombre AS cargo, p.estado, p.ci, p.zona, p.tipo, ${COLUMNAS_FICHA}
+  FROM personal p LEFT JOIN cargo c ON c.id = p.cargo_id LEFT JOIN departamento d ON d.id = c.departamento_id`;
 
 export type ColumnaDocumento = 'carnet_pdf_id' | 'licencia_pdf_id';
-
-export interface DatosFicha {
-  fechaNacimiento: string | null;
-  celularPersonal: string | null;
-  celularCorporativo: string | null;
-  emergenciaNombre: string | null;
-  emergenciaTelefono: string | null;
-  licenciaVence: string | null;
-}
 
 @Injectable()
 export class PersonalRepository {
   constructor(private readonly db: DatabaseService) {}
 
-  async listar(): Promise<Fila[]> {
-    const r = await this.db.query(`SELECT ${FICHA} ORDER BY (p.estado = 'ACTIVO') DESC, lower(p.nombre), p.id`);
+  async listar(conFamilia: boolean): Promise<Fila[]> {
+    const r = await this.db.query(
+      `SELECT ${FICHA} ${conFamilia ? '' : "WHERE p.tipo <> 'FAMILIA'"} ORDER BY (p.estado = 'ACTIVO') DESC, lower(p.nombre), p.id`,
+    );
     return r.rows;
   }
 
@@ -35,16 +26,8 @@ export class PersonalRepository {
 
   async actualizarFicha(id: number | null, v: DatosFicha): Promise<void> {
     await this.db.query(
-      `UPDATE personal SET fecha_nacimiento = $2, celular_personal = $3, celular_corporativo = $4, emergencia_nombre = $5, emergencia_telefono = $6, licencia_vence = $7, updated_at = CURRENT_TIMESTAMP WHERE id = $1`,
-      [
-        id,
-        v.fechaNacimiento,
-        v.celularPersonal,
-        v.celularCorporativo,
-        v.emergenciaNombre,
-        v.emergenciaTelefono,
-        v.licenciaVence,
-      ],
+      `UPDATE personal SET ${SET_FICHA}, updated_at = CURRENT_TIMESTAMP WHERE id = $1`,
+      valoresFicha(id, v),
     );
   }
 

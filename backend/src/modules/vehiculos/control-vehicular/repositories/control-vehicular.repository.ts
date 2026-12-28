@@ -77,8 +77,14 @@ export class ControlVehicularRepository {
 
   private async detalleDelTipo(tipo: TipoActividad, id: number) {
     if (tipo === 'PRESTAMO') {
-      const r = await this.db.query('SELECT km_devolucion FROM actividad_prestamo WHERE actividad_id = $1', [id]);
-      return { km_devolucion: r.rows[0]?.km_devolucion ?? null };
+      const r = await this.db.query(
+        'SELECT km_devolucion, observaciones_devolucion FROM actividad_prestamo WHERE actividad_id = $1',
+        [id],
+      );
+      return {
+        km_devolucion: r.rows[0]?.km_devolucion ?? null,
+        observaciones_devolucion: r.rows[0]?.observaciones_devolucion ?? null,
+      };
     }
     if (tipo === 'REVISION') {
       const r = await this.db.query(
@@ -221,7 +227,7 @@ export class ControlVehicularRepository {
                 v.id AS vehiculo_asignado_id, v.placa AS vehiculo_asignado
            FROM v_personal p
            LEFT JOIN v_vehiculos_control v ON v.asignado_personal_id = p.id
-          WHERE p.estado = 'ACTIVO' ORDER BY p.nombre`,
+          WHERE p.estado = 'ACTIVO' AND p.tipo <> 'FAMILIA' ORDER BY p.nombre`,
       ),
     ]);
     return {
@@ -456,7 +462,7 @@ export class ControlVehicularRepository {
   cerrar(
     tipo: TipoActividad,
     id: number,
-    d: { fecha_fin: string; hora_fin: string; km_devolucion?: number },
+    d: { fecha_fin: string; hora_fin: string; km_devolucion?: number; observaciones?: string },
     usuarioId?: number,
     ip?: string,
   ) {
@@ -464,8 +470,10 @@ export class ControlVehicularRepository {
       const tabla = { PRESTAMO: 'actividad_prestamo', MANTENIMIENTO: 'actividad_mantenimiento' }[tipo as string];
       if (tipo === 'PRESTAMO') {
         await c.query(
-          'UPDATE actividad_prestamo SET fecha_fin = $2, hora_fin = $3, km_devolucion = COALESCE($4, km_devolucion) WHERE actividad_id = $1',
-          [id, d.fecha_fin, d.hora_fin, d.km_devolucion ?? null],
+          `UPDATE actividad_prestamo
+              SET fecha_fin = $2, hora_fin = $3, km_devolucion = COALESCE($4, km_devolucion), observaciones_devolucion = $5
+            WHERE actividad_id = $1`,
+          [id, d.fecha_fin, d.hora_fin, d.km_devolucion ?? null, d.observaciones?.trim() || null],
         );
       } else {
         await c.query(`UPDATE ${tabla} SET fecha_fin = $2, hora_fin = $3 WHERE actividad_id = $1`, [

@@ -5,5 +5,4 @@ export const CARPETAS_IMAGEN = {
   ACTIVIDAD_VEHICULAR_LICENCIAS: 'greenfield/actividad-vehicular/licencias',
   ACTIVIDAD_VEHICULAR_SOLICITUDES: 'greenfield/actividad-vehicular/solicitudes',
   PERSONAL: 'agrosem/personal',
-  RECEPCION_DOCUMENTOS: 'greenfield/recepcion/documentos',
 } as const;

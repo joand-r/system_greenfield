@@ -40,7 +40,7 @@ export class EstadoRepository {
   }
 
   personal(): Promise<Fila[]> {
-    return this.filas(`SELECT id::int AS id, nombre FROM personal ORDER BY nombre`, []);
+    return this.filas(`SELECT id::int AS id, nombre FROM personal WHERE tipo <> 'FAMILIA' ORDER BY nombre`, []);
   }
 
   proveedores(): Promise<Fila[]> {

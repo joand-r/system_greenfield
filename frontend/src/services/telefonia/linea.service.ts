@@ -1,4 +1,6 @@
 import api from '../http/api';
+import type { TipoPersonal } from '../../utils/tipoPersonal';
+import type { DatosFicha, Persona } from '../recepcion/personal.service';
 
 export interface Telefonia {
   id: number;
@@ -27,8 +29,9 @@ export type EstadoPersonal = 'ACTIVO' | 'INACTIVO';
 export interface Personal {
   id: number;
   nombre: string;
-  departamento: string;
-  cargo: string;
+  departamento: string | null;
+  cargo: string | null;
+  tipo?: TipoPersonal;
   ci?: string | null;
   zona?: string | null;
   estado: EstadoPersonal;
@@ -393,18 +396,25 @@ export const lineaService = {
     return res.data?.data || res.data;
   },
 
-  getPersonal: async (): Promise<Personal[]> => {
-    const res = await api.get('/personal');
+  getPersonal: async (opciones?: { asignable?: boolean }): Promise<Personal[]> => {
+    const res = await api.get('/personal', { params: opciones?.asignable ? { asignable: 1 } : undefined });
     return res.data?.data || res.data || [];
+  },
+
+  getPersonalPorId: async (id: number): Promise<Persona> => {
+    const res = await api.get(`/personal/${id}`);
+    return res.data?.data || res.data;
   },
 
   createPersonal: async (payload: {
     nombre: string;
-    departamento: string;
-    cargo: string;
+    departamento?: string;
+    cargo?: string;
     ci?: string;
     zona?: string;
     estado?: EstadoPersonal;
+    tipo?: TipoPersonal;
+    ficha?: DatosFicha;
   }): Promise<Personal> => {
     const res = await api.post('/personal', payload);
     return res.data?.data || res.data;
@@ -419,6 +429,8 @@ export const lineaService = {
       ci?: string;
       zona?: string;
       estado?: EstadoPersonal;
+      tipo?: TipoPersonal;
+      ficha?: DatosFicha;
     },
   ): Promise<Personal> => {
     const res = await api.put(`/personal/${id}`, payload);

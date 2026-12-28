@@ -5,7 +5,7 @@ import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina';
 import { Campania, CenterTrials, trialsService } from '../../services/trials/trials.service';
 import { EditorCenter } from '../../components/trials/EditorCenter';
 import { CampaniasAdmin } from '../../components/trials/CampaniasAdmin';
-import { Chip } from '../../components/ui/Controles';
+import { Pestanas } from '../../components/ui/Pestanas';
 import { comoErrorApp } from '../../utils/errores';
 
 type Pestana = 'centers' | 'campanias';
@@ -59,24 +59,16 @@ export const TrialsConfiguracionPage: React.FC = () => {
         regresarA="/admin/trials"
       />
 
-      <div role="tablist" aria-label="Secciones" className="flex flex-wrap items-center gap-2">
-        {(
-          [
-            { k: 'centers', t: 'Centers, lotes y fases', i: VscMap },
-            { k: 'campanias', t: 'Campañas', i: VscCalendar },
-          ] as const
-        ).map((p) => (
-          <Chip
-            rol="tab"
-            activo={pestana === p.k}
-            className="gap-2 px-4 py-2"
-            key={p.k}
-            type="button"
-            onClick={() => setPestana(p.k)}
-          >
-            <p.i /> {p.t}
-          </Chip>
-        ))}
+      <div className="flex flex-wrap items-center gap-3">
+        <Pestanas<Pestana>
+          ariaLabel="Secciones"
+          valor={pestana}
+          onCambio={setPestana}
+          opciones={[
+            { id: 'centers', label: 'Centers, lotes y fases', icono: VscMap },
+            { id: 'campanias', label: 'Campañas', icono: VscCalendar },
+          ]}
+        />
         {pestana === 'centers' && centers.length > 1 && (
           <select
             aria-label="Center"

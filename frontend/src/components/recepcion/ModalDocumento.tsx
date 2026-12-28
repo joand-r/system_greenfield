@@ -6,7 +6,6 @@ import { Boton } from '../ui/Boton';
 import { SegmentedSwitch } from '../ui/SegmentedSwitch';
 import { FotosActividad, type FotoItem } from '../vehiculos/registro/FotosActividad';
 import { useToast } from '../../contexts/ToastContext';
-import { CARPETAS_IMAGEN } from '../../config';
 import { horaAhora, hoyISO } from '../../utils/fecha';
 import { documentoService, type Direccion, type OpcionesDocumento } from '../../services/recepcion/documento.service';
 import { comoErrorApp } from '../../utils/errores';
@@ -61,7 +60,7 @@ export const ModalDocumento: React.FC<Props> = ({ opciones, direccion = 'enviado
               recibidoPorId: Number(f.recibidoPorId),
               dirigidoAId: Number(f.dirigidoAId),
             }),
-        adjuntos: archivos.map((a) => a.url),
+        adjuntos: archivos.map((a) => a.ref ?? a.url),
       });
       toast.success(enviado ? 'Documento enviado registrado' : 'Documento recibido registrado');
       onGuardado();
@@ -158,7 +157,7 @@ export const ModalDocumento: React.FC<Props> = ({ opciones, direccion = 'enviado
             onChange={setArchivos}
             max={MAX_ARCHIVOS}
             etiqueta="PDF o JPG"
-            carpeta={CARPETAS_IMAGEN.RECEPCION_DOCUMENTOS}
+            subir={documentoService.subirArchivo}
           />
         </div>
       </div>

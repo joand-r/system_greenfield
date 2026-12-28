@@ -56,6 +56,14 @@ node tools/refactor/documentar-bd.mjs --url=postgres://postgres@127.0.0.1:5432/a
 
 El script se niega a conectarse a cualquier servidor que no sea local.
 
+## Tipos de personal
+
+`personal.tipo` vale `GREENFIELD` (en planilla), `EXTERNO` (mismos datos, fuera de planilla) o `FAMILIA` (familia de gerencia, dato sensible). Solo `FAMILIA` puede tener `cargo_id` vacío.
+
+Una persona `FAMILIA` solo puede ser titular de una línea. Para todo lo demás (vehículos, cajas, documentos, lugares, usuarios…) la base lo rechaza con triggers `trg_<tabla>_<columna>_sin_familia`, creados en la migración `20261228_160000_tipo_personal`.
+
+Si una tabla nueva referencia `personal`, debe crear su propio trigger con `trg_personal_sin_familia('<columna>')` (excepto líneas).
+
 ## Deuda conocida (decidida con el equipo)
 
 | Tema | Detalle | Decisión |

@@ -5,7 +5,7 @@ import { CapaLotes } from './CapasMapa';
 import { USO } from './geometria';
 
 import { Boton } from '../ui/Boton';
-import { Chip } from '../ui/Controles';
+import { Pestanas } from '../ui/Pestanas';
 
 export const VistaPreviaTrials: React.FC<{ onEntrar: () => void }> = ({ onEntrar }) => {
   const [centers, setCenters] = useState<CenterTrials[]>([]);
@@ -57,22 +57,17 @@ export const VistaPreviaTrials: React.FC<{ onEntrar: () => void }> = ({ onEntrar
   return (
     <div className="mx-auto w-full max-w-3xl pb-6">
       {centers.length > 1 && (
-        <div role="tablist" aria-label="Centers" className="mb-3 flex flex-wrap justify-center gap-2">
-          {centers.map((c) => (
-            <Chip
-              rol="tab"
-              activo={c.id === centerId}
-              key={c.id}
-              type="button"
-              onClick={() => {
-                setMapa(null);
-                setCenterId(c.id);
-              }}
-            >
-              {c.nombre}
-            </Chip>
-          ))}
-        </div>
+        <Pestanas<string>
+          centrado
+          ariaLabel="Centers"
+          className="mb-3"
+          valor={String(centerId)}
+          onCambio={(id) => {
+            setMapa(null);
+            setCenterId(Number(id));
+          }}
+          opciones={centers.map((c) => ({ id: String(c.id), label: c.nombre }))}
+        />
       )}
 
       <div

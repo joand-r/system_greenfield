@@ -1,4 +1,5 @@
 import React from 'react';
+import SearchableSelect from '@/components/ui/SearchableSelect';
 import {
   TipoActivo,
   ClasificacionActivo,
@@ -6,9 +7,27 @@ import {
   getNombreTipoActivo,
 } from '@/services/activos/activo.service';
 
+const TIPOS: TipoActivo[] = [
+  'EDIFICACION',
+  'ELECTRODOMESTICO',
+  'EQUIPO_CAMPO',
+  'HERRAMIENTA',
+  'MUEBLES_OFICINA',
+  'MUEBLES_HOGAR',
+  'UTENSILIO_EQUIPAMIENTO',
+  'EQUIPO_TECNOLOGICO',
+  'CELULAR',
+  'VEHICULO',
+  'MAQUINARIA',
+  'TERRENO',
+  'CONTENEDOR',
+  'EQUIPAMIENTO_ESTACION_SERVICIO',
+  'EQUIPAMIENTO_VEHICULO',
+];
+
 interface TipoClasificacionSectionProps {
   tipoActivo: TipoActivo | '';
-  onTipoChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
+  onTipoChange: (tipo: TipoActivo | '') => void;
   clasificacion: ClasificacionActivo;
   onClasificacionChange: (clasificacion: ClasificacionActivo) => void;
 }
@@ -27,29 +46,14 @@ export const TipoClasificacionSection: React.FC<TipoClasificacionSectionProps> =
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
-          <label htmlFor="tipo_activo" className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
-            Seleccione el Tipo de Activo <span className="text-red-500">*</span>
-          </label>
-          <select id="tipo_activo" value={tipoActivo} onChange={onTipoChange} required className="campo">
-            <option value="">-- Seleccione un tipo --</option>
-            <option value="EDIFICACION">{getNombreTipoActivo('EDIFICACION')}</option>
-            <option value="ELECTRODOMESTICO">{getNombreTipoActivo('ELECTRODOMESTICO')}</option>
-            <option value="EQUIPO_CAMPO">{getNombreTipoActivo('EQUIPO_CAMPO')}</option>
-            <option value="HERRAMIENTA">{getNombreTipoActivo('HERRAMIENTA')}</option>
-            <option value="MUEBLES_OFICINA">{getNombreTipoActivo('MUEBLES_OFICINA')}</option>
-            <option value="MUEBLES_HOGAR">{getNombreTipoActivo('MUEBLES_HOGAR')}</option>
-            <option value="UTENSILIO_EQUIPAMIENTO">{getNombreTipoActivo('UTENSILIO_EQUIPAMIENTO')}</option>
-            <option value="EQUIPO_TECNOLOGICO">{getNombreTipoActivo('EQUIPO_TECNOLOGICO')}</option>
-            <option value="CELULAR">{getNombreTipoActivo('CELULAR')}</option>
-            <option value="VEHICULO">{getNombreTipoActivo('VEHICULO')}</option>
-            <option value="MAQUINARIA">{getNombreTipoActivo('MAQUINARIA')}</option>
-            <option value="TERRENO">{getNombreTipoActivo('TERRENO')}</option>
-            <option value="CONTENEDOR">{getNombreTipoActivo('CONTENEDOR')}</option>
-            <option value="EQUIPAMIENTO_ESTACION_SERVICIO">
-              {getNombreTipoActivo('EQUIPAMIENTO_ESTACION_SERVICIO')}
-            </option>
-            <option value="EQUIPAMIENTO_VEHICULO">{getNombreTipoActivo('EQUIPAMIENTO_VEHICULO')}</option>
-          </select>
+          <SearchableSelect
+            label="Seleccione el Tipo de Activo"
+            placeholder="-- Seleccione un tipo --"
+            value={tipoActivo}
+            options={TIPOS.map((t) => ({ id: t, label: getNombreTipoActivo(t) }))}
+            required
+            onChange={(v) => onTipoChange(v as TipoActivo | '')}
+          />
         </div>
 
         <div>

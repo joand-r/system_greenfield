@@ -9,3 +9,7 @@ export interface CrearDocumentoDto {
   dirigidoAId?: unknown;
   adjuntos?: unknown;
 }
+
+export interface SubirArchivoDto {
+  file?: unknown;
+}

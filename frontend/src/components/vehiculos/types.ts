@@ -100,6 +100,7 @@ export interface VehiculoTercero {
 export interface ActividadDetalle extends ActividadResumen {
   fotos: FotoActividad[];
   km_devolucion?: number | null;
+  observaciones_devolucion?: string | null;
   accesorios?: AccesorioRevisado[];
   detalle_revision?: string | null;
   acta_firmada_url?: string | null;
@@ -245,6 +246,7 @@ export interface CerrarActividad {
   fecha_fin: string;
   hora_fin: string;
   km_devolucion?: number;
+  observaciones?: string;
 }
 
 export interface ValidarMantenimiento {

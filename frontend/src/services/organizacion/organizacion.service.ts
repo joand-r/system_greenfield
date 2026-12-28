@@ -9,6 +9,7 @@ export interface Cargo {
   nombre: string;
   estado: EstadoOrg;
   total_personal: number;
+  total_externos: number;
 }
 
 export interface Departamento {
@@ -16,6 +17,7 @@ export interface Departamento {
   nombre: string;
   estado: EstadoOrg;
   total_personal: number;
+  total_externos: number;
   cargos: Cargo[];
 }
 

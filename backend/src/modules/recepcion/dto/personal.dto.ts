@@ -4,6 +4,7 @@ export interface GuardarFichaDto {
   celularCorporativo?: unknown;
   emergenciaNombre?: unknown;
   emergenciaTelefono?: unknown;
+  carnetVence?: unknown;
   licenciaVence?: unknown;
 }
 

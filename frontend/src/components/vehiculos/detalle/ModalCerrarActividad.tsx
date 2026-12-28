@@ -19,6 +19,7 @@ export const ModalCerrarActividad: React.FC<Props> = ({ actividad, isOpen, onClo
   const [fecha, setFecha] = useState(hoyISO());
   const [hora, setHora] = useState(horaAhora());
   const [km, setKm] = useState(String(actividad.kilometraje));
+  const [observaciones, setObservaciones] = useState('');
   const [error, setError] = useState('');
   const esPrestamo = actividad.tipo === 'PRESTAMO';
   const verbo =
@@ -38,6 +39,7 @@ export const ModalCerrarActividad: React.FC<Props> = ({ actividad, isOpen, onClo
       fecha_fin: fecha,
       hora_fin: hora,
       km_devolucion: esPrestamo || actividad.tipo === 'MANTENIMIENTO' ? Number(km) : undefined,
+      observaciones: esPrestamo ? observaciones.trim() || undefined : undefined,
     });
   };
 
@@ -100,6 +102,17 @@ export const ModalCerrarActividad: React.FC<Props> = ({ actividad, isOpen, onClo
               setKm(e.target.value);
               setError('');
             }}
+          />
+        </CampoFormulario>
+      )}
+      {esPrestamo && (
+        <CampoFormulario etiqueta="Observaciones">
+          <textarea
+            rows={3}
+            maxLength={2000}
+            className="campo resize-none"
+            value={observaciones}
+            onChange={(e) => setObservaciones(e.target.value)}
           />
         </CampoFormulario>
       )}

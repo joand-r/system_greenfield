@@ -8,7 +8,7 @@ export interface DatosReporte {
   hasta: string;
   hoy: string;
   recortado: boolean;
-  documentos: (Omit<Documento, 'adjuntos'> & { archivos: number })[];
+  documentos: Documento[];
   entradas: {
     id: number;
     numero: string;
@@ -50,6 +50,7 @@ export interface DatosReporte {
     celularCorporativo: string | null;
     emergenciaNombre: string | null;
     emergenciaTelefono: string | null;
+    carnetVence: string | null;
     licenciaVence: string | null;
     tieneCarnet: boolean;
     tieneLicencia: boolean;
@@ -84,9 +85,9 @@ export interface InicioRecepcion {
     activos: number;
     incompletas: number;
     cumplesTotal: number;
-    licenciasTotal: number;
+    vencimientosTotal: number;
     cumples: { id: number; nombre: string; cargo: string; fecha: string; dias: number }[];
-    licencias: { id: number; nombre: string; cargo: string; vence: string; dias: number }[];
+    vencimientos: { id: number; nombre: string; cargo: string; documento: string; vence: string; dias: number }[];
   };
   contactos?: { total: number; porCategoria: Record<string, number> };
 }

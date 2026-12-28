@@ -56,6 +56,7 @@ export const RegistrarActivoPage: React.FC = () => {
     lugar_id: '',
     marca_id: '',
     proveedor_id: '',
+    cantidad: '1',
   });
 
   const [imagenPreview, setImagenPreview] = useState<string>('');
@@ -161,8 +162,7 @@ export const RegistrarActivoPage: React.FC = () => {
     }));
   };
 
-  const handleTipoChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const nuevoTipo = e.target.value as TipoActivo | '';
+  const handleTipoChange = (nuevoTipo: TipoActivo | '') => {
     setTipoActivo(nuevoTipo);
 
     if (nuevoTipo === 'TERRENO') {
@@ -294,6 +294,7 @@ export const RegistrarActivoPage: React.FC = () => {
         nombre: formData.nombre,
         tipo_activo: tipoActivo,
         clasificacion,
+        cantidad: clasificacion === 'MENOR' ? Math.max(1, parseInt(formData.cantidad, 10) || 1) : undefined,
         serie: formData.serie || undefined,
         imagen: formData.imagen || undefined,
         estado: formData.estado as EstadoActivo,
@@ -349,6 +350,7 @@ export const RegistrarActivoPage: React.FC = () => {
 
             <InformacionBasicaSection
               formData={formData}
+              esMenor={clasificacion === 'MENOR'}
               onChange={handleChange}
               onLugarChange={(id) => {
                 cargarCodigoProximo(id);

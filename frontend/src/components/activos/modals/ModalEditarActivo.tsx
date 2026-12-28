@@ -28,6 +28,7 @@ export interface EditActivoFormData {
   lugar_id: string;
   marca_id: string;
   proveedor_id: string;
+  cantidad: string;
 }
 
 interface ModalEditarActivoProps {
@@ -268,6 +269,24 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                     </select>
                   </div>
                 </div>
+                {formData.clasificacion === 'MENOR' && (
+                  <div>
+                    <label className="block text-xs font-bold text-black dark:text-white mb-1.5">
+                      Cantidad <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      aria-label="Cantidad"
+                      type="number"
+                      min={1}
+                      step={1}
+                      name="cantidad"
+                      value={formData.cantidad}
+                      onChange={handleInputChange}
+                      required
+                      className="campo"
+                    />
+                  </div>
+                )}
                 <div>
                   <label className="block text-xs font-bold text-black dark:text-white mb-1.5">Descripción</label>
                   <textarea

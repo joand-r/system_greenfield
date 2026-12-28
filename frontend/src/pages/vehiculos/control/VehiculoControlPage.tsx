@@ -20,7 +20,7 @@ import { solicitudService } from '../../../services/vehiculos/solicitudes.servic
 import { useToast } from '../../../contexts/ToastContext';
 import { useAuth } from '../../../contexts/AuthContext';
 import { Boton } from '../../../components/ui/Boton';
-import { Chip } from '../../../components/ui/Controles';
+import { Pestanas } from '../../../components/ui/Pestanas';
 
 const Dato: React.FC<{ etiqueta: string; valor?: React.ReactNode }> = ({ etiqueta, valor }) => (
   <div>
@@ -178,18 +178,17 @@ export const VehiculoControlPage: React.FC = () => {
       <section className="tarjeta p-5 sm:p-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-titulo text-lg font-bold text-black dark:text-white">Actividad vehicular</h2>
-          <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filtrar por tipo">
-            {[{ value: '' as const, label: 'Todas' }, ...TIPOS_ACTIVIDAD].map((t) => (
-              <Chip
-                rol="tab"
-                activo={filtroTipo === t.value}
-                key={t.value || 'todas'}
-                onClick={() => setFiltroTipo(t.value)}
-              >
-                {t.label}
-              </Chip>
-            ))}
-            <span className="ml-1 text-xs font-semibold text-body-color dark:text-body-color-dark">
+          <div className="flex flex-wrap items-center gap-3">
+            <Pestanas<string>
+              ariaLabel="Filtrar por tipo"
+              valor={filtroTipo}
+              onCambio={(t) => setFiltroTipo(t as typeof filtroTipo)}
+              opciones={[{ value: '' as const, label: 'Todas' }, ...TIPOS_ACTIVIDAD].map((t) => ({
+                id: t.value,
+                label: t.label,
+              }))}
+            />
+            <span className="text-xs font-semibold text-body-color dark:text-body-color-dark">
               {actividades.length} {actividades.length === 1 ? 'actividad' : 'actividades'}
             </span>
           </div>

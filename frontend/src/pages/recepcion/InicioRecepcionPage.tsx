@@ -73,12 +73,12 @@ export const InicioRecepcionPage: React.FC = () => {
             {d.personal && (
               <Kpi
                 icono={VscCreditCard}
-                etiqueta="Licencias por atender"
-                valor={d.personal.licenciasTotal}
+                etiqueta="Documentos por vencer"
+                valor={d.personal.vencimientosTotal}
                 tono={
-                  d.personal.licencias.some((l) => l.dias < 0)
+                  d.personal.vencimientos.some((l) => l.dias < 0)
                     ? 'error'
-                    : d.personal.licenciasTotal
+                    : d.personal.vencimientosTotal
                       ? 'aviso'
                       : 'normal'
                 }
@@ -193,22 +193,22 @@ export const InicioRecepcionPage: React.FC = () => {
             )}
             {d.personal && (
               <Panel
-                titulo="Licencias de conducir"
+                titulo="Carnets y licencias"
                 subtitulo="Vencidas o por vencer en 30 días"
                 derecha={<Ver a="/admin/recepcion/personal" />}
               >
-                {d.personal.licencias.length === 0 ? (
-                  <SinDatosProp texto="No hay licencias por atender." />
+                {d.personal.vencimientos.length === 0 ? (
+                  <SinDatosProp texto="No hay carnets ni licencias por atender." />
                 ) : (
                   <ul className="divide-y divide-stroke dark:divide-white/10">
-                    {d.personal.licencias.map((p) => (
+                    {d.personal.vencimientos.map((p) => (
                       <Fila
-                        key={p.id}
+                        key={`${p.id}-${p.documento}`}
                         a={p.nombre}
-                        b={`Vence ${fechaCorta(p.vence)}`}
+                        b={`${p.documento} · vence ${fechaCorta(p.vence)}`}
                         c={
                           <EstadoPill tono={p.dias < 0 ? 'peligro' : 'aviso'}>
-                            {p.dias < 0 ? `Vencida hace ${-p.dias} d` : cuando(p.dias)}
+                            {p.dias < 0 ? `Vencido hace ${-p.dias} d` : cuando(p.dias)}
                           </EstadoPill>
                         }
                       />

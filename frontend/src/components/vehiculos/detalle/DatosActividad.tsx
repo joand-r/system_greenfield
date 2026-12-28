@@ -93,7 +93,9 @@ export const DatosActividad: React.FC<{ a: ActividadDetalle }> = ({ a }) => {
           ? 'Motivo de la baja'
           : esIncidencia
             ? 'Descripción'
-            : 'Motivo';
+            : a.tipo === 'PRESTAMO'
+              ? 'Nota'
+              : 'Motivo';
 
   return (
     <div className="space-y-6">
@@ -216,6 +218,12 @@ export const DatosActividad: React.FC<{ a: ActividadDetalle }> = ({ a }) => {
       {(a.motivo || a.observacion) && !esEntrega && (
         <Nota titulo={tituloTexto} tono={esSiniestro ? 'peligro' : a.tipo === 'MANTENIMIENTO' ? 'aviso' : 'neutro'}>
           {a.observacion || a.motivo}
+        </Nota>
+      )}
+
+      {a.tipo === 'PRESTAMO' && a.observaciones_devolucion && (
+        <Nota titulo="Observaciones al devolver" tono="aviso">
+          {a.observaciones_devolucion}
         </Nota>
       )}
 

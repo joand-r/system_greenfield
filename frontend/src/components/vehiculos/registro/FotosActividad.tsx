@@ -13,7 +13,10 @@ import { comoErrorApp } from '../../../utils/errores';
 export interface FotoItem {
   id: string;
   url: string;
+  ref?: string;
 }
+
+export type SubidaArchivo = (archivo: File) => Promise<{ url: string; ref?: string }>;
 
 interface Props {
   fotos: FotoItem[];
@@ -21,6 +24,7 @@ interface Props {
   max?: number;
   etiqueta?: string;
   carpeta?: string;
+  subir?: SubidaArchivo;
 }
 
 export const FotosActividad: React.FC<Props> = ({
@@ -29,6 +33,7 @@ export const FotosActividad: React.FC<Props> = ({
   max = MAX_FOTOS,
   etiqueta = 'Fotos de partes',
   carpeta = CARPETAS_IMAGEN.ACTIVIDAD_VEHICULAR,
+  subir,
 }) => {
   const input = useRef<HTMLInputElement>(null);
   const toast = useToast();
@@ -47,10 +52,8 @@ export const FotosActividad: React.FC<Props> = ({
     const nuevas: FotoItem[] = [];
     for (const f of permitidos) {
       try {
-        nuevas.push({
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          url: await vehiculoService.subirFoto(f, carpeta),
-        });
+        const subido = subir ? await subir(f) : { url: await vehiculoService.subirFoto(f, carpeta) };
+        nuevas.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, ...subido });
       } catch (causa) {
         const e = comoErrorApp(causa);
         toast.error('No se pudo subir el archivo', e.message || f.name);

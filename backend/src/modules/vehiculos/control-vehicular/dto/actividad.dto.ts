@@ -180,6 +180,11 @@ export class CerrarActividadDto {
   @IsInt()
   @Min(0)
   km_devolucion?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000, { message: 'Las observaciones no pueden pasar de 2000 caracteres' })
+  observaciones?: string;
 }
 
 export class ValidarDetalleDto {

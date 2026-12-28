@@ -12,6 +12,7 @@ Documento de apoyo para ISO 27001/27002 (A.5.34 privacidad) y buenas prácticas 
 | Celular personal y corporativo | `personal.celular_personal`, `celular_corporativo` | Por permiso de módulo | Media |
 | Contacto de emergencia (nombre y teléfono) | `personal.emergencia_nombre`, `emergencia_telefono` | Por permiso de módulo | Alta (datos de terceros) |
 | Carnet de identidad (PDF) y licencia (PDF) | Cloudinary privado; en BD solo el identificador (`carnet_pdf_id`, `licencia_pdf_id`) | Por permiso de módulo | Alta |
+| Archivos de documentos de Recepción (PDF o foto) | Cloudinary privado; en BD solo la referencia `privado://…` (los anteriores siguen con enlace público) | Por permiso de módulo, aperturas auditadas | Media |
 | Vencimiento de licencia | `personal.licencia_vence` | Por permiso de módulo | Baja |
 | CI de personas externas (propiedades) | `prop_persona.ci` (único) | Por permiso de módulo | Alta |
 | CI de quien recibe una entrega | `actividad_entrega.receptor_ci` | Entregas de activos | Alta |
@@ -39,6 +40,10 @@ Documento de apoyo para ISO 27001/27002 (A.5.34 privacidad) y buenas prácticas 
 | Respaldo en GitHub | 14 días | Configurado (`retention-days: 14`) |
 | PDF de carnet/licencia | Mientras la persona esté activa | Pendiente definir purga al dar de baja |
 | Suscripciones push vencidas | Hasta que el servicio devuelva 404/410 | Se borran automáticamente |
+
+### Familia de gerencia
+
+Las personas de tipo `FAMILIA` son un dato sensible: solo se ven con el permiso `rec_personal_familia` (por defecto, Administrador), salvo en Telefonía, donde pueden ser titulares de línea. No pueden tener usuario, vehículo, caja ni documentos.
 
 ## 4. Pendientes para el responsable de datos
 

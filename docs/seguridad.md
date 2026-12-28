@@ -16,7 +16,7 @@ Estado al cierre de la Etapa 6. Cubre OWASP Top 10, ASVS nivel 2 y los controles
 | API | Cabeceras: `nosniff`, `X-Frame-Options: DENY`, CSP restrictiva, `Cache-Control: no-store`, `Referrer-Policy`, `Permissions-Policy`, HSTS en producción; sin `X-Powered-By` | `cabeceras-seguridad.middleware.ts` |
 | Entrada | `ValidationPipe` con lista blanca; los envíos de imágenes y PDF tienen DTO | `main.ts`, `upload.dto.ts` |
 | Archivos | Solo se aceptan imágenes en data URI (JPG, PNG, WEBP, GIF) y se comprueba el contenido real; ya no se aceptan rutas ni URLs | `formatos.ts`, `upload.service.ts` |
-| Archivos | PDF de carnet, licencia y recepción en Cloudinary tipo `authenticated`, con enlace que vence en 5 minutos | `upload.service.ts` |
+| Archivos | Carnet, licencia y archivos de los documentos de Recepción en Cloudinary tipo `authenticated`; el enlace vence en 5 minutos (carnet y licencia) o 15 (documentos) y cada apertura queda auditada | `upload.service.ts`, `documentos.service.ts` |
 | Base de datos | Consultas parametrizadas; TLS con verificación de certificado en Neon (se puede forzar con `DB_SSL_VERIFICAR`) | `base-datos.config.ts` |
 | Frontend | El reporte imprimible de líneas escapa todos los datos antes de armar el HTML | `utils/html.ts`, `reporteLineas.ts` |
 | Frontend | `_headers` de Cloudflare: HSTS, `Permissions-Policy`, COOP y CSP en modo solo reporte | `frontend/public/_headers` |

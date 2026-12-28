@@ -33,12 +33,13 @@ export class ReportesRepository {
     return r.rows;
   }
 
-  async personalCompleto(): Promise<Fila[]> {
+  async personalCompleto(conFamilia: boolean): Promise<Fila[]> {
     const r = await this.db.query(
-      `SELECT p.id::int AS id, p.nombre, d.nombre AS departamento, c.nombre AS cargo, p.estado, p.ci, to_char(p.fecha_nacimiento, 'YYYY-MM-DD') AS "fechaNacimiento",
+      `SELECT p.id::int AS id, p.nombre, d.nombre AS departamento, c.nombre AS cargo, p.estado, p.ci, p.tipo, to_char(p.fecha_nacimiento, 'YYYY-MM-DD') AS "fechaNacimiento",
                 p.celular_personal AS "celularPersonal", p.celular_corporativo AS "celularCorporativo", p.emergencia_nombre AS "emergenciaNombre", p.emergencia_telefono AS "emergenciaTelefono",
-                to_char(p.licencia_vence, 'YYYY-MM-DD') AS "licenciaVence", (p.carnet_pdf_id IS NOT NULL) AS "tieneCarnet", (p.licencia_pdf_id IS NOT NULL) AS "tieneLicencia"
-           FROM personal p JOIN cargo c ON c.id = p.cargo_id JOIN departamento d ON d.id = c.departamento_id ORDER BY lower(p.nombre)`,
+                to_char(p.carnet_vence, 'YYYY-MM-DD') AS "carnetVence", to_char(p.licencia_vence, 'YYYY-MM-DD') AS "licenciaVence", (p.carnet_pdf_id IS NOT NULL) AS "tieneCarnet", (p.licencia_pdf_id IS NOT NULL) AS "tieneLicencia"
+           FROM personal p LEFT JOIN cargo c ON c.id = p.cargo_id LEFT JOIN departamento d ON d.id = c.departamento_id
+          ${conFamilia ? '' : "WHERE p.tipo <> 'FAMILIA'"} ORDER BY lower(p.nombre)`,
     );
     return r.rows;
   }
@@ -82,10 +83,10 @@ export class ReportesRepository {
     return r.rows[0];
   }
 
-  async personalActivoParaInicio(): Promise<Fila[]> {
+  async personalActivoParaInicio(conFamilia: boolean): Promise<Fila[]> {
     const r = await this.db.query(
-      `SELECT p.id::int AS id, p.nombre, c.nombre AS cargo, to_char(p.fecha_nacimiento, 'YYYY-MM-DD') AS nac, to_char(p.licencia_vence, 'YYYY-MM-DD') AS lic, p.celular_personal, p.emergencia_nombre
-           FROM personal p JOIN cargo c ON c.id = p.cargo_id WHERE p.estado = 'ACTIVO'`,
+      `SELECT p.id::int AS id, p.nombre, c.nombre AS cargo, to_char(p.fecha_nacimiento, 'YYYY-MM-DD') AS nac, to_char(p.carnet_vence, 'YYYY-MM-DD') AS carnet, to_char(p.licencia_vence, 'YYYY-MM-DD') AS lic, p.celular_personal, p.emergencia_nombre
+           FROM personal p LEFT JOIN cargo c ON c.id = p.cargo_id WHERE p.estado = 'ACTIVO' ${conFamilia ? '' : "AND p.tipo <> 'FAMILIA'"}`,
     );
     return r.rows;
   }

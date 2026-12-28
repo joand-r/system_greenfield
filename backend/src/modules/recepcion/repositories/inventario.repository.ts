@@ -50,7 +50,7 @@ export class RecInventarioRepository {
 
   async personalActivo(): Promise<Fila[]> {
     const r = await this.db.query(
-      `SELECT id::int AS id, nombre FROM personal WHERE estado = 'ACTIVO' ORDER BY lower(nombre)`,
+      `SELECT id::int AS id, nombre FROM personal WHERE estado = 'ACTIVO' AND tipo <> 'FAMILIA' ORDER BY lower(nombre)`,
     );
     return r.rows;
   }

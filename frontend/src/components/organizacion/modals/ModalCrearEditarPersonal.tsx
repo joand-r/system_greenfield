@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { organizacionService, Departamento } from '@/services/organizacion/organizacion.service';
 import { Personal } from '@/services/telefonia/linea.service';
+import { ETIQUETA_TIPO, type TipoPersonal } from '@/utils/tipoPersonal';
 import { VscClose } from 'react-icons/vsc';
 
 import { Boton, BotonIcono } from '../../ui/Boton';
@@ -12,6 +13,7 @@ type DatosPersonal = {
   ci?: string;
   zona?: string;
   estado?: 'ACTIVO' | 'INACTIVO';
+  tipo?: TipoPersonal;
 };
 
 interface ModalCrearEditarPersonalProps<T extends DatosPersonal> {
@@ -23,6 +25,7 @@ interface ModalCrearEditarPersonalProps<T extends DatosPersonal> {
   onSubmit: (e: React.FormEvent) => Promise<void>;
   onClose: () => void;
   guardando?: boolean;
+  tiposDisponibles?: TipoPersonal[];
 }
 
 export function ModalCrearEditarPersonal<T extends DatosPersonal>({
@@ -34,6 +37,7 @@ export function ModalCrearEditarPersonal<T extends DatosPersonal>({
   onSubmit,
   onClose,
   guardando = false,
+  tiposDisponibles = ['GREENFIELD', 'EXTERNO'],
 }: ModalCrearEditarPersonalProps<T>) {
   const [catalogo, setCatalogo] = useState<Departamento[]>([]);
 
@@ -47,6 +51,7 @@ export function ModalCrearEditarPersonal<T extends DatosPersonal>({
 
   if (!isOpen) return null;
 
+  const esFamilia = formData.tipo === 'FAMILIA';
   const departamentoActual = catalogo.find((d) => d.nombre === formData.departamento);
   const departamentos = catalogo.filter((d) => d.estado === 'ACTIVO' || d.nombre === formData.departamento);
   const cargos = (departamentoActual?.cargos || []).filter((c) => c.estado === 'ACTIVO' || c.nombre === formData.cargo);
@@ -90,50 +95,77 @@ export function ModalCrearEditarPersonal<T extends DatosPersonal>({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-black dark:text-white mb-1.5">
-                Departamento / Área <span className="text-red-500">*</span>
-              </label>
+              <label className="block text-xs font-bold text-black dark:text-white mb-1.5">Tipo</label>
               <select
-                aria-label="Departamento / Área"
-                value={formData.departamento}
-                onChange={(e) => setFormData((prev) => ({ ...prev, departamento: e.target.value, cargo: '' }))}
-                required
+                aria-label="Tipo de personal"
+                value={formData.tipo || 'GREENFIELD'}
+                onChange={(e) => setFormData((prev) => ({ ...prev, tipo: e.target.value as TipoPersonal }))}
                 className="campo"
               >
-                <option value="">-- Selecciona el departamento --</option>
-                {departamentos.map((d) => (
-                  <option key={d.id} value={d.nombre}>
-                    {d.nombre}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-black dark:text-white mb-1.5">
-                Cargo / Función <span className="text-red-500">*</span>
-              </label>
-              <select
-                aria-label="Cargo / Función"
-                value={formData.cargo}
-                onChange={(e) => setFormData((prev) => ({ ...prev, cargo: e.target.value }))}
-                required
-                disabled={!formData.departamento}
-                className="campo"
-              >
-                <option value="">
-                  {formData.departamento ? '-- Selecciona el cargo --' : 'Primero elige el departamento'}
-                </option>
-                {cargos.map((c) => (
-                  <option key={c.id} value={c.nombre}>
-                    {c.nombre}
+                {[...new Set<TipoPersonal>([...tiposDisponibles, formData.tipo || 'GREENFIELD'])].map((t) => (
+                  <option key={t} value={t}>
+                    {ETIQUETA_TIPO[t]}
                   </option>
                 ))}
               </select>
               <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
-                ¿No está? Agrégalo en Gestión → Departamentos y cargos.
+                {esFamilia
+                  ? 'Familia de gerencia: no se pide departamento ni cargo y solo se puede elegir en Telefonía.'
+                  : formData.tipo === 'EXTERNO'
+                    ? 'Externo: igual que el personal de Greenfield, pero no entra a planilla.'
+                    : 'Greenfield: personal en planilla.'}
               </p>
             </div>
+
+            {!esFamilia && (
+              <>
+                <div>
+                  <label className="block text-xs font-bold text-black dark:text-white mb-1.5">
+                    Departamento / Área <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    aria-label="Departamento / Área"
+                    value={formData.departamento}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, departamento: e.target.value, cargo: '' }))}
+                    required
+                    className="campo"
+                  >
+                    <option value="">-- Selecciona el departamento --</option>
+                    {departamentos.map((d) => (
+                      <option key={d.id} value={d.nombre}>
+                        {d.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-black dark:text-white mb-1.5">
+                    Cargo / Función <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    aria-label="Cargo / Función"
+                    value={formData.cargo}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, cargo: e.target.value }))}
+                    required
+                    disabled={!formData.departamento}
+                    className="campo"
+                  >
+                    <option value="">
+                      {formData.departamento ? '-- Selecciona el cargo --' : 'Primero elige el departamento'}
+                    </option>
+                    {cargos.map((c) => (
+                      <option key={c.id} value={c.nombre}>
+                        {c.nombre}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+                    ¿No está? Agrégalo en Gestión → Departamentos y cargos.
+                  </p>
+                </div>
+              </>
+            )}
 
             <div className="grid grid-cols-2 gap-4">
               <div>
@@ -147,17 +179,19 @@ export function ModalCrearEditarPersonal<T extends DatosPersonal>({
                   className="campo"
                 />
               </div>
-              <div>
-                <label className="block text-xs font-bold text-black dark:text-white mb-1.5">Zona asignada</label>
-                <input
-                  aria-label="Zona asignada"
-                  type="text"
-                  value={formData.zona || ''}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, zona: e.target.value }))}
-                  placeholder="Ej: La Paz - Zona Sur"
-                  className="campo"
-                />
-              </div>
+              {!esFamilia && (
+                <div>
+                  <label className="block text-xs font-bold text-black dark:text-white mb-1.5">Zona asignada</label>
+                  <input
+                    aria-label="Zona asignada"
+                    type="text"
+                    value={formData.zona || ''}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, zona: e.target.value }))}
+                    placeholder="Ej: La Paz - Zona Sur"
+                    className="campo"
+                  />
+                </div>
+              )}
             </div>
             <p className="-mt-2 text-[11px] text-gray-500 dark:text-gray-400">
               Se usan en el acta de entrega de vehículo; también se pueden completar al hacer el acta.

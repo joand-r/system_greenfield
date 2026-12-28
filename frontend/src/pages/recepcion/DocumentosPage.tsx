@@ -110,9 +110,9 @@ export const DocumentosPage: React.FC = () => {
       titulo: 'Archivos',
       derecha: true,
       render: (d) =>
-        d.adjuntos.length ? (
+        d.archivos ? (
           <span className="inline-flex items-center gap-1 font-bold text-black dark:text-white">
-            <VscAttach className="h-4 w-4" /> {d.adjuntos.length}
+            <VscAttach className="h-4 w-4" /> {d.archivos}
           </span>
         ) : (
           <span className="text-body-color dark:text-body-color-dark">—</span>

@@ -119,7 +119,7 @@ export class SuperadminRepository {
     const r = await this.db.query(
       `SELECT p.id, p.nombre, p.cargo, p.departamento, p.ci, u.id AS usuario_id
          FROM v_personal p LEFT JOIN usuario u ON u.personal_id = p.id
-        WHERE p.estado = 'ACTIVO' OR u.id IS NOT NULL
+        WHERE (p.estado = 'ACTIVO' OR u.id IS NOT NULL) AND p.tipo <> 'FAMILIA'
         ORDER BY p.nombre`,
     );
     return r.rows;

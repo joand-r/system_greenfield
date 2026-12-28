@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsOptional, IsString, IsNumber } from 'class-validator';
+import { IsInt, IsNotEmpty, IsOptional, IsString, IsNumber, Max, Min } from 'class-validator';
 import { TipoActivo, EstadoActivo, ClasificacionActivo } from '../entities/activo.entity';
 
 export class CreateActivoDto {
@@ -13,6 +13,12 @@ export class CreateActivoDto {
   @IsOptional()
   @IsString()
   clasificacion?: ClasificacionActivo;
+
+  @IsOptional()
+  @IsInt({ message: 'La cantidad debe ser un número entero' })
+  @Min(1, { message: 'La cantidad mínima es 1' })
+  @Max(100000, { message: 'La cantidad es demasiado grande' })
+  cantidad?: number;
 
   @IsOptional()
   @IsString()

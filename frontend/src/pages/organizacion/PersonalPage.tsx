@@ -1,54 +1,47 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { EncabezadoPagina } from '@/components/ui/EncabezadoPagina';
-import { useLoading } from '@/contexts/LoadingContext';
-import { lineaService, Personal, EstadoPersonal } from '@/services/telefonia/linea.service';
+import { lineaService, Personal } from '@/services/telefonia/linea.service';
 import InfoModal from '@/components/ui/InfoModal';
-import { useToast } from '@/contexts/ToastContext';
-import { ModalCrearEditarPersonal } from '@/components/organizacion/modals';
 import { useModalState } from '@/hooks';
 import { TablaDatos, EstadoPill } from '@/components/ui/TablaDatos';
 import { VscOrganization } from 'react-icons/vsc';
+import { Pestanas } from '../../components/ui/Pestanas';
+import { InsigniaTipoPersonal } from '../../components/organizacion/InsigniaTipoPersonal';
+import { ModalPersonal } from '../../components/personal/ModalPersonal';
+import { useAuth } from '../../contexts/AuthContext';
+import { ETIQUETA_TIPO_PLURAL, PERMISO_FAMILIA, tiposVisibles, type TipoPersonal } from '../../utils/tipoPersonal';
 
 import { BotonNuevo } from '../../components/ui/Boton';
 import { BotonEditar } from '../../components/ui/TablaDatos';
 import { comoErrorApp } from '../../utils/errores';
 
 export const PersonalPage: React.FC = () => {
-  const { showLoading, hideLoading } = useLoading();
-  const toast = useToast();
+  const { tienePermiso } = useAuth();
+  const tiposAbiertos = tiposVisibles(tienePermiso(PERMISO_FAMILIA));
+  const [filtroTipo, setFiltroTipo] = useState<TipoPersonal | 'TODOS'>('TODOS');
 
   const [personalList, setPersonalList] = useState<Personal[]>([]);
   const [filtroDepartamento, setFiltroDepartamento] = useState('');
   const [error, setError] = useState('');
 
-  const modalEdicion = useModalState<Personal>();
-  const modalRegistro = useModalState();
+  const [editando, setEditando] = useState<{ persona: Personal | null } | null>(null);
   const modalInfo = useModalState();
 
-  const [datosRegistro, setDatosRegistro] = useState({
-    nombre: '',
-    departamento: '',
-    cargo: '',
-    ci: '',
-    zona: '',
-    estado: 'ACTIVO' as EstadoPersonal,
-  });
-
-  const [datosEdicion, setDatosEdicion] = useState({
-    nombre: '',
-    departamento: '',
-    cargo: '',
-    ci: '',
-    zona: '',
-    estado: 'ACTIVO' as EstadoPersonal,
-  });
+  const visibles = useMemo(
+    () => personalList.filter((p) => tiposAbiertos.includes(p.tipo ?? 'GREENFIELD')),
+    [personalList, tiposAbiertos],
+  );
 
   const departamentos = useMemo(() => {
-    const deps = new Set(personalList.map((p) => p.departamento).filter(Boolean));
+    const deps = new Set(visibles.map((p) => p.departamento).filter((d): d is string => !!d));
     return Array.from(deps);
-  }, [personalList]);
+  }, [visibles]);
 
-  const personalFiltrado = personalList.filter((p) => !filtroDepartamento || p.departamento === filtroDepartamento);
+  const personalFiltrado = visibles.filter(
+    (p) =>
+      (filtroTipo === 'TODOS' || (p.tipo ?? 'GREENFIELD') === filtroTipo) &&
+      (!filtroDepartamento || p.departamento === filtroDepartamento),
+  );
 
   const [cargando, setCargando] = useState(true);
 
@@ -71,87 +64,6 @@ export const PersonalPage: React.FC = () => {
     }
   };
 
-  const abrirModalRegistro = () => {
-    setDatosRegistro({
-      nombre: '',
-      departamento: '',
-      cargo: '',
-      ci: '',
-      zona: '',
-      estado: 'ACTIVO',
-    });
-    modalRegistro.open();
-  };
-
-  const abrirModalEdicion = (p: Personal) => {
-    setDatosEdicion({
-      nombre: p.nombre,
-      departamento: p.departamento,
-      cargo: p.cargo,
-      ci: p.ci || '',
-      zona: p.zona || '',
-      estado: p.estado,
-    });
-    modalEdicion.open(p);
-  };
-
-  const handleRegistroSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!datosRegistro.nombre.trim() || !datosRegistro.departamento.trim() || !datosRegistro.cargo.trim()) {
-      toast.error('Campos requeridos', 'Por favor completa el nombre, departamento y cargo');
-      return;
-    }
-
-    showLoading();
-    try {
-      await lineaService.createPersonal({
-        nombre: datosRegistro.nombre.trim(),
-        departamento: datosRegistro.departamento.trim(),
-        cargo: datosRegistro.cargo.trim(),
-        ci: datosRegistro.ci.trim() || undefined,
-        zona: datosRegistro.zona.trim() || undefined,
-        estado: datosRegistro.estado,
-      });
-      toast.success('Personal registrado', 'El colaborador ha sido registrado exitosamente');
-      modalRegistro.close();
-      cargarPersonal();
-    } catch (causa) {
-      const err = comoErrorApp(causa);
-      toast.error('Error al registrar', err.message || 'No se pudo registrar el personal');
-    } finally {
-      hideLoading();
-    }
-  };
-
-  const handleEdicionSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!modalEdicion.data) return;
-    if (!datosEdicion.nombre.trim() || !datosEdicion.departamento.trim() || !datosEdicion.cargo.trim()) {
-      toast.error('Campos requeridos', 'Por favor completa todos los campos obligatorios');
-      return;
-    }
-
-    showLoading();
-    try {
-      await lineaService.updatePersonal(modalEdicion.data.id, {
-        nombre: datosEdicion.nombre.trim(),
-        departamento: datosEdicion.departamento.trim(),
-        cargo: datosEdicion.cargo.trim(),
-        ci: datosEdicion.ci.trim(),
-        zona: datosEdicion.zona.trim(),
-        estado: datosEdicion.estado,
-      });
-      toast.success('Personal actualizado', 'Los datos han sido guardados exitosamente');
-      modalEdicion.close();
-      cargarPersonal();
-    } catch (causa) {
-      const err = comoErrorApp(causa);
-      toast.error('Error al actualizar', err.message || 'No se pudo actualizar el colaborador');
-    } finally {
-      hideLoading();
-    }
-  };
-
   return (
     <div className="space-y-6 font-fruitela">
       <EncabezadoPagina
@@ -159,7 +71,7 @@ export const PersonalPage: React.FC = () => {
         titulo="Personal de la Empresa"
         descripcion="Colaboradores de la empresa: departamento, cargo y disponibilidad"
         regresarA="/admin/panel"
-        acciones={<BotonNuevo onClick={abrirModalRegistro}>Nuevo colaborador</BotonNuevo>}
+        acciones={<BotonNuevo onClick={() => setEditando({ persona: null })}>Nuevo colaborador</BotonNuevo>}
       />
 
       <div className="space-y-6">
@@ -169,28 +81,6 @@ export const PersonalPage: React.FC = () => {
           </div>
         )}
 
-        <div className=" grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="tarjeta p-5">
-            <p className="text-[10px] font-semibold text-body-color dark:text-gray-400 uppercase tracking-wider">
-              Total Colaboradores
-            </p>
-            <p className="text-2xl font-bold text-primary">{personalList.length}</p>
-          </div>
-          <div className="tarjeta p-5">
-            <p className="text-[10px] font-semibold text-body-color dark:text-gray-400 uppercase tracking-wider">
-              Disponibles
-            </p>
-            <p className="text-2xl font-bold text-emerald-600">
-              {personalList.filter((p) => p.estado === 'ACTIVO').length}
-            </p>
-          </div>
-          <div className="tarjeta p-5">
-            <p className="text-[10px] font-semibold text-body-color dark:text-gray-400 uppercase tracking-wider">
-              Departamentos Registrados
-            </p>
-            <p className="text-2xl font-bold text-indigo-600">{departamentos.length}</p>
-          </div>
-        </div>
         <TablaDatos
           filas={personalFiltrado}
           cargando={cargando}
@@ -202,29 +92,47 @@ export const PersonalPage: React.FC = () => {
           nombre="colaboradores"
           colorFila={(p) => (p.estado === 'ACTIVO' ? 'ok' : 'neutro')}
           barra={
-            <select
-              value={filtroDepartamento}
-              onChange={(e) => setFiltroDepartamento(e.target.value)}
-              className="campo campo-sm"
-              aria-label="Filtrar por departamento"
-            >
-              <option value="">Todos los departamentos</option>
-              {departamentos.map((dep) => (
-                <option key={dep} value={dep}>
-                  {dep}
-                </option>
-              ))}
-            </select>
+            <div className="flex w-full flex-wrap items-center justify-between gap-3">
+              <Pestanas<TipoPersonal | 'TODOS'>
+                ariaLabel="Tipo de personal"
+                valor={filtroTipo}
+                onCambio={setFiltroTipo}
+                opciones={[
+                  { id: 'TODOS', label: 'Todos', cantidad: visibles.length },
+                  ...tiposAbiertos.map((t) => ({
+                    id: t,
+                    label: ETIQUETA_TIPO_PLURAL[t],
+                    cantidad: visibles.filter((p) => (p.tipo ?? 'GREENFIELD') === t).length,
+                  })),
+                ]}
+              />
+              <select
+                value={filtroDepartamento}
+                onChange={(e) => setFiltroDepartamento(e.target.value)}
+                className="campo campo-sm"
+                aria-label="Filtrar por departamento"
+              >
+                <option value="">Todos los departamentos</option>
+                {departamentos.map((dep) => (
+                  <option key={dep} value={dep}>
+                    {dep}
+                  </option>
+                ))}
+              </select>
+            </div>
           }
           columnas={[
             { titulo: 'Nombre Completo', render: (p) => <span className="text-sm font-bold">{p.nombre}</span> },
+            { titulo: 'Tipo', render: (p) => <InsigniaTipoPersonal tipo={p.tipo} /> },
             {
               titulo: 'Departamento',
-              render: (p) => <span className="font-semibold text-primary dark:text-white">{p.departamento}</span>,
+              render: (p) => (
+                <span className="font-semibold text-primary dark:text-white">{p.departamento ?? '—'}</span>
+              ),
             },
             {
               titulo: 'Cargo / Puesto',
-              render: (p) => <span className="text-body-color dark:text-gray-300">{p.cargo}</span>,
+              render: (p) => <span className="text-body-color dark:text-gray-300">{p.cargo ?? '—'}</span>,
             },
             {
               titulo: 'Estado',
@@ -235,28 +143,20 @@ export const PersonalPage: React.FC = () => {
               ),
             },
           ]}
-          acciones={(p) => <BotonEditar titulo="Editar Personal" onClick={() => abrirModalEdicion(p)} />}
+          acciones={(p) => <BotonEditar titulo="Editar Personal" onClick={() => setEditando({ persona: p })} />}
         />
       </div>
 
-      <ModalCrearEditarPersonal
-        isOpen={modalRegistro.isOpen}
-        modoEdicion={false}
-        formData={datosRegistro}
-        setFormData={setDatosRegistro}
-        onSubmit={handleRegistroSubmit}
-        onClose={modalRegistro.close}
-      />
-
-      <ModalCrearEditarPersonal
-        isOpen={modalEdicion.isOpen}
-        modoEdicion={true}
-        personalSeleccionado={modalEdicion.data}
-        formData={datosEdicion}
-        setFormData={setDatosEdicion}
-        onSubmit={handleEdicionSubmit}
-        onClose={modalEdicion.close}
-      />
+      {editando && (
+        <ModalPersonal
+          persona={editando.persona}
+          modo="gestion"
+          tiposDisponibles={tiposAbiertos}
+          tipoInicial={filtroTipo === 'TODOS' ? 'GREENFIELD' : filtroTipo}
+          onClose={() => setEditando(null)}
+          onCambio={cargarPersonal}
+        />
+      )}
 
       <InfoModal
         isOpen={modalInfo.isOpen}

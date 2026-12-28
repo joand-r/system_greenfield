@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, ParseIntPipe, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, ParseIntPipe, Query, UseGuards, Req } from '@nestjs/common';
 import { PersonalService } from '../services/personal.service';
 import { CreatePersonalDto } from '../dto/create-personal.dto';
 import { JwtAuthGuard } from '@/common/guards/jwt-auth.guard';
@@ -15,8 +15,8 @@ export class PersonalController {
   constructor(private readonly personalService: PersonalService) {}
 
   @Get()
-  async findAll() {
-    const data = await this.personalService.findAll();
+  async findAll(@Query('asignable') asignable?: string) {
+    const data = await this.personalService.findAll(asignable === '1');
     return { success: true, data };
   }
 

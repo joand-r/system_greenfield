@@ -4,7 +4,7 @@ import { camposActivo } from '@/modules/activos/activos/repositories/activo.camp
 
 test('camposActivo antepone la tabla a cada columna', () => {
   const columnas = camposActivo('a').split(', ');
-  assert.equal(columnas.length, 16);
+  assert.equal(columnas.length, 17);
   assert.ok(columnas.every((c) => c.startsWith('a.')));
 });
 

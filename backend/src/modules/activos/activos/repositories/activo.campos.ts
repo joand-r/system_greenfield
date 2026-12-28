@@ -15,6 +15,7 @@ const COLUMNAS = [
   'marca_id',
   'proveedor_id',
   'clasificacion',
+  'cantidad',
 ];
 
 export const camposActivo = (tabla: string): string => COLUMNAS.map((c) => `${tabla}.${c}`).join(', ');

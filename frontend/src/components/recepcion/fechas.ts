@@ -33,10 +33,12 @@ export const DIAS_AVISO = 30;
 
 export type EstadoLicencia = { tono: 'ok' | 'aviso' | 'peligro' | 'neutro'; texto: string };
 
-export const estadoLicencia = (iso?: string | null): EstadoLicencia => {
+export const estadoVencimiento = (iso?: string | null, femenino = true): EstadoLicencia => {
   if (!iso) return { tono: 'neutro', texto: 'Sin fecha' };
   const d = diasHasta(iso);
-  if (d < 0) return { tono: 'peligro', texto: 'Vencida' };
+  if (d < 0) return { tono: 'peligro', texto: femenino ? 'Vencida' : 'Vencido' };
   if (d <= DIAS_AVISO) return { tono: 'aviso', texto: d === 0 ? 'Vence hoy' : `Vence en ${d} d` };
   return { tono: 'ok', texto: 'Vigente' };
 };
+
+export const estadoLicencia = (iso?: string | null): EstadoLicencia => estadoVencimiento(iso, true);

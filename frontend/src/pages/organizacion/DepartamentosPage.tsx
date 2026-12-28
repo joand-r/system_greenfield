@@ -122,6 +122,7 @@ export const DepartamentosPage: React.FC = () => {
                   <h3 className="text-sm font-bold text-primary">{d.nombre}</h3>
                   <p className="text-[11px] text-body-color dark:text-gray-400">
                     {d.cargos.length} cargo(s) · {d.total_personal} persona(s)
+                    {d.total_externos > 0 && ` · ${d.total_externos} externo(s)`}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -144,7 +145,11 @@ export const DepartamentosPage: React.FC = () => {
                 {d.cargos.map((c: Cargo) => (
                   <li key={c.id} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
                     <span className="font-semibold text-black dark:text-white">
-                      {c.nombre} <span className="font-normal text-body-color">· {c.total_personal}</span>
+                      {c.nombre}{' '}
+                      <span className="font-normal text-body-color">
+                        · {c.total_personal}
+                        {c.total_externos > 0 && ` + ${c.total_externos} ext.`}
+                      </span>
                     </span>
                     <span className="flex items-center gap-1.5">
                       <Estado estado={c.estado} />

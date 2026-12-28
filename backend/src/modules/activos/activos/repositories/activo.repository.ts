@@ -160,8 +160,8 @@ export class ActivoRepository {
         `INSERT INTO activo (
           nombre, tipo_activo, clasificacion, codigo, serie, imagen, estado, descripcion,
           fecha_adquisicion, costo_adquisicion, tipo_constancia, nro_constancia,
-          lugar_id, marca_id, proveedor_id
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+          lugar_id, marca_id, proveedor_id, cantidad
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
         RETURNING ${camposActivo('activo')}`,
         [
           dto.nombre,
@@ -179,6 +179,7 @@ export class ActivoRepository {
           dto.lugar_id,
           dto.marca_id || null,
           dto.proveedor_id || null,
+          dto.clasificacion === 'MENOR' ? (dto.cantidad ?? 1) : 1,
         ],
       );
 
@@ -325,7 +326,8 @@ export class ActivoRepository {
         `UPDATE activo SET
           nombre = $1, clasificacion = COALESCE($2, clasificacion), serie = $3, imagen = $4, estado = $5, descripcion = $6,
           fecha_adquisicion = $7, costo_adquisicion = $8, tipo_constancia = $9,
-          nro_constancia = $10, lugar_id = $11, marca_id = $12, proveedor_id = $13
+          nro_constancia = $10, lugar_id = $11, marca_id = $12, proveedor_id = $13,
+          cantidad = CASE WHEN COALESCE($2, clasificacion)::text = 'MENOR' THEN COALESCE($15::int, cantidad) ELSE 1 END
         WHERE id = $14 RETURNING ${camposActivo('activo')}`,
         [
           dto.nombre,
@@ -342,6 +344,7 @@ export class ActivoRepository {
           dto.marca_id,
           dto.proveedor_id,
           id,
+          dto.cantidad ?? null,
         ],
       );
 

@@ -49,9 +49,10 @@ const DEPENDE_DE: Record<string, string> = {
   rec_contactos_registrar: 'rec_contactos',
   rec_personal_editar: 'rec_personal',
   rec_personal_documentos: 'rec_personal_editar',
+  rec_personal_familia: 'rec_personal',
 };
 
-const SENSIBLES = new Set(['prop_costos', 'prop_bitacora', 'rec_personal_documentos']);
+const SENSIBLES = new Set(['prop_costos', 'prop_bitacora', 'rec_personal_documentos', 'rec_personal_familia']);
 
 type ItemPermiso = ModuloPermiso & { hijo: boolean };
 

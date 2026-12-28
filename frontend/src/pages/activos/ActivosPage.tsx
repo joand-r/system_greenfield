@@ -68,6 +68,7 @@ export const ActivosPage: React.FC = () => {
     lugar_id: '',
     marca_id: '',
     proveedor_id: '',
+    cantidad: '1',
   });
   const [editImagenPreview, setEditImagenPreview] = useState('');
   const [editSubiendoImagen, setEditSubiendoImagen] = useState(false);
@@ -171,6 +172,7 @@ export const ActivosPage: React.FC = () => {
         lugar_id: activo.lugar_id?.toString() || '',
         marca_id: activo.marca_id?.toString() || '',
         proveedor_id: activo.proveedor_id?.toString() || '',
+        cantidad: String(activo.cantidad ?? 1),
       });
       setEditImagenPreview(activo.imagen || '');
 
@@ -334,6 +336,8 @@ export const ActivosPage: React.FC = () => {
       await activoService.update(activoSeleccionado.id, {
         nombre: editFormData.nombre,
         clasificacion: editFormData.clasificacion,
+        cantidad:
+          editFormData.clasificacion === 'MENOR' ? Math.max(1, parseInt(editFormData.cantidad, 10) || 1) : undefined,
         imagen: editFormData.imagen || undefined,
         estado: (editFormData.estado as EstadoActivo) || undefined,
         descripcion: editFormData.descripcion || undefined,
@@ -507,6 +511,7 @@ export const ActivosPage: React.FC = () => {
                 className={`rounded-md border px-2 py-0.5 text-[11px] font-bold ${getColorClasificacion(a.clasificacion)}`}
               >
                 {getNombreClasificacion(a.clasificacion)}
+                {a.clasificacion === 'MENOR' && ` · ${a.cantidad ?? 1} u.`}
               </span>
             ),
           },

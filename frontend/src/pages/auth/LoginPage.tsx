@@ -10,6 +10,7 @@ import { MarcaGreenfield } from '../../components/marca';
 
 import { Boton, BotonIcono } from '../../components/ui/Boton';
 import { comoErrorApp } from '../../utils/errores';
+import { precargarPanel } from '../../routes/precarga';
 
 const IMAGENES: string[] = Object.entries(
   import.meta.glob('../../assets/login/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}', {
@@ -37,8 +38,8 @@ export const LoginPage = () => {
   const bloqueo = useLoginLockout();
 
   useEffect(() => {
-    if (isAuthenticated) navigate('/admin/panel', { replace: true });
-  }, [isAuthenticated, navigate]);
+    if (isAuthenticated && !enviando) navigate('/admin/panel', { replace: true });
+  }, [isAuthenticated, enviando, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,6 +54,7 @@ export const LoginPage = () => {
     try {
       await login(identificador.trim(), password, recordar);
       bloqueo.limpiar();
+      await precargarPanel().catch(() => undefined);
       navigate('/admin/panel', { replace: true });
     } catch (causa) {
       const err = comoErrorApp(causa);

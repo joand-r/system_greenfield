@@ -2,7 +2,7 @@ import { Injectable, BadRequestException, Logger } from '@nestjs/common';
 import { v2 as cloudinary } from 'cloudinary';
 import { entorno, CARPETAS_IMAGEN, CARPETAS_PERMITIDAS } from '@/config';
 import { publicIdDeUrl } from './cloudinary-url';
-import { formatoImagen } from './formatos';
+import { formatoImagen, formatoPrivado, FORMATOS_PRIVADOS, PREFIJO_PRIVADO, type FormatoPrivado } from './formatos';
 import { comoErrorPg } from '@/common/tipos/errores';
 
 @Injectable()
@@ -76,47 +76,20 @@ export class UploadService {
     }
   }
 
-  async subirPdfPrivado(archivo: string, carpeta: string): Promise<string> {
-    if (!archivo) throw new BadRequestException('No se proporcionó ningún archivo');
-    if (!carpeta.startsWith('greenfield/recepcion/')) throw new BadRequestException('Carpeta de archivos no permitida');
-    const m = /^data:application\/pdf;base64,([\s\S]+)$/.exec(archivo);
-    if (!m || !Buffer.from(m[1].slice(0, 16), 'base64').toString('latin1').startsWith('%PDF')) {
-      throw new BadRequestException('El archivo no es un PDF válido');
-    }
-    try {
-      const r = await cloudinary.uploader.upload(archivo, {
-        folder: carpeta,
-        resource_type: 'image',
-        type: 'authenticated',
-        format: 'pdf',
-      });
-      return r.public_id;
-    } catch (causa) {
-      const error = comoErrorPg(causa);
-      this.logger.error('Error al subir el PDF privado a Cloudinary:', error.stack);
-      throw new BadRequestException('Error al subir el PDF');
-    }
-  }
-
   async subirArchivoPrivado(
     archivo: string,
     carpeta: string,
-  ): Promise<{ publicId: string; formato: 'pdf' | 'jpg' | 'png' }> {
+    permitidos: readonly FormatoPrivado[] = FORMATOS_PRIVADOS,
+  ): Promise<{ publicId: string; formato: FormatoPrivado }> {
     if (!archivo) throw new BadRequestException('No se proporcionó ningún archivo');
-    if (!carpeta.startsWith('greenfield/recepcion/')) throw new BadRequestException('Carpeta de archivos no permitida');
-    const m = /^data:(application\/pdf|image\/jpeg|image\/png);base64,([\s\S]+)$/.exec(archivo);
-    const cabecera = m ? Buffer.from(m[2].slice(0, 16), 'base64') : null;
-    const formato: 'pdf' | 'jpg' | 'png' | null =
-      !m || !cabecera
-        ? null
-        : m[1] === 'application/pdf' && cabecera.toString('latin1').startsWith('%PDF')
-          ? 'pdf'
-          : m[1] === 'image/jpeg' && cabecera[0] === 0xff && cabecera[1] === 0xd8
-            ? 'jpg'
-            : m[1] === 'image/png' && cabecera.toString('latin1', 1, 4) === 'PNG'
-              ? 'png'
-              : null;
-    if (!formato) throw new BadRequestException('El archivo debe ser una foto JPG, PNG o un PDF válido');
+    if (!carpeta.startsWith(PREFIJO_PRIVADO)) throw new BadRequestException('Carpeta de archivos no permitida');
+    const formato = formatoPrivado(archivo);
+    if (!formato || !permitidos.includes(formato))
+      throw new BadRequestException(
+        permitidos.length === 1
+          ? 'El archivo no es un PDF válido'
+          : 'El archivo debe ser una foto JPG, PNG o un PDF válido',
+      );
     try {
       const r = await cloudinary.uploader.upload(archivo, {
         folder: carpeta,
@@ -141,17 +114,8 @@ export class UploadService {
     });
   }
 
-  urlPdfPrivado(publicId: string, segundos = 300): string {
-    return cloudinary.utils.private_download_url(publicId, 'pdf', {
-      resource_type: 'image',
-      type: 'authenticated',
-      attachment: false,
-      expires_at: Math.floor(Date.now() / 1000) + segundos,
-    });
-  }
-
-  async eliminarPdfPrivado(publicId: string | null | undefined): Promise<boolean> {
-    if (!publicId || !publicId.startsWith('greenfield/recepcion/')) return false;
+  async eliminarArchivoPrivado(publicId: string | null | undefined): Promise<boolean> {
+    if (!publicId || !publicId.startsWith(PREFIJO_PRIVADO)) return false;
     try {
       const r = await cloudinary.uploader.destroy(publicId, {
         resource_type: 'image',

@@ -92,7 +92,7 @@ export class DocumentosRepository {
 
   async personalActivo(): Promise<Fila[]> {
     const r = await this.db.query(
-      `SELECT p.id::int AS id, p.nombre FROM personal p WHERE p.estado = 'ACTIVO' ORDER BY lower(p.nombre)`,
+      `SELECT p.id::int AS id, p.nombre FROM personal p WHERE p.estado = 'ACTIVO' AND p.tipo <> 'FAMILIA' ORDER BY lower(p.nombre)`,
     );
     return r.rows;
   }
@@ -103,6 +103,22 @@ export class DocumentosRepository {
       [ids],
     );
     return r.rows;
+  }
+
+  async contarAdjuntos(ids: number[]): Promise<Map<number, number>> {
+    const mapa = new Map<number, number>();
+    if (!ids.length) return mapa;
+    const r = await this.db.query(
+      `SELECT documento_id::int AS doc, COUNT(*)::int AS n FROM rec_documento_adjunto WHERE documento_id = ANY($1::bigint[]) GROUP BY documento_id`,
+      [ids],
+    );
+    for (const x of r.rows) mapa.set(x.doc, x.n);
+    return mapa;
+  }
+
+  async existe(id: number): Promise<boolean> {
+    const r = await this.db.query(`SELECT 1 FROM rec_documento WHERE id = $1`, [id]);
+    return !!r.rows[0];
   }
 
   async existePersonal(c: PoolClient, id: number | null): Promise<boolean> {

@@ -1,11 +1,13 @@
 import api from '../http/api';
 import { dato } from '../http/dato';
+import type { TipoPersonal } from '../../utils/tipoPersonal';
 
 export interface Persona {
   id: number;
   nombre: string;
-  departamento: string;
-  cargo: string;
+  departamento: string | null;
+  cargo: string | null;
+  tipo: TipoPersonal;
   estado: 'ACTIVO' | 'INACTIVO';
   ci: string | null;
   zona: string | null;
@@ -14,6 +16,7 @@ export interface Persona {
   celularCorporativo: string | null;
   emergenciaNombre: string | null;
   emergenciaTelefono: string | null;
+  carnetVence: string | null;
   licenciaVence: string | null;
   tieneCarnet: boolean;
   tieneLicencia: boolean;
@@ -28,6 +31,7 @@ export type DatosFicha = Pick<
   | 'celularCorporativo'
   | 'emergenciaNombre'
   | 'emergenciaTelefono'
+  | 'carnetVence'
   | 'licenciaVence'
 >;
 

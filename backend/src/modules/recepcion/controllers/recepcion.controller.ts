@@ -24,7 +24,7 @@ import { RecInventarioService } from '../services/inventario.service';
 import { ReportesService } from '../services/reportes.service';
 import type { GuardarContactoDto } from '../dto/contactos.dto';
 import type { GuardarFichaDto, SubirDocumentoDto } from '../dto/personal.dto';
-import type { CrearDocumentoDto } from '../dto/documentos.dto';
+import type { CrearDocumentoDto, SubirArchivoDto } from '../dto/documentos.dto';
 import type { AnularMovimientoDto, CrearEntradaDto, CrearSalidaDto, GuardarItemDto } from '../dto/inventario.dto';
 
 type Usuario = { id: number };
@@ -52,8 +52,8 @@ export class RecepcionController {
 
   @Get('reportes')
   @Modulo('rec_reportes')
-  datosReportes(@Query() q: Consulta) {
-    return this.reportes.datos({ desde: q?.desde, hasta: q?.hasta });
+  datosReportes(@Query() q: Consulta, @CurrentUser() u: Usuario) {
+    return this.reportes.datos(u, { desde: q?.desde, hasta: q?.hasta });
   }
 
   @Get('contactos')
@@ -88,8 +88,8 @@ export class RecepcionController {
 
   @Get('personal')
   @Modulo('rec_personal')
-  personal() {
-    return this.personalServicio.personal();
+  personal(@CurrentUser() u: Usuario) {
+    return this.personalServicio.personal(u);
   }
 
   @Put('personal/:id')
@@ -162,6 +162,19 @@ export class RecepcionController {
   @HttpCode(HttpStatus.CREATED)
   crearDocumento(@Body() d: CrearDocumentoDto, @CurrentUser() u: Usuario, @Req() r: Peticion) {
     return this.documentos.crear(u, d, r.ip);
+  }
+
+  @Post('documentos/archivo')
+  @Modulo('rec_documentos_registrar')
+  @HttpCode(HttpStatus.CREATED)
+  subirArchivoDocumento(@Body() d: SubirArchivoDto) {
+    return this.documentos.subirArchivo(d?.file);
+  }
+
+  @Get('documentos/:id/archivos')
+  @Modulo('rec_documentos')
+  archivosDocumento(@Param('id', ParseIntPipe) id: number, @CurrentUser() u: Usuario, @Req() r: Peticion) {
+    return this.documentos.archivosDe(u, id, r.ip);
   }
 
   @Get('inventario/items')

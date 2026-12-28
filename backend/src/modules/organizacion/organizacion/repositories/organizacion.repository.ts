@@ -8,11 +8,13 @@ export class OrganizacionRepository {
   async findAll() {
     const result = await this.db.query(`
       SELECT d.id, d.nombre, d.estado,
-             COALESCE((SELECT COUNT(*) FROM personal p JOIN cargo c ON c.id = p.cargo_id WHERE c.departamento_id = d.id), 0)::int AS total_personal,
+             COALESCE((SELECT COUNT(*) FROM personal p JOIN cargo c ON c.id = p.cargo_id WHERE c.departamento_id = d.id AND p.tipo = 'GREENFIELD'), 0)::int AS total_personal,
+             COALESCE((SELECT COUNT(*) FROM personal p JOIN cargo c ON c.id = p.cargo_id WHERE c.departamento_id = d.id AND p.tipo = 'EXTERNO'), 0)::int AS total_externos,
              COALESCE((
                SELECT json_agg(json_build_object(
                         'id', c.id, 'nombre', c.nombre, 'estado', c.estado, 'departamento_id', c.departamento_id,
-                        'total_personal', (SELECT COUNT(*) FROM personal p WHERE p.cargo_id = c.id)
+                        'total_personal', (SELECT COUNT(*) FROM personal p WHERE p.cargo_id = c.id AND p.tipo = 'GREENFIELD'),
+                        'total_externos', (SELECT COUNT(*) FROM personal p WHERE p.cargo_id = c.id AND p.tipo = 'EXTERNO')
                       ) ORDER BY c.nombre)
                  FROM cargo c WHERE c.departamento_id = d.id
              ), '[]'::json) AS cargos

@@ -1,16 +1,20 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { DatabaseService } from '@/database/database.service';
 import { AuditoriaService } from '@/database/auditoria.service';
 import { entero, fecha, hoyBolivia, mal, texto } from '../../propiedades/domain/validadores';
 import { esFechaIso, restarDias } from '../domain/fechas';
+import { entorno } from '@/config';
+import { UploadService } from '../../upload/services/upload.service';
 import { DocumentosRepository, NuevoDocumento } from '../repositories/documentos.repository';
+import { CARPETA_DOCUMENTOS, leerReferencia, referenciaPrivada } from '../domain/archivos';
 import type { CrearDocumentoDto } from '../dto/documentos.dto';
 
 type Usuario = { id: number };
 
 const MAX_ADJUNTOS = 5;
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
-const URL_ARCHIVO = /^https:\/\/res\.cloudinary\.com\/[^\s]+$/;
+const MAX_BASE64 = Math.ceil(6 * 1024 * 1024 * 1.37) + 100;
+const VIGENCIA_ENLACE = 900;
 
 const horaBolivia = (): string =>
   new Date().toLocaleTimeString('en-GB', { timeZone: 'America/La_Paz', hour: '2-digit', minute: '2-digit' });
@@ -30,6 +34,7 @@ export class DocumentosService {
     private readonly db: DatabaseService,
     private readonly auditoria: AuditoriaService,
     private readonly repo: DocumentosRepository,
+    private readonly archivos: UploadService,
   ) {}
 
   async listar(f: FiltroDocumentos) {
@@ -45,14 +50,14 @@ export class DocumentosService {
       porPagina,
       pagina,
     });
-    const adjuntos = await this.adjuntosDe(filas.map((r) => r.id));
+    const cuentas = await this.repo.contarAdjuntos(filas.map((r) => r.id));
     return {
       desde,
       hasta,
       pagina,
       porPagina,
       ...cuenta,
-      filas: filas.map((r) => ({ ...r, adjuntos: adjuntos.get(r.id) ?? [] })),
+      filas: filas.map((r) => ({ ...r, archivos: cuentas.get(r.id) ?? 0 })),
     };
   }
 
@@ -88,8 +93,7 @@ export class DocumentosService {
     const urls: string[] = Array.isArray(d?.adjuntos) ? d.adjuntos : [];
     if (urls.length > MAX_ADJUNTOS) mal(`Máximo ${MAX_ADJUNTOS} archivos por documento`);
     for (const url of urls)
-      if (typeof url !== 'string' || url.length > 500 || !URL_ARCHIVO.test(url))
-        mal('Un archivo no es válido: súbelo de nuevo');
+      if (!leerReferencia(url, entorno.cloudinary.cloudName)) mal('Un archivo no es válido: súbelo de nuevo');
 
     return this.db.transaccion(async (c) => {
       if (v.recibidoPorId && !(await this.repo.existePersonal(c, v.recibidoPorId)))
@@ -113,10 +117,34 @@ export class DocumentosService {
     });
   }
 
-  private async adjuntosDe(ids: number[]): Promise<Map<number, string[]>> {
-    const mapa = new Map<number, string[]>();
-    if (!ids.length) return mapa;
-    for (const x of await this.repo.adjuntosDe(ids)) mapa.set(x.doc, [...(mapa.get(x.doc) ?? []), x.url]);
-    return mapa;
+  async subirArchivo(archivo: unknown) {
+    if (typeof archivo !== 'string' || !archivo) throw new BadRequestException('Elige el archivo');
+    if (archivo.length > MAX_BASE64) throw new BadRequestException('El archivo es muy pesado (máximo 6 MB)');
+    const { publicId, formato } = await this.archivos.subirArchivoPrivado(archivo, CARPETA_DOCUMENTOS);
+    return { referencia: referenciaPrivada(publicId, formato) };
+  }
+
+  async archivosDe(u: Usuario, id: number, ip?: string | null) {
+    const filas = await this.repo.adjuntosDe([id]);
+    if (!filas.length && !(await this.repo.existe(id))) throw new NotFoundException('El documento no existe');
+    const lista = filas.map((x) => {
+      const ref = leerReferencia(x.url, entorno.cloudinary.cloudName);
+      if (ref?.privado && ref.publicId && ref.formato)
+        return {
+          url: this.archivos.urlArchivoPrivado(ref.publicId, ref.formato, VIGENCIA_ENLACE),
+          pdf: ref.formato === 'pdf',
+        };
+      return { url: x.url as string, pdf: ref?.formato === 'pdf' };
+    });
+    if (lista.length)
+      await this.auditoria.registrar(this.db, {
+        usuario_id: u.id,
+        accion: 'CONSULTAR',
+        tabla_afectada: 'rec_documento',
+        registro_id: id,
+        ip_usuario: ip ?? null,
+        detalle: `Abrió los archivos del documento #${id}`,
+      });
+    return lista;
   }
 }

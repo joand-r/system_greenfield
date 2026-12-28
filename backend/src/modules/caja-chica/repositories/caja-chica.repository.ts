@@ -179,7 +179,9 @@ export class CajaChicaRepository {
   async opcionesConfig() {
     const [lugares, personal] = await Promise.all([
       this.db.query('SELECT id::int AS id, nombre FROM lugar ORDER BY nombre'),
-      this.db.query("SELECT id::int AS id, nombre, cargo FROM v_personal WHERE estado = 'ACTIVO' ORDER BY nombre"),
+      this.db.query(
+        "SELECT id::int AS id, nombre, cargo FROM v_personal WHERE estado = 'ACTIVO' AND tipo <> 'FAMILIA' ORDER BY nombre",
+      ),
     ]);
     return { lugares: lugares.rows, personal: personal.rows };
   }
