@@ -1,4 +1,16 @@
 /**
+ * 007 · Activos y Líneas
+ *
+ * Reúne las antiguas:
+ *   · 019_activos_y_lineas: permisos "ver" y "registrar", clasificación DIVERSO y limpieza de vistas;
+ *   · 023_activos_estado_reparado: estado REPARADO;
+ *   · ajustes de Activos de la 024: `fecha_adquisicion`/`costo_adquisicion` (antes con falta de ortografía) y CHECK `ck_activo_tipo_activo`;
+ *   · código de activo de la 025: `generar_codigo_activo` ignora los códigos que no terminan en número.
+ * Cada parte conserva su texto original y se ejecuta en orden; `down` las revierte en orden inverso. Idempotente.
+ */
+
+const P019 = (() => {
+/**
  * 019 · Activos y Líneas: permisos "ver" y "registrar", clasificación DIVERSO y limpieza de vistas sin uso
  *
  * Unión de las migraciones por módulo (antes sueltas: 019_activos_y_lineas y 021_limpieza_vistas;
@@ -238,6 +250,131 @@ async function down(client) {
   return { up, down };
   })(),
 
+];
+
+async function up(client) {
+  for (const parte of PARTES) await parte.up(client);
+}
+
+async function down(client) {
+  for (const parte of [...PARTES].reverse()) await parte.down(client);
+}
+
+return { up, down };
+})();
+
+const P023 = (() => {
+/**
+ * 023 · Estado de activo "Reparado"
+ *
+ * Agrega REPARADO al enum estadoactivo (hasta hoy: NUEVO, USADO, DISPONIBLE, DANADO, DONADO,
+ * VENDIDO, TRANSFERIR, ASIGNADO, DESUSO). Un activo reparado sigue en uso: no cuenta como baja.
+ *
+ * No agrega columnas ni toca filas. Idempotente (IF NOT EXISTS).
+ *
+ * down: PostgreSQL no permite quitar un valor de un enum; el valor queda definido sin uso.
+ */
+
+async function up(client) {
+  await client.query(`ALTER TYPE estadoactivo ADD VALUE IF NOT EXISTS 'REPARADO'`);
+}
+
+async function down() {
+  // Un valor de enum no se puede eliminar sin recrear el tipo; se deja sin cambios.
+}
+
+return { up, down };
+})();
+
+const P024ajustes = (() => {
+const TIPOS_ACTIVO = [
+  'EDIFICACION', 'ELECTRODOMESTICO', 'EQUIPO_CAMPO', 'HERRAMIENTA', 'MUEBLES_OFICINA', 'MUEBLES_HOGAR', 'UTENSILIO_EQUIPAMIENTO', 'EQUIPO_TECNOLOGICO',
+  'CELULAR', 'VEHICULO', 'MAQUINARIA', 'TERRENO', 'CONTENEDOR', 'EQUIPAMIENTO_ESTACION_SERVICIO', 'EQUIPAMIENTO_VEHICULO',
+];
+
+const renombrarColumnaActivo = (desde, hacia) => `
+  DO $$
+  BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'activo' AND column_name = '${desde}')
+       AND NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'activo' AND column_name = '${hacia}') THEN
+      ALTER TABLE public.activo RENAME COLUMN ${desde} TO ${hacia};
+    END IF;
+  END $$;
+`;
+
+async function up(client) {
+  await client.query(renombrarColumnaActivo('fecha_adquision', 'fecha_adquisicion'));
+  await client.query(renombrarColumnaActivo('costo_adquision', 'costo_adquisicion'));
+  const lista = TIPOS_ACTIVO.map((t) => `'${t}'`).join(', ');
+  await client.query(`
+    DO $$
+    BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_activo_tipo_activo' AND conrelid = 'public.activo'::regclass) THEN
+        IF EXISTS (SELECT 1 FROM public.activo WHERE tipo_activo NOT IN (${lista})) THEN
+          RAISE NOTICE 'ck_activo_tipo_activo no se agregó: hay activos con un tipo fuera de la lista';
+        ELSE
+          ALTER TABLE public.activo ADD CONSTRAINT ck_activo_tipo_activo CHECK (tipo_activo IN (${lista}));
+        END IF;
+      END IF;
+    END $$;
+  `);
+}
+
+async function down(client) {
+  await client.query(`ALTER TABLE public.activo DROP CONSTRAINT IF EXISTS ck_activo_tipo_activo`);
+  await client.query(renombrarColumnaActivo('fecha_adquisicion', 'fecha_adquision'));
+  await client.query(renombrarColumnaActivo('costo_adquisicion', 'costo_adquision'));
+}
+
+return { up, down };
+})();
+
+const P025codigo = (() => {
+const CODIGO_ACTIVO_ORIGINAL = `
+CREATE OR REPLACE FUNCTION public.generar_codigo_activo(p_lugar_id bigint) RETURNS character varying
+    LANGUAGE plpgsql
+    AS $$
+    DECLARE
+      v_inicial        VARCHAR(10);
+      v_ultimo_numero  INTEGER;
+    BEGIN
+      SELECT inicial INTO v_inicial FROM lugar WHERE id = p_lugar_id;
+
+      IF v_inicial IS NULL THEN
+        RAISE EXCEPTION 'Lugar no encontrado con ID: %', p_lugar_id;
+      END IF;
+
+      SELECT COALESCE(MAX(CAST(SUBSTRING(codigo FROM LENGTH(v_inicial) + 2) AS INTEGER)), 0)
+        INTO v_ultimo_numero
+        FROM activo
+       WHERE codigo LIKE v_inicial || '-%';
+
+      RETURN v_inicial || '-' || LPAD((v_ultimo_numero + 1)::TEXT, 5, '0');
+    END;
+    $$;
+`;
+
+const CODIGO_ACTIVO_TOLERANTE = CODIGO_ACTIVO_ORIGINAL.replace(
+  "WHERE codigo LIKE v_inicial || '-%';",
+  () => "WHERE codigo LIKE v_inicial || '-%'\n         AND SUBSTRING(codigo FROM LENGTH(v_inicial) + 2) ~ '^[0-9]{1,9}$';",
+);
+
+async function up(client) {
+  await client.query(CODIGO_ACTIVO_TOLERANTE);
+}
+
+async function down(client) {
+  await client.query(CODIGO_ACTIVO_ORIGINAL);
+}
+
+return { up, down };
+})();
+
+const PARTES = [
+  { nombre: '019_activos_y_lineas', ...P019 },
+  { nombre: '023_activos_estado_reparado', ...P023 },
+  { nombre: '024_ajustes_activo', ...P024ajustes },
+  { nombre: '025_codigo_activo', ...P025codigo },
 ];
 
 export async function up(client) {

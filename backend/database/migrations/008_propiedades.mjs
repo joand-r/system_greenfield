@@ -1,4 +1,14 @@
 /**
+ * 008 · Propiedades
+ *
+ * Reúne las antiguas 020_propiedades, 022_propiedades_codigo_equipo y la parte de Propiedades de la 024
+ * (salida con destino, personal de la propiedad, solicitudes de mantenimiento, reportes, bitácora y schema `propiedades`).
+ * La base queda con `search_path = public, propiedades, recepcion`: hay que reiniciar el backend después de migrar.
+ * Cada parte conserva su texto original y se ejecuta en orden; `down` las revierte en orden inverso. Idempotente.
+ */
+
+const P020 = (() => {
+/**
  * 020 · Propiedades: tablas, permisos, orden de la matriz y sublotes
  *
  * Unión de las migraciones por módulo (antes sueltas: 023_propiedades, 024_propiedades_permisos_orden, 025_propiedades_lotes_sublotes).
@@ -637,6 +647,390 @@ async function down(client) {
   return { up, down };
   })(),
 
+];
+
+async function up(client) {
+  for (const parte of PARTES) await parte.up(client);
+}
+
+async function down(client) {
+  for (const parte of [...PARTES].reverse()) await parte.down(client);
+}
+
+return { up, down };
+})();
+
+const P022 = (() => {
+/**
+ * 022 · Propiedades: código propio del equipo
+ *
+ * El código del equipo lo escriben en Propiedades al habilitarlo; NO es el código del activo (Activos maneja el suyo).
+ * Los equipos que ya estaban habilitados conservan como código el que tenía su activo, para no romper nada;
+ * si dos quedaran iguales, el segundo pasa a `EQ-<id>`. Único sin distinguir mayúsculas. Idempotente.
+ */
+
+async function up(client) {
+  await client.query(`
+    ALTER TABLE prop_equipo ADD COLUMN IF NOT EXISTS codigo VARCHAR(30);
+
+    UPDATE prop_equipo q
+       SET codigo = UPPER(LEFT(TRIM(a.codigo), 30))
+      FROM activo a
+     WHERE a.id = q.activo_id AND q.codigo IS NULL;
+
+    UPDATE prop_equipo
+       SET codigo = 'EQ-' || id
+     WHERE id IN (SELECT id FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY UPPER(codigo) ORDER BY id) AS n FROM prop_equipo) t WHERE n > 1);
+
+    ALTER TABLE prop_equipo ALTER COLUMN codigo SET NOT NULL;
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_prop_equipo_codigo ON prop_equipo (UPPER(codigo));
+  `);
+}
+
+async function down(client) {
+  await client.query(`
+    DROP INDEX IF EXISTS uq_prop_equipo_codigo;
+    ALTER TABLE prop_equipo DROP COLUMN IF EXISTS codigo;
+  `);
+}
+
+return { up, down };
+})();
+
+const P024prop = (() => {
+const PERMISOS_NUEVOS = [
+  ['prop_personal', 'Personal por propiedad', 'Llevar el personal de cada propiedad: registrar jornaleros, operadores y personas externas (nombre y CI).', '/admin/gestion/personal-propiedades', 44],
+  ['prop_encargados', 'Registrar encargados', 'Designar o quitar a los encargados de la propiedad (personal con usuario). Necesita el permiso de personal por propiedad.', '/admin/gestion/personal-propiedades', 45],
+  ['prop_reportes', 'Ver reportes', 'Reportes de inventario, equipos, lotes y combustible por fechas, con filtros y exportación a Excel o PDF. Los montos solo se ven con el permiso de costos.', '/admin/propiedades/reportes', 47, 'prop_costos'],
+  ['prop_solicitudes', 'Solicitudes de mantenimiento', 'Pedir mantenimientos de los equipos a Contabilidad y ver cómo van las solicitudes de tus propiedades. Necesita ver equipos y mantenimiento.', '/admin/propiedades/solicitudes', 48, 'prop_equipos_registrar'],
+  ['prop_control_stock', 'Control de stock', 'Contar el inventario, corregir diferencias y registrar daños o pérdidas de herramientas. Necesita ver el inventario.', '/admin/propiedades/ajustes', 33, 'prop_inventario_registrar'],
+];
+
+/** Mueve todas las tablas y vistas `prop_*` de un schema a otro (las tablas arrastran sus índices, secuencias y restricciones) */
+const mover = (desde, hacia, patron) => `
+  DO $$
+  DECLARE r record;
+  BEGIN
+    FOR r IN SELECT tablename AS n FROM pg_tables WHERE schemaname = '${desde}' AND tablename LIKE '${patron}' LOOP
+      EXECUTE format('ALTER TABLE ${desde}.%I SET SCHEMA ${hacia}', r.n);
+    END LOOP;
+    FOR r IN SELECT viewname AS n FROM pg_views WHERE schemaname = '${desde}' AND viewname LIKE '${patron}' LOOP
+      EXECUTE format('ALTER VIEW ${desde}.%I SET SCHEMA ${hacia}', r.n);
+    END LOOP;
+  END $$;
+`;
+
+async function up(client) {
+  // Propiedades vive en su propio schema: se mueven las tablas y, dentro de esta migración, se busca primero ahí
+  await client.query(`CREATE SCHEMA IF NOT EXISTS propiedades`);
+  await client.query(`CREATE SCHEMA IF NOT EXISTS recepcion`);
+  await client.query(mover('public', 'propiedades', 'prop\\_%'));
+  await client.query(`SELECT set_config('search_path', 'propiedades, public', true)`);
+  await client.query(`DO $$ BEGIN EXECUTE format('ALTER DATABASE %I SET search_path TO public, propiedades, recepcion', current_database()); END $$`);
+
+  await client.query(`
+    ALTER TABLE prop_salida
+      ADD COLUMN IF NOT EXISTS entregado_a VARCHAR(80),
+      ADD COLUMN IF NOT EXISTS destino     VARCHAR(10),
+      ADD COLUMN IF NOT EXISTS nota        VARCHAR(200);
+
+    UPDATE prop_salida SET destino = 'equipo' WHERE destino IS NULL AND equipo_id IS NOT NULL;
+
+    CREATE TABLE IF NOT EXISTS prop_persona (
+      id        BIGSERIAL PRIMARY KEY,
+      tipo      VARCHAR(10)  NOT NULL,
+      nombre    VARCHAR(80)  NOT NULL,
+      ci        VARCHAR(20)  NOT NULL,
+      lugar_id  BIGINT       REFERENCES lugar(id) ON DELETE CASCADE,
+      activo    BOOLEAN      NOT NULL DEFAULT TRUE,
+      creado_en TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+      CONSTRAINT ck_prop_persona_tipo   CHECK (tipo IN ('jornalero', 'operador', 'externo')),
+      CONSTRAINT ck_prop_persona_nombre CHECK (btrim(nombre) <> '' AND btrim(ci) <> ''),
+      CONSTRAINT ck_prop_persona_lugar  CHECK ((tipo = 'externo' AND lugar_id IS NULL) OR (tipo <> 'externo' AND lugar_id IS NOT NULL))
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS ux_prop_persona_ci ON prop_persona (upper(btrim(ci)));
+    CREATE INDEX IF NOT EXISTS ix_prop_persona_lugar ON prop_persona (lugar_id);
+
+    ALTER TABLE prop_salida ADD COLUMN IF NOT EXISTS persona_id BIGINT REFERENCES prop_persona(id);
+    CREATE INDEX IF NOT EXISTS ix_prop_salida_persona ON prop_salida (persona_id) WHERE persona_id IS NOT NULL;
+
+    ALTER TABLE prop_equipo ADD COLUMN IF NOT EXISTS nro_motor VARCHAR(60);
+    UPDATE prop_equipo q
+       SET nro_motor = LEFT(NULLIF(TRIM(mo.motor), ''), 60)
+      FROM motorizados mo
+     WHERE mo.activo_id = q.activo_id AND q.nro_motor IS NULL;
+
+    DO $$
+    BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_prop_salida_destino') THEN
+        ALTER TABLE prop_salida ADD CONSTRAINT ck_prop_salida_destino
+          CHECK (destino IS NULL OR destino IN ('equipo', 'campamento'));
+      END IF;
+    END $$;
+
+    -- Los insumos "kit" de las tareas del plan ya no se usan
+    DROP TABLE IF EXISTS prop_plan_tarea_kit;
+
+    -- Mantenimiento: ya no se registra la mano de obra ni el servicio externo
+    ALTER TABLE prop_mantenimiento DROP COLUMN IF EXISTS costo_mano_obra;
+
+    -- Solicitudes de mantenimiento: las pide el encargado de la propiedad y las resuelve Contabilidad
+    CREATE TABLE IF NOT EXISTS prop_solicitud_mant (
+      id                    BIGSERIAL PRIMARY KEY,
+      numero                VARCHAR(12)   GENERATED ALWAYS AS ('SM-' || LPAD(id::text, 4, '0')) STORED,
+      equipo_id             BIGINT        NOT NULL REFERENCES prop_equipo(id),
+      lugar_id              BIGINT        NOT NULL REFERENCES lugar(id),
+      solicitante_id        BIGINT        NOT NULL REFERENCES usuario(id),
+      fecha                 DATE          NOT NULL DEFAULT CURRENT_DATE,
+      tipo                  VARCHAR(10)   NOT NULL CHECK (tipo IN ('preventivo', 'correctivo')),
+      urgencia              VARCHAR(8)    NOT NULL DEFAULT 'normal' CHECK (urgencia IN ('normal', 'urgente')),
+      lectura               NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (lectura >= 0),
+      descripcion           VARCHAR(1000) NOT NULL CHECK (btrim(descripcion) <> ''),
+      taller_id             BIGINT        REFERENCES taller(id),
+      monto_estimado        NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (monto_estimado >= 0),
+      monto_aprobado        NUMERIC(14,2) CHECK (monto_aprobado IS NULL OR monto_aprobado >= 0),
+      estado                VARCHAR(10)   NOT NULL DEFAULT 'enviada' CHECK (estado IN ('enviada', 'observada', 'aprobada', 'rechazada', 'ejecutada', 'cancelada')),
+      revisado_por          BIGINT        REFERENCES usuario(id),
+      revisado_en           TIMESTAMPTZ,
+      motivo                VARCHAR(500),
+      sin_aprobacion_previa BOOLEAN       NOT NULL DEFAULT FALSE,
+      mantenimiento_id      BIGINT        REFERENCES prop_mantenimiento(id) ON DELETE SET NULL,
+      created_at            TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+      CONSTRAINT ck_prop_sol_motivo CHECK (estado NOT IN ('observada', 'rechazada') OR btrim(COALESCE(motivo, '')) <> '')
+    );
+    CREATE INDEX IF NOT EXISTS idx_prop_sol_lugar ON prop_solicitud_mant (lugar_id, estado);
+    CREATE INDEX IF NOT EXISTS idx_prop_sol_equipo ON prop_solicitud_mant (equipo_id);
+    CREATE INDEX IF NOT EXISTS idx_prop_sol_solicitante ON prop_solicitud_mant (solicitante_id);
+    CREATE INDEX IF NOT EXISTS idx_prop_sol_taller ON prop_solicitud_mant (taller_id) WHERE taller_id IS NOT NULL;
+    CREATE INDEX IF NOT EXISTS idx_prop_sol_revisado_por ON prop_solicitud_mant (revisado_por) WHERE revisado_por IS NOT NULL;
+    CREATE INDEX IF NOT EXISTS idx_prop_sol_mantenimiento ON prop_solicitud_mant (mantenimiento_id) WHERE mantenimiento_id IS NOT NULL;
+
+    CREATE TABLE IF NOT EXISTS prop_solicitud_mant_tarea (
+      solicitud_id BIGINT NOT NULL REFERENCES prop_solicitud_mant(id) ON DELETE CASCADE,
+      tarea_id     BIGINT NOT NULL REFERENCES prop_plan_tarea(id),
+      PRIMARY KEY (solicitud_id, tarea_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_prop_sol_tarea_tarea ON prop_solicitud_mant_tarea (tarea_id);
+
+    CREATE TABLE IF NOT EXISTS prop_solicitud_mant_evento (
+      id           BIGSERIAL PRIMARY KEY,
+      solicitud_id BIGINT       NOT NULL REFERENCES prop_solicitud_mant(id) ON DELETE CASCADE,
+      estado       VARCHAR(10)  NOT NULL,
+      usuario_id   BIGINT       NOT NULL REFERENCES usuario(id),
+      nota         VARCHAR(500),
+      creado_en    TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS idx_prop_sol_evento_sol ON prop_solicitud_mant_evento (solicitud_id, id);
+    CREATE INDEX IF NOT EXISTS idx_prop_sol_evento_usuario ON prop_solicitud_mant_evento (usuario_id);
+
+    -- Solicitud de insumos: ya no existe
+    ALTER TABLE prop_salida DROP COLUMN IF EXISTS pedido_id;
+    DROP TABLE IF EXISTS prop_pedido_item;
+    DROP TABLE IF EXISTS prop_pedido;
+
+    -- Bitácora de la propiedad: de qué propiedad es cada movimiento y qué se hizo, en una frase
+    ALTER TABLE bitacora_auditoria ADD COLUMN IF NOT EXISTS lugar_id BIGINT;
+    ALTER TABLE bitacora_auditoria ADD COLUMN IF NOT EXISTS detalle  VARCHAR(240);
+    CREATE INDEX IF NOT EXISTS idx_bitacora_lugar_fecha ON bitacora_auditoria (lugar_id, fecha DESC) WHERE lugar_id IS NOT NULL;
+
+    -- El operador de la bitácora y de las cargas pasa de personal a prop_persona
+    DO $$
+    BEGIN
+      IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'prop_bitacora_equipo_operador_id_fkey' AND confrelid = 'personal'::regclass) THEN
+        INSERT INTO prop_persona (tipo, nombre, ci, lugar_id)
+        SELECT 'operador', pe.nombre, COALESCE(NULLIF(btrim(pe.ci), ''), 'SIN-CI-' || pe.id), u.lugar_id
+          FROM (SELECT o.operador_id, MIN(q.lugar_id) AS lugar_id
+                  FROM (SELECT operador_id, equipo_id FROM prop_bitacora_equipo WHERE operador_id IS NOT NULL
+                        UNION ALL
+                        SELECT operador_id, equipo_id FROM prop_carga_combustible WHERE operador_id IS NOT NULL) o
+                  JOIN prop_equipo q ON q.id = o.equipo_id
+                 GROUP BY o.operador_id) u
+          JOIN personal pe ON pe.id = u.operador_id
+        ON CONFLICT (upper(btrim(ci))) DO NOTHING;
+
+        UPDATE prop_bitacora_equipo b SET operador_id = pp.id
+          FROM personal pe JOIN prop_persona pp ON upper(btrim(pp.ci)) = upper(btrim(COALESCE(NULLIF(btrim(pe.ci), ''), 'SIN-CI-' || pe.id)))
+         WHERE pe.id = b.operador_id;
+        UPDATE prop_carga_combustible c SET operador_id = pp.id
+          FROM personal pe JOIN prop_persona pp ON upper(btrim(pp.ci)) = upper(btrim(COALESCE(NULLIF(btrim(pe.ci), ''), 'SIN-CI-' || pe.id)))
+         WHERE pe.id = c.operador_id;
+
+        ALTER TABLE prop_bitacora_equipo DROP CONSTRAINT prop_bitacora_equipo_operador_id_fkey;
+        ALTER TABLE prop_carga_combustible DROP CONSTRAINT IF EXISTS prop_carga_combustible_operador_id_fkey;
+        ALTER TABLE prop_bitacora_equipo ADD CONSTRAINT prop_bitacora_equipo_operador_id_fkey FOREIGN KEY (operador_id) REFERENCES prop_persona(id);
+        ALTER TABLE prop_carga_combustible ADD CONSTRAINT prop_carga_combustible_operador_id_fkey FOREIGN KEY (operador_id) REFERENCES prop_persona(id);
+      END IF;
+    END $$;
+  `);
+
+  // Permisos nuevos: los toman quienes ya tenían "Configurar Propiedades" (antes ese permiso daba la pantalla de personal)
+  await client.query(`UPDATE modulo SET descripcion = 'Administrar las listas de valores y las campañas.' WHERE clave = 'prop_config'`);
+  await client.query(`DELETE FROM modulo WHERE clave IN ('prop_pedidos', 'prop_pedidos_aprobar')`);
+  await client.query(`UPDATE modulo SET descripcion = 'Crear ítems y depósitos; registrar entradas, salidas y traspasos.' WHERE clave = 'prop_inventario_registrar'`);
+  // Ver la bitácora: por defecto solo el Administrador (se da a otros roles desde la matriz)
+  const bit = await client.query(
+    `INSERT INTO modulo (clave, nombre, descripcion, ruta, grupo, orden)
+     VALUES ('prop_bitacora', 'Ver bitácora de propiedades', 'SENSIBLE · Ver quién registró, editó o anuló cada cosa en las propiedades, con lo que cambió y marcas de atención.', '/admin/propiedades/bitacora', 'Propiedades', 46)
+     ON CONFLICT (clave) DO UPDATE SET nombre = EXCLUDED.nombre, descripcion = EXCLUDED.descripcion, ruta = EXCLUDED.ruta, grupo = EXCLUDED.grupo, orden = EXCLUDED.orden
+     RETURNING (xmax = 0) AS nuevo`,
+  );
+  if (bit.rows[0].nuevo) {
+    await client.query(
+      `UPDATE rol_modulo rm SET acceso = TRUE
+         FROM roles r, modulo m
+        WHERE rm.rol_id = r.id AND rm.modulo_id = m.id AND m.clave = 'prop_bitacora' AND r.nombre = 'Administrador'`,
+    );
+  }
+  // Aprobar solicitudes de mantenimiento: por defecto solo el Administrador (se da a Contabilidad desde la matriz)
+  const apr = await client.query(
+    `INSERT INTO modulo (clave, nombre, descripcion, ruta, grupo, orden)
+     VALUES ('prop_solicitudes_aprobar', 'Aprobar solicitudes de mantenimiento', 'Revisar las solicitudes de mantenimiento de todas las propiedades: aprobar con el monto, observar o rechazar. Necesita el permiso de solicitudes.', '/admin/propiedades/solicitudes/bandeja', 'Propiedades', 49)
+     ON CONFLICT (clave) DO UPDATE SET nombre = EXCLUDED.nombre, descripcion = EXCLUDED.descripcion, ruta = EXCLUDED.ruta, grupo = EXCLUDED.grupo, orden = EXCLUDED.orden
+     RETURNING (xmax = 0) AS nuevo`,
+  );
+  if (apr.rows[0].nuevo) {
+    await client.query(
+      `UPDATE rol_modulo rm SET acceso = TRUE
+         FROM roles r, modulo m
+        WHERE rm.rol_id = r.id AND rm.modulo_id = m.id AND m.clave = 'prop_solicitudes_aprobar' AND r.nombre = 'Administrador'`,
+    );
+  }
+  for (const [clave, nombre, descripcion, ruta, orden, origen = 'prop_config'] of PERMISOS_NUEVOS) {
+    const { rows } = await client.query(
+      `INSERT INTO modulo (clave, nombre, descripcion, ruta, grupo, orden) VALUES ($1, $2, $3, $4, 'Propiedades', $5)
+       ON CONFLICT (clave) DO UPDATE SET nombre = EXCLUDED.nombre, descripcion = EXCLUDED.descripcion, ruta = EXCLUDED.ruta, grupo = EXCLUDED.grupo, orden = EXCLUDED.orden
+       RETURNING id, (xmax = 0) AS nuevo`,
+      [clave, nombre, descripcion, ruta, orden],
+    );
+    if (!rows[0].nuevo) continue;
+    const id = rows[0].id;
+    await client.query(
+      `INSERT INTO rol_modulo (rol_id, modulo_id, acceso)
+       SELECT rm.rol_id, $1, TRUE
+         FROM rol_modulo rm JOIN modulo o ON o.id = rm.modulo_id AND o.clave = $2
+        WHERE rm.acceso
+       ON CONFLICT (rol_id, modulo_id) DO UPDATE SET acceso = TRUE`,
+      [id, origen],
+    );
+    await client.query(
+      `INSERT INTO usuario_modulo (usuario_id, modulo_id, acceso, updated_by)
+       SELECT um.usuario_id, $1, um.acceso, um.updated_by
+         FROM usuario_modulo um JOIN modulo o ON o.id = um.modulo_id AND o.clave = $2
+       ON CONFLICT (usuario_id, modulo_id) DO NOTHING`,
+      [id, origen],
+    );
+  }
+
+}
+
+async function down(client) {
+  await client.query(`SELECT set_config('search_path', 'propiedades, public', true)`);
+  await client.query(`
+    CREATE TABLE IF NOT EXISTS prop_pedido (
+      id              BIGSERIAL PRIMARY KEY,
+      numero          VARCHAR(12) GENERATED ALWAYS AS ('PI-' || LPAD(id::text, 4, '0')) STORED,
+      lugar_id        BIGINT      NOT NULL REFERENCES lugar(id),
+      solicitante_id  BIGINT      NOT NULL REFERENCES personal(id),
+      fecha           DATE        NOT NULL DEFAULT CURRENT_DATE,
+      fecha_necesaria DATE        NOT NULL,
+      estado          VARCHAR(10) NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'aprobada', 'rechazada', 'atendida', 'cancelada')),
+      labor           VARCHAR(80),
+      equipo_id       BIGINT      REFERENCES prop_equipo(id),
+      lote_id         BIGINT      REFERENCES lote(id),
+      nota            TEXT,
+      motivo_rechazo  TEXT,
+      registrado_por  BIGINT      NOT NULL REFERENCES usuario(id),
+      created_at      TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      CONSTRAINT ck_prop_pedido_rechazo CHECK (estado <> 'rechazada' OR motivo_rechazo IS NOT NULL)
+    );
+    CREATE INDEX IF NOT EXISTS idx_prop_pedido_lugar ON prop_pedido (lugar_id, estado);
+    CREATE INDEX IF NOT EXISTS idx_prop_pedido_solicitante ON prop_pedido (solicitante_id);
+    CREATE INDEX IF NOT EXISTS idx_prop_pedido_equipo ON prop_pedido (equipo_id);
+    CREATE INDEX IF NOT EXISTS idx_prop_pedido_lote ON prop_pedido (lote_id);
+    CREATE INDEX IF NOT EXISTS idx_prop_pedido_registrado_por ON prop_pedido (registrado_por);
+
+    CREATE TABLE IF NOT EXISTS prop_pedido_item (
+      id        BIGSERIAL PRIMARY KEY,
+      pedido_id BIGINT        NOT NULL REFERENCES prop_pedido(id) ON DELETE CASCADE,
+      item_id   BIGINT        NOT NULL REFERENCES prop_item(id),
+      cantidad  NUMERIC(14,3) NOT NULL CHECK (cantidad > 0),
+      detalle   VARCHAR(200),
+      UNIQUE (pedido_id, item_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_prop_pedido_item_item ON prop_pedido_item (item_id);
+
+    ALTER TABLE prop_salida ADD COLUMN IF NOT EXISTS pedido_id BIGINT REFERENCES prop_pedido(id);
+    CREATE INDEX IF NOT EXISTS idx_prop_salida_pedido ON prop_salida (pedido_id);
+  `);
+  for (const [clave, nombre, descripcion, orden] of [
+    ['prop_pedidos', 'Ver y pedir insumos', 'Ver las solicitudes de insumos y crear las propias.', 33],
+    ['prop_pedidos_aprobar', 'Aprobar solicitudes', 'Aprobar o rechazar las solicitudes de insumos.', 34],
+  ]) {
+    await client.query(
+      `INSERT INTO modulo (clave, nombre, descripcion, ruta, grupo, orden) VALUES ($1, $2, $3, '/admin/propiedades/pedidos', 'Propiedades', $4)
+       ON CONFLICT (clave) DO NOTHING`,
+      [clave, nombre, descripcion, orden],
+    );
+    await client.query(
+      `UPDATE rol_modulo rm SET acceso = TRUE FROM roles r, modulo m
+        WHERE rm.rol_id = r.id AND rm.modulo_id = m.id AND m.clave = $1 AND r.nombre = 'Administrador'`,
+      [clave],
+    );
+  }
+  await client.query(`UPDATE modulo SET descripcion = 'Crear ítems y depósitos; registrar entradas, salidas, traspasos, ajustes, conteos e incidentes; atender solicitudes.' WHERE clave = 'prop_inventario_registrar'`);
+  await client.query(`
+    CREATE TABLE IF NOT EXISTS prop_plan_tarea_kit (
+      tarea_id BIGINT        NOT NULL REFERENCES prop_plan_tarea(id) ON DELETE CASCADE,
+      item_id  BIGINT        NOT NULL REFERENCES prop_item(id),
+      cantidad NUMERIC(14,3) NOT NULL CHECK (cantidad > 0),
+      PRIMARY KEY (tarea_id, item_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_prop_plan_tarea_kit_item ON prop_plan_tarea_kit (item_id);
+
+    ALTER TABLE prop_mantenimiento ADD COLUMN IF NOT EXISTS costo_mano_obra NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (costo_mano_obra >= 0);
+
+    DROP INDEX IF EXISTS idx_bitacora_lugar_fecha;
+    ALTER TABLE bitacora_auditoria DROP COLUMN IF EXISTS detalle, DROP COLUMN IF EXISTS lugar_id;
+  `);
+  await client.query(`
+    DROP TABLE IF EXISTS prop_solicitud_mant_evento;
+    DROP TABLE IF EXISTS prop_solicitud_mant_tarea;
+    DROP TABLE IF EXISTS prop_solicitud_mant;
+  `);
+  await client.query(`DELETE FROM modulo WHERE clave IN ('prop_personal', 'prop_encargados', 'prop_bitacora', 'prop_control_stock', 'prop_reportes', 'prop_solicitudes', 'prop_solicitudes_aprobar')`);
+  await client.query(`UPDATE modulo SET descripcion = 'Administrar las listas de valores y el personal designado en cada propiedad.' WHERE clave = 'prop_config'`);
+  await client.query(`
+    DO $$
+    BEGIN
+      IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'prop_bitacora_equipo_operador_id_fkey' AND confrelid = to_regclass('prop_persona')) THEN
+        ALTER TABLE prop_bitacora_equipo DROP CONSTRAINT prop_bitacora_equipo_operador_id_fkey;
+        ALTER TABLE prop_carga_combustible DROP CONSTRAINT IF EXISTS prop_carga_combustible_operador_id_fkey;
+        UPDATE prop_bitacora_equipo SET operador_id = NULL;
+        UPDATE prop_carga_combustible SET operador_id = NULL;
+        ALTER TABLE prop_bitacora_equipo ADD CONSTRAINT prop_bitacora_equipo_operador_id_fkey FOREIGN KEY (operador_id) REFERENCES personal(id);
+        ALTER TABLE prop_carga_combustible ADD CONSTRAINT prop_carga_combustible_operador_id_fkey FOREIGN KEY (operador_id) REFERENCES personal(id);
+      END IF;
+    END $$;
+    ALTER TABLE prop_equipo DROP COLUMN IF EXISTS nro_motor;
+    ALTER TABLE prop_salida DROP COLUMN IF EXISTS persona_id;
+    DROP TABLE IF EXISTS prop_persona;
+    ALTER TABLE prop_salida DROP CONSTRAINT IF EXISTS ck_prop_salida_destino;
+    ALTER TABLE prop_salida DROP COLUMN IF EXISTS nota, DROP COLUMN IF EXISTS destino, DROP COLUMN IF EXISTS entregado_a;
+  `);
+  // Las tablas vuelven a public (como las dejó la 020) y el schema se borra
+  await client.query(`SELECT set_config('search_path', 'public', true)`);
+  await client.query(mover('propiedades', 'public', '%'));
+  await client.query(`DO $$ BEGIN EXECUTE format('ALTER DATABASE %I RESET search_path', current_database()); END $$`);
+  await client.query(`DROP SCHEMA IF EXISTS propiedades`);
+}
+
+return { up, down };
+})();
+
+const PARTES = [
+  { nombre: '020_propiedades', ...P020 },
+  { nombre: '022_propiedades_codigo_equipo', ...P022 },
+  { nombre: '024_propiedades', ...P024prop },
 ];
 
 export async function up(client) {

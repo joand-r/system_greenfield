@@ -35,11 +35,11 @@ export const ActivoImagenUploader: React.FC<ActivoImagenUploaderProps> = ({
                 </>
               ) : (
                 <>
-                  <VscCloudUpload className="w-10 h-10 mb-3 text-gray-400" />
+                  <VscCloudUpload className="w-10 h-10 mb-3 text-gray-500" />
                   <p className="mb-2 text-sm text-gray-600 dark:text-gray-300">
                     <span className="font-bold text-primary">Click para subir</span> o arrastra la imagen
                   </p>
-                  <p className="text-xs text-gray-400">PNG o JPG hasta 25 MB (se reduce sola antes de subir)</p>
+                  <p className="text-xs text-gray-500">PNG o JPG hasta 25 MB (se reduce sola antes de subir)</p>
                 </>
               )}
             </div>

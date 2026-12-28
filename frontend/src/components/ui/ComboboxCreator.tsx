@@ -164,10 +164,10 @@ export default function ComboboxCreator({
         }}
         className="w-full text-xs rounded-xl border border-black/10 dark:border-white/10 bg-gray-50/50 dark:bg-gray-dark/50 py-2.5 px-4 text-black dark:text-white outline-none focus:border-primary transition-all flex items-center justify-between cursor-pointer select-none"
       >
-        <span className={selectedOption ? 'text-black dark:text-white font-medium' : 'text-gray-400 font-medium'}>
+        <span className={selectedOption ? 'text-black dark:text-white font-medium' : 'text-gray-500 font-medium'}>
           {selectedOption ? selectedOption.nombre : placeholder}
         </span>
-        <VscChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        <VscChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </div>
 
       {isOpen && (
@@ -207,7 +207,7 @@ export default function ComboboxCreator({
                 </div>
               ))
             ) : (
-              <div className="text-xs text-gray-400 dark:text-gray-500 py-2 text-center">
+              <div className="text-xs text-gray-500 dark:text-gray-500 py-2 text-center">
                 No se encontraron resultados
               </div>
             )}

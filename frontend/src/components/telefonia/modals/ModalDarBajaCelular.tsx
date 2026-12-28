@@ -68,7 +68,7 @@ export const ModalDarBajaCelular: React.FC<ModalDarBajaCelularProps> = ({
             </div>
 
             <div className="rounded-xl bg-black/5 dark:bg-white/5 p-3.5 border border-black/5 dark:border-white/10">
-              <p className="text-[10px] text-gray-400 uppercase font-bold">Detalle del Equipo</p>
+              <p className="text-[10px] text-gray-500 uppercase font-bold">Detalle del Equipo</p>
               <p className="font-bold text-sm text-black dark:text-white">
                 {celular.codigo} - {celular.marca_nombre} {celular.modelo}
               </p>

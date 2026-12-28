@@ -1,4 +1,12 @@
 /**
+ * 002 · Organización: departamento → cargo → personal
+ *
+ * Reúne la antigua 003_cargos_y_departamentos. Cada parte conserva su texto original y se ejecuta en orden;
+ * `down` las revierte en orden inverso. Idempotente.
+ */
+
+const P003 = (() => {
+/**
  * Migración 003 — CARGOS Y DEPARTAMENTOS (personal normalizado)
  *
  *   `personal` es la única fuente de personas (operadores, comerciales, asesores técnicos, responsables…).
@@ -22,7 +30,7 @@
  * Idempotente.
  */
 
-export async function up(client) {
+async function up(client) {
   await client.query(`
     ALTER TABLE documento_vehiculo ALTER COLUMN actividad_id TYPE BIGINT;
     ALTER TABLE historial_linea    ALTER COLUMN usuario_id   TYPE BIGINT;
@@ -124,7 +132,7 @@ const VISTA_PERSONAL = `
     JOIN departamento d ON d.id = c.departamento_id;
 `;
 
-export async function down(client) {
+async function down(client) {
   const vista = (await client.query(`SELECT pg_get_viewdef('v_lineas_detalle'::regclass) AS def`)).rows[0].def;
   await client.query('DROP VIEW v_lineas_detalle');
   await client.query(`
@@ -146,4 +154,19 @@ export async function down(client) {
     DROP TABLE IF EXISTS cargo;
     DROP TABLE IF EXISTS departamento;
   `);
+}
+
+return { up, down };
+})();
+
+const PARTES = [
+  { nombre: '003_cargos_y_departamentos', ...P003 },
+];
+
+export async function up(client) {
+  for (const parte of PARTES) await parte.up(client);
+}
+
+export async function down(client) {
+  for (const parte of [...PARTES].reverse()) await parte.down(client);
 }

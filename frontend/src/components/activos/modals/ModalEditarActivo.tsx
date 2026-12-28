@@ -397,7 +397,7 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                         <VscLoading className="w-7 h-7 text-primary animate-spin" />
                       ) : (
                         <>
-                          <VscCloudUpload className="w-7 h-7 mb-1 text-gray-400" />
+                          <VscCloudUpload className="w-7 h-7 mb-1 text-gray-500" />
                           <p className="text-xs text-gray-500">Click para subir foto (PNG, JPG, máx 5MB)</p>
                         </>
                       )}
@@ -612,7 +612,7 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
             </div>
 
             <div className="flex justify-between items-center border-t border-gray-200 dark:border-gray-700 px-6 py-4 shrink-0 bg-gray-50/50 dark:bg-white/5">
-              <p className="text-xs text-gray-400 dark:text-gray-500 font-mono">ID: #{activo.id}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-500 font-mono">ID: #{activo.id}</p>
               <div className="flex gap-2.5">
                 <Boton type="button" onClick={onClose} variante="secondary">
                   Cancelar

@@ -119,7 +119,7 @@ export const InformacionBasicaSection: React.FC<InformacionBasicaSectionProps> =
 
           {cargandoCodigo && (
             <div className="mt-3">
-              <p className="text-xs text-gray-400">Cargando código...</p>
+              <p className="text-xs text-gray-500">Cargando código...</p>
             </div>
           )}
         </div>

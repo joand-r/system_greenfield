@@ -266,7 +266,7 @@ export const ModalDetalleActivo: React.FC<ModalDetalleActivoProps> = ({
         </div>
 
         <div className="flex justify-between items-center border-t border-gray-200 dark:border-gray-700 px-6 py-4 shrink-0 bg-gray-50/50 dark:bg-white/5">
-          <p className="text-xs text-gray-400 dark:text-gray-500 font-mono">ID: #{activo.id}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-500 font-mono">ID: #{activo.id}</p>
           <div className="flex gap-2.5">
             {onEditar && !['TRANSFERIR', 'VENDIDO', 'DONADO', 'DANADO'].includes(activo.estado || '') && (
               <Boton type="button" onClick={onEditar} variante="aviso">

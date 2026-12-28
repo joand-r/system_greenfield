@@ -46,7 +46,7 @@ export const LineasTable: React.FC<LineasTableProps> = ({
               </p>
             </div>
           ) : (
-            <span className="italic text-gray-400 dark:text-gray-500">Disponible en Stock</span>
+            <span className="italic text-gray-500 dark:text-gray-500">Disponible en Stock</span>
           ),
       },
       {
@@ -87,7 +87,7 @@ export const LineasTable: React.FC<LineasTableProps> = ({
               )}
             </div>
           ) : (
-            <span className="text-xs italic text-gray-400 dark:text-gray-500">Solo Chip</span>
+            <span className="text-xs italic text-gray-500 dark:text-gray-500">Solo Chip</span>
           ),
       },
       {

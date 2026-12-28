@@ -8,7 +8,7 @@ Estado al cierre de la Etapa 6. Cubre OWASP Top 10, ASVS nivel 2 y los controles
 |---|---|---|
 | Acceso | JWT en cada ruta privada, permisos por módulo y por rol | `JwtAuthGuard`, `ModuloGuard`, `RolesGuard` |
 | Acceso | Los catálogos de lugares, marcas y proveedores ya exigen sesión (antes se podían leer sin ingresar) | controladores de `activos/*` |
-| Sesión | La clave que cambia un administrador deja sin valor los tokens anteriores (`usuario.sesion_valida_desde`) | `jwt.strategy.ts`, `sesion.ts`, migración 024 |
+| Sesión | La clave que cambia un administrador deja sin valor los tokens anteriores (`usuario.sesion_valida_desde`) | `jwt.strategy.ts`, `sesion.ts`, migración 025 |
 | Ingreso | Bloqueo de la cuenta tras 5 intentos (15 min); mensaje genérico; tiempo de respuesta igual si el usuario no existe | `auth.service.ts` |
 | Ingreso | Límite por IP y por cuenta: 10 intentos por cuenta y 300 por IP cada 15 min | `limites.ts` |
 | Público | Comentarios del inicio: 10 por hora por IP | `limites.ts` |

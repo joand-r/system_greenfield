@@ -2,7 +2,7 @@ import React from 'react';
 import { HistorialLinea } from '../../services/telefonia/linea.service';
 
 const Etiqueta: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <p className="text-[10px] font-bold uppercase text-gray-400">{children}</p>
+  <p className="text-[10px] font-bold uppercase text-gray-500">{children}</p>
 );
 
 const Cambio: React.FC<{ antes?: React.ReactNode; despues: React.ReactNode; claseDespues: string }> = ({
@@ -64,7 +64,7 @@ export const DetalleEventoLinea: React.FC<{ evento: HistorialLinea }> = ({ event
             <Cambio antes={equipoAnterior} despues={<em>Sin celular (solo chip)</em>} claseDespues="text-amber-600" />
           ) : !e.activo_anterior_codigo && e.activo_nuevo_codigo ? (
             <Cambio
-              antes={<em className="text-gray-400">Sin celular</em>}
+              antes={<em className="text-gray-500">Sin celular</em>}
               despues={equipoNuevo}
               claseDespues="text-indigo-600 dark:text-indigo-400"
             />

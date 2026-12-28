@@ -1,45 +1,45 @@
-# dependencies
-/node_modules
-*/node_modules
-/.pnp
+# dependencias
+node_modules/
+.pnp
 .pnp.js
-.vscode
 
-# testing
-/coverage
-*.env
-
-# next.js (legacy)
-/.next/
-/out/
-
-# production
-/build
+# compilados
 dist/
-*/dist/
+build/
 *.tsbuildinfo
 
-# misc
-.DS_Store
+# variables de entorno y claves: solo se suben los .env.example
+.env
+.env.*
+!.env.example
+*.env
 *.pem
+*.key
+.dev.vars
 
-# debug
+# datos reales de migraciones (nombres, placas) y respaldos
+backend/database/datos-privados/
+*.sql.gz
+*.gpg
+backups/
+
+# pruebas e informes
+coverage/
+
+# registros
+*.log
 npm-debug.log*
 yarn-debug.log*
-yarn-error.log*
 .pnpm-debug.log*
 
-# local env files
-.env*.local
-.env
-*/.env
-*/.env.local
+# editor y sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
 
-# vercel & netlify
-.vercel
-.netlify
+# herramientas locales (scripts de limpieza y paquetes temporales)
+tools/
 
-# datos reales de migraciones (nombres, placas): no se suben
-backend/database/datos-privados/
-tools
-tools/paquetes/
+# Cloudflare
+.wrangler/

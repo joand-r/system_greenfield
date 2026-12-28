@@ -162,7 +162,7 @@ export const ModalReporteVehiculo: React.FC<Props> = ({ isOpen, vehiculoId, onCl
 
       {modo === 'PERSONALIZADO' && (
         <div className="space-y-3">
-          {actividades.length === 0 && <p className="text-gray-400">Esta camioneta todavía no tiene actividades.</p>}
+          {actividades.length === 0 && <p className="text-gray-500">Esta camioneta todavía no tiene actividades.</p>}
           {actividades.length > 0 &&
             filas.map((f, i) => (
               <FilaActividadReporte

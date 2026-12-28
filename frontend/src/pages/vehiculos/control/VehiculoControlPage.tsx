@@ -24,7 +24,7 @@ import { Chip } from '../../../components/ui/Controles';
 
 const Dato: React.FC<{ etiqueta: string; valor?: React.ReactNode }> = ({ etiqueta, valor }) => (
   <div>
-    <p className="text-[10px] font-bold uppercase text-gray-400">{etiqueta}</p>
+    <p className="text-[10px] font-bold uppercase text-gray-500">{etiqueta}</p>
     <p className="mt-0.5 text-sm font-bold text-black dark:text-white">{valor || '—'}</p>
   </div>
 );

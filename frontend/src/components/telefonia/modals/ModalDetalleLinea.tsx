@@ -90,7 +90,7 @@ export const ModalDetalleLinea: React.FC<ModalDetalleLineaProps> = ({ isOpen, li
               </div>
             ) : (
               <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400 italic py-1">
-                <VscInfo className="w-4 h-4 shrink-0 text-gray-400" />
+                <VscInfo className="w-4 h-4 shrink-0 text-gray-500" />
                 <span>Actualmente disponible en stock (sin colaborador asignado).</span>
               </div>
             )}

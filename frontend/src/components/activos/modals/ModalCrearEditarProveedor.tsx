@@ -79,7 +79,7 @@ export const ModalCrearEditarProveedor: React.FC<ModalCrearEditarProveedorProps>
 
             <div>
               <label className="block text-xs font-bold text-black dark:text-white mb-1.5">
-                NIT / Documento Fiscal <span className="font-normal text-gray-400">(opcional)</span>
+                NIT / Documento Fiscal <span className="font-normal text-gray-500">(opcional)</span>
               </label>
               <input
                 aria-label="NIT / Documento Fiscal"

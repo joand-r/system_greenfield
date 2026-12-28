@@ -156,7 +156,7 @@ export const ModalEdicionLinea: React.FC<ModalEdicionLineaProps> = ({
                   </option>
                 ))}
               </select>
-              <p className="mt-1 text-[10px] text-gray-400">
+              <p className="mt-1 text-[10px] text-gray-500">
                 Al seleccionar &quot;Sin Asignar&quot; la línea pasa a disponible en stock. Al seleccionar un
                 colaborador, se asigna directamente.
               </p>
@@ -184,7 +184,7 @@ export const ModalEdicionLinea: React.FC<ModalEdicionLineaProps> = ({
 
                   if (isBaja && !isAsignadoAEstaLinea) {
                     return (
-                      <option key={cel.id} value={cel.id} disabled className="text-gray-400">
+                      <option key={cel.id} value={cel.id} disabled className="text-gray-500">
                         [{cel.codigo}] {cel.nombre} — {cel.modelo} [NO DISPONIBLE / {cel.estado_operativo}]
                       </option>
                     );
@@ -192,7 +192,7 @@ export const ModalEdicionLinea: React.FC<ModalEdicionLineaProps> = ({
 
                   if (isOcupado) {
                     return (
-                      <option key={cel.id} value={cel.id} disabled className="text-gray-400">
+                      <option key={cel.id} value={cel.id} disabled className="text-gray-500">
                         [{cel.codigo}] {cel.nombre} — {cel.modelo} (IMEI 1: {cel.imei_1 || 'N/A'}) — [OCUPADO $
                         {cel.max_lineas === 2 ? '2/2 Dual SIM' : '1/1'} ${lineasTexto}]
                       </option>
@@ -212,7 +212,7 @@ export const ModalEdicionLinea: React.FC<ModalEdicionLineaProps> = ({
                   );
                 })}
               </select>
-              <p className="mt-1 text-[10px] text-gray-400">
+              <p className="mt-1 text-[10px] text-gray-500">
                 Dispositivos con 1 IMEI admiten 1 línea; equipos Dual SIM admiten hasta 2 líneas simultáneas.
               </p>
             </div>

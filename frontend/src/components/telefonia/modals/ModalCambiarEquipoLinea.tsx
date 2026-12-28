@@ -61,7 +61,7 @@ export const ModalCambiarEquipoLinea: React.FC<ModalCambiarEquipoLineaProps> = (
         <form onSubmit={onSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
           <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 text-xs">
             <div className="rounded-xl border border-black/5 dark:border-white/5 bg-gray-50/50 dark:bg-gray-800/30 p-3.5">
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Equipo Celular Actual</p>
+              <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Equipo Celular Actual</p>
               {linea.celular_codigo ? (
                 <div className="flex items-center justify-between">
                   <div>
@@ -121,7 +121,7 @@ export const ModalCambiarEquipoLinea: React.FC<ModalCambiarEquipoLineaProps> = (
 
                   if (isBaja && !isAsignadoAEstaLinea) {
                     return (
-                      <option key={cel.id} value={cel.id} disabled className="text-gray-400">
+                      <option key={cel.id} value={cel.id} disabled className="text-gray-500">
                         [{cel.codigo}] {cel.nombre} — {cel.modelo} [NO DISPONIBLE / {cel.estado_operativo}]
                       </option>
                     );
@@ -129,7 +129,7 @@ export const ModalCambiarEquipoLinea: React.FC<ModalCambiarEquipoLineaProps> = (
 
                   if (isOcupado) {
                     return (
-                      <option key={cel.id} value={cel.id} disabled className="text-gray-400">
+                      <option key={cel.id} value={cel.id} disabled className="text-gray-500">
                         [{cel.codigo}] {cel.nombre} — {cel.modelo} (IMEI 1: {cel.imei_1 || 'N/A'}) — [OCUPADO $
                         {cel.max_lineas === 2 ? '2/2 Dual SIM' : '1/1'} ${lineasTexto}]
                       </option>
@@ -149,7 +149,7 @@ export const ModalCambiarEquipoLinea: React.FC<ModalCambiarEquipoLineaProps> = (
                   );
                 })}
               </select>
-              <p className="mt-1 text-[10px] text-gray-400">
+              <p className="mt-1 text-[10px] text-gray-500">
                 El equipo anterior quedará automáticamente liberado y en estado disponible en inventario.
               </p>
             </div>

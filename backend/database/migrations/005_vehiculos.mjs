@@ -1,4 +1,11 @@
 /**
+ * 005 · Vehículos: control vehicular
+ *
+ * Reúne la antigua 016_control_vehicular. Idempotente.
+ */
+
+const P016 = (() => {
+/**
  * 016 · Control Vehicular
  *
  * Unión de las migraciones del módulo (antes sueltas: 016_control_vehicular, 018_control_vehicular, 022_alertas_km_confiables,
@@ -781,6 +788,21 @@ async function down(client) {
 
   return { up, down };
   })(),
+];
+
+async function up(client) {
+  for (const parte of PARTES) await parte.up(client);
+}
+
+async function down(client) {
+  for (const parte of [...PARTES].reverse()) await parte.down(client);
+}
+
+return { up, down };
+})();
+
+const PARTES = [
+  { nombre: '016_control_vehicular', ...P016 },
 ];
 
 export async function up(client) {

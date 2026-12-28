@@ -1,4 +1,11 @@
 /**
+ * 004 · Trials: mapa del center
+ *
+ * Reúne la antigua 014_trials_mapa. Idempotente.
+ */
+
+const P014 = (() => {
+/**
  * 014 · Mapa de Trials (único esquema de Trials que se conserva)
  *
  * Reemplaza a las antiguas migraciones de Trials (002_migracion_trials, 004_trials_mapa, 012_trials_ubicacion y 014 a 021), que
@@ -355,7 +362,7 @@ const LIMPIAR_ENSAYOS = `
   ALTER TABLE center DROP COLUMN IF EXISTS sigla_ensayo;
 `;
 
-export async function up(client) {
+async function up(client) {
   const yaTieneMapa = (await client.query(`SELECT to_regclass('trials.lote') IS NOT NULL AS ok`)).rows[0].ok;
   if (!yaTieneMapa) {
     await client.query(CREAR_MAPA);
@@ -376,4 +383,19 @@ export async function up(client) {
 }
 
 // No hay vuelta atrás: restaura la copia de la base si hace falta.
-export async function down() {}
+async function down() {}
+
+return { up, down };
+})();
+
+const PARTES = [
+  { nombre: '014_trials_mapa', ...P014 },
+];
+
+export async function up(client) {
+  for (const parte of PARTES) await parte.up(client);
+}
+
+export async function down(client) {
+  for (const parte of [...PARTES].reverse()) await parte.down(client);
+}

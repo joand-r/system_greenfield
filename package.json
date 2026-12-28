@@ -21,7 +21,8 @@
     "typecheck:frontend": "tsc -p frontend/tsconfig.json --noEmit",
     "typecheck": "npm run typecheck:backend && npm run typecheck:frontend",
     "comentarios:verificar": "node tools/refactor/etapa-3-comentarios.mjs --verificar",
-    "verificar": "npm run lint && npm run format:check && npm run typecheck && npm run comentarios:verificar"
+    "test": "npm test -w backend",
+    "verificar": "npm run lint && npm run format:check && npm run typecheck && npm test"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

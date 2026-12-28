@@ -1,4 +1,11 @@
 /**
+ * 006 · Caja chica
+ *
+ * Reúne la antigua 017_caja_chica. Idempotente.
+ */
+
+const P017 = (() => {
+/**
  * 017 · Caja chica
  *
  * Une las antiguas 018_caja_chica, 019_caja_alertas, 020_caja_recibo_serie, 021_caja_recibo_pago, 022_caja_ver y 023_caja_rendicion.
@@ -45,7 +52,7 @@ async function darAcceso(client, clave, condicion) {
   );
 }
 
-export async function up(client) {
+async function up(client) {
   await client.query(`
 
     CREATE TABLE IF NOT EXISTS caja_chica (
@@ -283,7 +290,7 @@ export async function up(client) {
   }
 }
 
-export async function down(client) {
+async function down(client) {
   await client.query(`
     DELETE FROM modulo WHERE clave IN ('caja_chica', 'caja_ver', 'caja_reposicion', 'caja_config', 'caja_alertas');
     DROP VIEW IF EXISTS v_caja_saldo;
@@ -300,4 +307,19 @@ export async function down(client) {
     DROP FUNCTION IF EXISTS trg_caja_aprobacion_valida();
     DROP FUNCTION IF EXISTS trg_caja_gasto_protegido();
   `);
+}
+
+return { up, down };
+})();
+
+const PARTES = [
+  { nombre: '017_caja_chica', ...P017 },
+];
+
+export async function up(client) {
+  for (const parte of PARTES) await parte.up(client);
+}
+
+export async function down(client) {
+  for (const parte of [...PARTES].reverse()) await parte.down(client);
 }

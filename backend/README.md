@@ -10,16 +10,7 @@ Servidor persistente Node.js sin entorno Serverless, optimizado para PostgreSQL 
    npm install
    ```
 
-2. Configurar variables de entorno (`.env` o `.env.local`):
-   ```env
-   PORT=3000
-   DATABASE_URL=postgresql://postgres:password@localhost:5432/activos_greenfield
-   JWT_SECRET=tu_secreto_super_seguro_jwt
-   CLOUDINARY_CLOUD_NAME=tu_cloud_name
-   CLOUDINARY_API_KEY=tu_api_key
-   CLOUDINARY_API_SECRET=tu_api_secret
-   FRONTEND_URL=http://localhost:5173
-   ```
+2. Configurar variables de entorno: copia `.env.example` a `.env` y completa los valores (la plantilla explica cada uno).
 
 3. Iniciar en modo desarrollo:
    ```bash
@@ -44,18 +35,23 @@ Servidor persistente Node.js sin entorno Serverless, optimizado para PostgreSQL 
 
 ## Base de datos: migraciones y permisos por módulo
 
-**Migraciones** (`database/migrations/`), una por tema:
+**Migraciones** (`database/migrations/`): un archivo por módulo, cada uno con `up` y `down` y siempre idempotente.
 
-| Archivo | Contenido |
+| Archivo | Módulo |
 |---|---|
-| `001_esquema_base.mjs` | Todo el esquema base: tipos, tablas (usuarios, roles, módulos, permisos, activos, movimientos, líneas, comentarios…), índices, triggers, vistas, Control Vehicular completo (actividades, solicitudes de mantenimiento, actas, alertas, notificaciones, dashboard) y los datos iniciales (roles, módulos, permisos base, operadoras). |
-| `003_cargos_y_departamentos.mjs` | Personal normalizado: `departamento` → `cargo` → `personal`. |
-| `013_catalogos_clientes.mjs` | Clientes compartidos entre módulos y su permiso `clientes`. |
-| `014_trials_mapa.mjs` | Mapa de Trials: `center`, `cliente`, `trials.campania / lote / lote_fase / parcela_campo`, permisos `trials` y `trials_config`. En una base vieja borra además los restos de ensayos, evaluaciones y catálogos de Trials. |
+| `001_esquema_base` | Esquema base, tipos, vistas y datos iniciales |
+| `002_organizacion` | Departamentos, cargos y personal |
+| `003_usuarios_permisos` | Usuarios, permisos y sesiones revocables |
+| `004_trials` | Mapa de Trials: centros, campañas, lotes y parcelas |
+| `005_vehiculos` | Control vehicular |
+| `006_caja_chica` | Cajas chicas, gastos, reposiciones y alertas |
+| `007_activos` | Activos y líneas, código automático por lugar |
+| `008_propiedades` | Propiedades (schema `propiedades`) |
+| `009_recepcion` | Recepción (schema `recepcion`) |
 
-`npm run db:migrate` aplica solo las pendientes. Los números no son consecutivos porque varias migraciones antiguas se unieron
-en la 001; el historial de la base se limpia solo. Si la base quedó a medias de las migraciones antiguas de Control Vehicular,
-el comando avisa: en una base de pruebas se recrea con `npm run db:create && npm run db:migrate`.
+Un cambio nuevo de un módulo ya publicado va en una migración nueva (`npm run db:nueva-migracion nombre`); al cerrar la etapa se une al archivo de su módulo.
+
+`npm run db:migrate` aplica solo las pendientes. El historial de una base que ya tenía las migraciones anteriores se ajusta solo, sin ejecutar nada. Una migración que ya se aplicó en producción no se edita: el cambio va en una nueva.
 
 ### Permisos por módulo (matriz del Superadmin)
 - Tablas: `modulo` (catálogo), `rol_modulo` (permiso base del rol), `usuario_modulo` (excepción por usuario).
@@ -111,9 +107,9 @@ backend/
 │   ├── database/      Conexión a PostgreSQL (DatabaseService) y auditoría
 │   └── modules/       Un módulo por tema: controllers → services → repositories (+ dto)
 ├── database/
-│   └── migrations/    Migraciones (.mjs) numeradas: 001, 003, 013, 014
+│   └── migrations/    Migraciones (.mjs) numeradas
 └── scripts/           Se ejecutan a mano con npm run …
-    ├── db/            migrate, crear-bd, crear-superadmin, crear-migracion, trials-imagen-center, trials-lotes-center
+    ├── db/            migrate, crear-bd, crear-superadmin, crear-migracion, verificar-produccion, datos de demostración
     ├── cloudinary/    uso (espacio usado), mover-imagenes
     └── lib/           entorno.mjs: carga del .env y conexión, compartido por los scripts
 ```
@@ -124,5 +120,7 @@ backend/
 | `npm run db:migrate` / `db:rollback` | Aplica / revierte migraciones |
 | `npm run db:nueva-migracion nombre` | Crea una migración vacía |
 | `npm run db:seed` | Crea el superadmin (`SUPERADMIN_PASSWORD` en .env) |
-| `npm run db:trials-imagen` / `db:trials-lotes` | Registra la imagen de un center y carga sus lotes (mapa de Trials) |
+| `npm run db:setup` | Crea la base, migra y crea el superadmin |
+| `npm run db:verificar` | Revisa la base de producción (solo lectura) |
+| `npm run push:claves` | Genera las claves VAPID de los avisos push |
 | `npm run img:uso` / `img:mover` | Espacio de Cloudinary / mover fotos a las carpetas nuevas |

@@ -97,13 +97,13 @@ export default function SearchableSelect({
         onClick={() => setIsOpen(!isOpen)}
         className="w-full text-left text-xs rounded-xl border border-black/10 dark:border-white/10 bg-gray-50/50 dark:bg-gray-dark/50 py-2.5 px-4 text-black dark:text-white outline-none focus:border-primary transition-all flex items-center justify-between disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        <span className={selectedOption ? 'text-black dark:text-white font-medium' : 'text-gray-400 font-medium'}>
+        <span className={selectedOption ? 'text-black dark:text-white font-medium' : 'text-gray-500 font-medium'}>
           {selectedOption
             ? `${selectedOption.sublabel ? `${selectedOption.sublabel} — ` : ''}${selectedOption.label}`
             : placeholder}
         </span>
         <VscChevronDown
-          className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+          className={`w-4 h-4 text-gray-500 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
         />
       </BotonLibre>
 
@@ -117,7 +117,7 @@ export default function SearchableSelect({
           >
             <div className="p-2 border-b border-black/5 dark:border-white/5">
               <div className="relative">
-                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400">
+                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500">
                   <VscSearch className="w-3.5 h-3.5" />
                 </span>
                 <input
@@ -147,7 +147,7 @@ export default function SearchableSelect({
                     >
                       <span>{opt.label}</span>
                       {opt.sublabel && (
-                        <span className="text-[10px] text-gray-400 dark:text-gray-500 font-mono mt-0.5">
+                        <span className="text-[10px] text-gray-500 dark:text-gray-500 font-mono mt-0.5">
                           {opt.sublabel}
                         </span>
                       )}
@@ -155,7 +155,7 @@ export default function SearchableSelect({
                   </li>
                 ))
               ) : (
-                <li className="px-4 py-3 text-xs text-gray-400 dark:text-gray-500 italic text-center">
+                <li className="px-4 py-3 text-xs text-gray-500 dark:text-gray-500 italic text-center">
                   No se encontraron resultados
                 </li>
               )}

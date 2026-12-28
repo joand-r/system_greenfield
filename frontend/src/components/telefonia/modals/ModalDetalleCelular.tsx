@@ -64,27 +64,27 @@ export const ModalDetalleCelular: React.FC<ModalDetalleCelularProps> = ({ isOpen
             </h5>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <div className="rounded-xl border border-black/5 dark:border-white/10 p-3 bg-white/40 dark:bg-black/20">
-                <span className="text-[10px] text-gray-400 block">Número de Serie</span>
+                <span className="text-[10px] text-gray-500 block">Número de Serie</span>
                 <span className="font-bold">{celular.serie || 'No especificado'}</span>
               </div>
               <div className="rounded-xl border border-black/5 dark:border-white/10 p-3 bg-white/40 dark:bg-black/20">
-                <span className="text-[10px] text-gray-400 block">Memoria RAM</span>
+                <span className="text-[10px] text-gray-500 block">Memoria RAM</span>
                 <span className="font-bold">{celular.memoria || 'No especificada'}</span>
               </div>
               <div className="rounded-xl border border-black/5 dark:border-white/10 p-3 bg-white/40 dark:bg-black/20">
-                <span className="text-[10px] text-gray-400 block">Almacenamiento</span>
+                <span className="text-[10px] text-gray-500 block">Almacenamiento</span>
                 <span className="font-bold">{celular.capacidad_disco || 'No especificado'}</span>
               </div>
               <div className="rounded-xl border border-black/5 dark:border-white/10 p-3 bg-white/40 dark:bg-black/20">
-                <span className="text-[10px] text-gray-400 block">Procesador</span>
+                <span className="text-[10px] text-gray-500 block">Procesador</span>
                 <span className="font-bold">{celular.procesador || 'No especificado'}</span>
               </div>
               <div className="rounded-xl border border-black/5 dark:border-white/10 p-3 bg-white/40 dark:bg-black/20">
-                <span className="text-[10px] text-gray-400 block">IMEI 1</span>
+                <span className="text-[10px] text-gray-500 block">IMEI 1</span>
                 <span className="font-mono font-bold">{celular.imei_1 || 'No registrado'}</span>
               </div>
               <div className="rounded-xl border border-black/5 dark:border-white/10 p-3 bg-white/40 dark:bg-black/20">
-                <span className="text-[10px] text-gray-400 block">IMEI 2</span>
+                <span className="text-[10px] text-gray-500 block">IMEI 2</span>
                 <span className="font-mono font-bold">{celular.imei_2 || 'No registrado'}</span>
               </div>
             </div>
@@ -149,7 +149,7 @@ export const ModalDetalleCelular: React.FC<ModalDetalleCelularProps> = ({ isOpen
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="rounded-xl border border-black/5 dark:border-white/10 p-3 bg-white/40 dark:bg-black/20">
-                  <span className="text-[10px] text-gray-400 block">Línea Telefónica Enlazada</span>
+                  <span className="text-[10px] text-gray-500 block">Línea Telefónica Enlazada</span>
                   {celular.linea_numero ? (
                     <div>
                       <p className="font-bold text-sm text-primary font-mono">{celular.linea_numero}</p>
@@ -158,12 +158,12 @@ export const ModalDetalleCelular: React.FC<ModalDetalleCelularProps> = ({ isOpen
                       </p>
                     </div>
                   ) : (
-                    <span className="text-gray-400 italic">Sin línea telefónica asociada</span>
+                    <span className="text-gray-500 italic">Sin línea telefónica asociada</span>
                   )}
                 </div>
 
                 <div className="rounded-xl border border-black/5 dark:border-white/10 p-3 bg-white/40 dark:bg-black/20">
-                  <span className="text-[10px] text-gray-400 block">Colaborador Asignado</span>
+                  <span className="text-[10px] text-gray-500 block">Colaborador Asignado</span>
                   {celular.personal_nombre ? (
                     <div>
                       <p className="font-bold text-sm">{celular.personal_nombre}</p>
@@ -172,7 +172,7 @@ export const ModalDetalleCelular: React.FC<ModalDetalleCelularProps> = ({ isOpen
                       </p>
                     </div>
                   ) : (
-                    <span className="text-gray-400 italic">Sin custodio asignado</span>
+                    <span className="text-gray-500 italic">Sin custodio asignado</span>
                   )}
                 </div>
               </div>
@@ -185,11 +185,11 @@ export const ModalDetalleCelular: React.FC<ModalDetalleCelularProps> = ({ isOpen
             </h5>
             <div className="grid grid-cols-3 gap-3">
               <div className="rounded-xl border border-black/5 dark:border-white/10 p-3 bg-white/40 dark:bg-black/20">
-                <span className="text-[10px] text-gray-400 block">Ubicación / Lugar</span>
+                <span className="text-[10px] text-gray-500 block">Ubicación / Lugar</span>
                 <span className="font-bold">{celular.lugar_nombre || 'No especificado'}</span>
               </div>
               <div className="rounded-xl border border-black/5 dark:border-white/10 p-3 bg-white/40 dark:bg-black/20">
-                <span className="text-[10px] text-gray-400 block">Fecha Adquisición</span>
+                <span className="text-[10px] text-gray-500 block">Fecha Adquisición</span>
                 <span className="font-bold">
                   {celular.fecha_adquision
                     ? new Date(celular.fecha_adquision).toLocaleDateString('es-BO')
@@ -197,7 +197,7 @@ export const ModalDetalleCelular: React.FC<ModalDetalleCelularProps> = ({ isOpen
                 </span>
               </div>
               <div className="rounded-xl border border-black/5 dark:border-white/10 p-3 bg-white/40 dark:bg-black/20">
-                <span className="text-[10px] text-gray-400 block">Costo Adquisición</span>
+                <span className="text-[10px] text-gray-500 block">Costo Adquisición</span>
                 <span className="font-bold">
                   {celular.costo_adquision !== undefined
                     ? `Bs. ${parseFloat(String(celular.costo_adquision)).toFixed(2)}`

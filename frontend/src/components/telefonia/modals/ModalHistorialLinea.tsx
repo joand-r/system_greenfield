@@ -95,7 +95,7 @@ export const ModalHistorialLinea: React.FC<ModalHistorialLineaProps> = ({
             <>
               {historialList.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5 pb-2 border-b border-black/5 dark:border-white/5">
-                  <span className="text-[10px] font-bold text-gray-400 uppercase mr-1">Filtrar:</span>
+                  <span className="text-[10px] font-bold text-gray-500 uppercase mr-1">Filtrar:</span>
                   <Chip
                     tono="neutro"
                     tamano="sm"

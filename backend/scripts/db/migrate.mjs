@@ -20,6 +20,24 @@ const MIGRACIONES_UNIDAS = [
   '018_control_vehicular', '021_limpieza_vistas', '022_alertas_km_confiables', '023_alertas_aceite_con_rutinario',
   '024_trabajos_extra_mantenimiento', '025_usuario_nombre_de_personal', '026_servicio_menor',
 ];
+// Compactación por módulo (2026-12-28): una migración por módulo. Cada archivo nuevo reúne a los viejos que lista aquí.
+// Una base que ya tenía aplicados TODOS los viejos de un archivo recibe el nuevo en su historial sin ejecutarlo (ya tiene todo lo que trae).
+const FUSIONES = {
+  '002_organizacion': ['003_cargos_y_departamentos'],
+  '003_usuarios_permisos': ['015_usuarios_y_permisos', '025_seguridad_sesiones_codigo_activo'],
+  '004_trials': ['014_trials_mapa'],
+  '005_vehiculos': ['016_control_vehicular'],
+  '006_caja_chica': ['017_caja_chica'],
+  '007_activos': ['019_activos_y_lineas', '023_activos_estado_reparado', '024_propiedades_salida_destino', '025_seguridad_sesiones_codigo_activo'],
+  '008_propiedades': ['020_propiedades', '022_propiedades_codigo_equipo', '024_propiedades_salida_destino'],
+  '009_recepcion': ['024_propiedades_salida_destino'],
+};
+const FUSIONADAS_VIEJAS = [...new Set(Object.values(FUSIONES).flat())];
+
+function nombresDeArchivos() {
+  return new Set(fs.readdirSync(MIGRACIONES).filter((f) => f.endsWith('.mjs')).map((f) => f.replace(/\.mjs$/, '')));
+}
+
 function verificarArchivos() {
   const sobrantes = MIGRACIONES_UNIDAS.filter((v) => fs.existsSync(path.join(MIGRACIONES, `${v}.mjs`)));
   if (sobrantes.length) {
@@ -27,6 +45,44 @@ function verificarArchivos() {
       `Estas migraciones ya se unieron en las nuevas por módulo; borra los archivos de database/migrations antes de migrar:\n   - ${sobrantes.join('.mjs\n   - ')}.mjs`,
     );
   }
+  const archivos = nombresDeArchivos();
+  const nuevasPresentes = Object.keys(FUSIONES).some((n) => archivos.has(n));
+  const viejasPresentes = FUSIONADAS_VIEJAS.filter((v) => archivos.has(v));
+  if (nuevasPresentes && viejasPresentes.length) {
+    throw new Error(
+      `Las migraciones por módulo (002 a 009) ya están, pero siguen los archivos viejos: ${viejasPresentes.join(', ')}.\n   Ejecuta: node tools/limpieza/compactar-migraciones.mjs --ejecutar`,
+    );
+  }
+}
+
+// Pasa el historial de los archivos viejos a los nuevos por módulo, sin ejecutar nada
+async function fusionarHistorial(client) {
+  const archivos = nombresDeArchivos();
+  const nuevas = Object.keys(FUSIONES).filter((n) => archivos.has(n));
+  if (!nuevas.length) return;
+  const { rows } = await client.query('SELECT version FROM schema_migrations');
+  const aplicadas = new Set(rows.map((r) => r.version));
+  if (!FUSIONADAS_VIEJAS.some((v) => aplicadas.has(v))) return;
+  const pendientes = nuevas.filter((n) => !aplicadas.has(n));
+  const incompletas = pendientes
+    .map((n) => ({ n, faltan: FUSIONES[n].filter((v) => !aplicadas.has(v)) }))
+    .filter((x) => x.faltan.length);
+  if (incompletas.length) {
+    throw new Error(
+      `La base no tiene aplicadas todas las migraciones anteriores (faltan: ${[...new Set(incompletas.flatMap((x) => x.faltan))].join(', ')}).\n` +
+        '   Restaura los archivos anteriores de database/migrations desde git, ejecuta npm run db:migrate y vuelve a compactar.',
+    );
+  }
+  await client.query('BEGIN');
+  try {
+    for (const n of pendientes) await client.query('INSERT INTO schema_migrations (version) VALUES ($1) ON CONFLICT DO NOTHING', [n]);
+    await client.query('DELETE FROM schema_migrations WHERE version = ANY($1::text[])', [FUSIONADAS_VIEJAS]);
+    await client.query('COMMIT');
+  } catch (e) {
+    await client.query('ROLLBACK');
+    throw e;
+  }
+  console.log(`🧩 Historial: ${FUSIONADAS_VIEJAS.length} migraciones viejas pasaron a las ${nuevas.length} nuevas por módulo (sin ejecutar nada).\n`);
 }
 const pool = crearPool();
 
@@ -46,6 +102,7 @@ async function createMigrationsTable(client) {
       executed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
   `);
+  await fusionarHistorial(client);
   // Las migraciones antiguas se unieron por módulo (001 base, 003 organización, 014 trials, 015 usuarios y permisos,
   // 016 control vehicular, 017 caja chica). Se borran del historial las de la serie 000..027 que ya no existen como archivo:
   // las vigentes nunca se tocan y las nuevas se ejecutan una sola vez (son idempotentes: no pierden ni duplican datos).

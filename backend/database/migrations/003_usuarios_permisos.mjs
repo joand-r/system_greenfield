@@ -1,4 +1,14 @@
 /**
+ * 003 · Usuarios y permisos
+ *
+ * Reúne las antiguas 015_usuarios_y_permisos y (la parte de sesiones) 025_seguridad_sesiones_codigo_activo:
+ *   · permisos `clientes` y `usuarios_comerciales`, clave temporal, nombre del usuario desde Personal;
+ *   · `usuario.sesion_valida_desde`: al cambiar un administrador la clave de un usuario, los tokens anteriores dejan de valer.
+ * Cada parte conserva su texto original y se ejecuta en orden; `down` las revierte en orden inverso. Idempotente.
+ */
+
+const P015 = (() => {
+/**
  * 015 · Usuarios y permisos
  *
  * Unión de las migraciones del módulo (antes sueltas: 015_usuarios_y_permisos y 025_usuario_nombre_de_personal).
@@ -156,6 +166,34 @@ async function down(client) {
 
   return { up, down };
   })(),
+];
+
+async function up(client) {
+  for (const parte of PARTES) await parte.up(client);
+}
+
+async function down(client) {
+  for (const parte of [...PARTES].reverse()) await parte.down(client);
+}
+
+return { up, down };
+})();
+
+const P025sesion = (() => {
+async function up(client) {
+  await client.query(`ALTER TABLE public.usuario ADD COLUMN IF NOT EXISTS sesion_valida_desde TIMESTAMPTZ`);
+}
+
+async function down(client) {
+  await client.query(`ALTER TABLE public.usuario DROP COLUMN IF EXISTS sesion_valida_desde`);
+}
+
+return { up, down };
+})();
+
+const PARTES = [
+  { nombre: '015_usuarios_y_permisos', ...P015 },
+  { nombre: '025_sesiones_revocables', ...P025sesion },
 ];
 
 export async function up(client) {

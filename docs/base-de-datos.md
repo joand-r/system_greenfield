@@ -28,7 +28,23 @@ PostgreSQL (Neon en producción). Todas las tablas del sistema, columna por colu
 
 ## Migraciones
 
-Un archivo por módulo en `backend/database/migrations/`, todas idempotentes y dentro de una transacción. Se comprobó que **bajar todas las migraciones de la 003 a la 024 y volver a subirlas deja el esquema idéntico**.
+Un archivo por módulo en `backend/database/migrations/`, todas idempotentes y dentro de una transacción:
+
+| Archivo | Módulo |
+|---|---|
+| `001_esquema_base` | Base |
+| `002_organizacion` | Departamentos, cargos y personal |
+| `003_usuarios_permisos` | Usuarios, permisos y sesiones revocables |
+| `004_trials` | Trials |
+| `005_vehiculos` | Control vehicular |
+| `006_caja_chica` | Caja chica |
+| `007_activos` | Activos y líneas |
+| `008_propiedades` | Propiedades |
+| `009_recepcion` | Recepción |
+
+Se comprobó que **bajar todas las migraciones de la 009 a la 002 y volver a subirlas deja el esquema idéntico**, y que una base nueva queda igual a una migrada con los archivos anteriores.
+
+Una base que ya tenía las migraciones anteriores (003, 014 a 025) pasa sola al historial nuevo la primera vez que se ejecuta `npm run db:migrate`: no ejecuta nada, solo renombra el historial. Si le faltaba alguna de las anteriores, se detiene y lo avisa.
 
 La `001_esquema_base` no se puede revertir (borraría todo `public`): para volver atrás se restaura un respaldo.
 

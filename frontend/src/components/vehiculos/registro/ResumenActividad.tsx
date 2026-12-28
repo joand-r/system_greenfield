@@ -30,7 +30,7 @@ export interface ResumenDatos {
 
 const Dato: React.FC<{ etiqueta: string; valor?: React.ReactNode }> = ({ etiqueta, valor }) => (
   <div>
-    <p className="text-[10px] font-bold uppercase text-gray-400">{etiqueta}</p>
+    <p className="text-[10px] font-bold uppercase text-gray-500">{etiqueta}</p>
     <p className="mt-0.5 text-sm font-semibold text-black dark:text-white">{valor || '—'}</p>
   </div>
 );
@@ -115,7 +115,7 @@ export const ResumenActividad: React.FC<{ d: ResumenDatos }> = ({ d }) => {
 
       {d.tipo === 'REVISION' && (
         <div className="rounded-xl border border-stroke bg-white p-4 dark:border-stroke-dark dark:bg-dark">
-          <p className="text-[10px] font-bold uppercase text-gray-400">Detalle de la revisión</p>
+          <p className="text-[10px] font-bold uppercase text-gray-500">Detalle de la revisión</p>
           <p className="mt-0.5 whitespace-pre-line text-sm leading-relaxed text-black dark:text-white">
             {d.detalleRevision || '—'}
           </p>

@@ -44,7 +44,7 @@ export const FotoCampo: React.FC<Props> = ({ value, onChange, onError }) => {
           type="button"
           onClick={() => input.current?.click()}
           aria-label="Elegir foto"
-          className="flex h-20 w-20 shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-gray-300 bg-gray-50/50 text-gray-400 transition-colors hover:bg-gray-100/50 dark:border-gray-700 dark:bg-gray-800/40"
+          className="flex h-20 w-20 shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-gray-300 bg-gray-50/50 text-gray-500 transition-colors hover:bg-gray-100/50 dark:border-gray-700 dark:bg-gray-800/40"
         >
           <VscCloudUpload className="h-6 w-6" />
         </BotonLibre>

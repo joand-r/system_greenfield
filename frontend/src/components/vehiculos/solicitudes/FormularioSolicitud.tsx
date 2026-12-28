@@ -250,7 +250,7 @@ export const FormularioSolicitud: React.FC<Props> = ({
       </CampoFormulario>
 
       <div className="rounded-xl border border-stroke p-3 text-xs dark:border-stroke-dark">
-        <p className="text-[10px] font-bold uppercase text-gray-400">Última solicitud</p>
+        <p className="text-[10px] font-bold uppercase text-gray-500">Última solicitud</p>
         <p className="mt-1 font-semibold text-black dark:text-white">
           {ultima
             ? `${ultima.servicio} · ${ultima.kilometraje.toLocaleString('es-BO')} km · ${ultima.proveedor || '—'} · ${formatFecha(ultima.fecha + 'T12:00:00')}`

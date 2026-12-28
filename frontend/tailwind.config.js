@@ -32,7 +32,7 @@ export default {
         dark: "#2C2C2C",
         primary: "#06402B",
         yellow: "#FBB040",
-        "body-color": "#788293",
+        "body-color": "#5F6A7A",
         "body-color-dark": "#A0A0A0",
         "gray-dark": "#333333",
         "gray-light": "#F0F2F9",

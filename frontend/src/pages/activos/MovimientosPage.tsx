@@ -113,7 +113,7 @@ export const MovimientosPage: React.FC = () => {
             titulo: 'Origen',
             render: (m) => (
               <span className="inline-flex items-center gap-1.5 text-body-color dark:text-body-color-dark">
-                <VscLocation className="h-3.5 w-3.5 text-gray-400" />
+                <VscLocation className="h-3.5 w-3.5 text-gray-500" />
                 {m.lugar_origen_nombre || 'N/A'}
               </span>
             ),
