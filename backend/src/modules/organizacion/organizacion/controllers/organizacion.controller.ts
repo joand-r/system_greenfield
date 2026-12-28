@@ -5,19 +5,16 @@ import { JwtAuthGuard } from '@/common/guards/jwt-auth.guard';
 import { ModuloGuard } from '@/common/guards/modulo.guard';
 import { Modulo } from '@/common/decorators/modulo.decorator';
 
-/** Departamentos y sus cargos (Gestión). Los cargos definen el rol de cada persona en `personal`. */
 @Controller('organizacion')
 export class OrganizacionController {
   constructor(private readonly service: OrganizacionService) {}
 
-  // Leer lo puede cualquier usuario con sesión (se usa en los formularios de personal)
   @Get()
   @UseGuards(JwtAuthGuard)
   async obtenerTodo() {
     return { success: true, data: await this.service.obtenerTodo() };
   }
 
-  // Modificar requiere el mismo permiso que Personal
   @Post('departamentos')
   @UseGuards(JwtAuthGuard, ModuloGuard)
   @Modulo('lineas')

@@ -7,7 +7,6 @@ interface Props {
   className?: string;
 }
 
-/** Tarjeta que contiene un gráfico, con su título y una línea que explica qué se está viendo */
 export const PanelGrafico: React.FC<Props> = ({ titulo, subtitulo, children, className = '' }) => (
   <section className={`tarjeta p-5 ${className}`}>
     <h2 className="text-sm font-bold text-black dark:text-white">{titulo}</h2>

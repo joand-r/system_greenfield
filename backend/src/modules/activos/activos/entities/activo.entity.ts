@@ -47,7 +47,6 @@ export interface ActivoEntity {
   lugar_inicial?: string;
   marca_nombre?: string;
   proveedor_nombre?: string;
-  /** Solo vehículos y maquinaria (tabla motorizados) */
   placa?: string | null;
   created_at?: Date;
   updated_at?: Date;

@@ -5,12 +5,10 @@ import { bs } from './format';
 
 interface Props {
   caja: Caja;
-  /** Resaltada (la caja elegida) */
   activa?: boolean;
   onClick?: () => void;
 }
 
-/** Resumen de una caja: nombre, lugar, responsable, saldo y fondo (sin alertas: esas están en la pantalla Alertas) */
 export const TarjetaCaja: React.FC<Props> = ({ caja, activa, onClick }) => {
   const negativo = caja.saldo < 0;
   const ratio = caja.fondo > 0 ? Math.max(0, Math.min(1, caja.saldo / caja.fondo)) : 0;
@@ -40,9 +38,19 @@ export const TarjetaCaja: React.FC<Props> = ({ caja, activa, onClick }) => {
       </div>
 
       <div>
-        <p className="text-[11px] font-bold uppercase tracking-wider text-body-color dark:text-body-color-dark">Saldo</p>
-        <p className={`font-titulo text-2xl font-bold ${negativo ? 'text-red-600 dark:text-red-400' : 'text-black dark:text-white'}`}>{bs(caja.saldo)}</p>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-gray-light dark:bg-white/10" role="img" aria-label={`Saldo ${bs(caja.saldo)} de un fondo de ${bs(caja.fondo)}`}>
+        <p className="text-[11px] font-bold uppercase tracking-wider text-body-color dark:text-body-color-dark">
+          Saldo
+        </p>
+        <p
+          className={`font-titulo text-2xl font-bold ${negativo ? 'text-red-600 dark:text-red-400' : 'text-black dark:text-white'}`}
+        >
+          {bs(caja.saldo)}
+        </p>
+        <div
+          className="mt-2 h-2 overflow-hidden rounded-full bg-gray-light dark:bg-white/10"
+          role="img"
+          aria-label={`Saldo ${bs(caja.saldo)} de un fondo de ${bs(caja.fondo)}`}
+        >
           <div className={`h-full rounded-full transition-all ${barra}`} style={{ width: `${ratio * 100}%` }} />
         </div>
         <p className="mt-1 text-[11px] text-body-color dark:text-body-color-dark">Fondo: {bs(caja.fondo)}</p>

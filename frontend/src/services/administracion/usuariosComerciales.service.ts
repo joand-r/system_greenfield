@@ -1,6 +1,5 @@
-import api from '../api';
+import api from '../http/api';
 
-/** Usuario con rol Comercial (nunca incluye contraseñas: el sistema solo guarda su versión cifrada) */
 export interface UsuarioComercial {
   id: number;
   nombre: string;
@@ -16,7 +15,6 @@ export interface UsuarioComercial {
   vehiculo_placa: string | null;
 }
 
-/** Clave nueva: el servidor la entrega UNA sola vez */
 export interface ClaveNueva {
   id: number;
   nombre: string;

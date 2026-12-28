@@ -1,9 +1,9 @@
+import type { CrearSolicitudDto } from '../dto/solicitud.dto';
 import { Injectable } from '@nestjs/common';
 import { PoolClient } from 'pg';
 import { DatabaseService } from '@/database/database.service';
 import { AuditoriaService } from '@/database/auditoria.service';
 
-/** Solicitud lista para mostrar: fechas y horas como texto para que no cambien por zona horaria */
 const SELECT_SOLICITUD = `
   SELECT s.id, s.codigo, s.estado, s.activo_id, mo.placa, a.nombre AS vehiculo, mo.modelo, mo.tipo_vehiculo,
          s.comercial_id, COALESCE(s.colaborador_nombre, pe.nombre) AS comercial, s.origen, s.creada_por, cr.nombre AS creada_por_nombre, s.kilometraje, s.es_rutinario, s.es_reparacion, s.es_menor,
@@ -43,17 +43,21 @@ export class SolicitudRepository {
     }
   }
 
-  private async auditar(c: PoolClient, id: number, accion: string, datos: any, usuarioId?: number, ip?: string) {
+  private async auditar(c: PoolClient, id: number, accion: string, datos: unknown, usuarioId?: number, ip?: string) {
     await this.auditoria.registrar(c, {
-      usuario_id: usuarioId, accion, tabla_afectada: 'solicitud_mantenimiento', registro_id: id, datos_nuevos: datos, ip_usuario: ip,
+      usuario_id: usuarioId,
+      accion,
+      tabla_afectada: 'solicitud_mantenimiento',
+      registro_id: id,
+      datos_nuevos: datos,
+      ip_usuario: ip,
     });
   }
 
-  // ───────────── Consultas ─────────────
-
-  /** Vehículos que tiene asignados el comercial */
   async vehiculosDelComercial(comercialId: number) {
-    const r = await this.db.query('SELECT * FROM v_vehiculos_control WHERE comercial_actual_id = $1 ORDER BY placa', [comercialId]);
+    const r = await this.db.query('SELECT * FROM v_vehiculos_control WHERE comercial_actual_id = $1 ORDER BY placa', [
+      comercialId,
+    ]);
     return r.rows;
   }
 
@@ -72,7 +76,6 @@ export class SolicitudRepository {
     return r.rows;
   }
 
-  /** Último mantenimiento hecho al vehículo (el bloque "Última solicitud" de la hoja) */
   async ultimoMantenimiento(activoId: number) {
     const r = await this.db.query(
       `SELECT COALESCE(STRING_AGG(tm.nombre, ', ' ORDER BY tm.nombre), 'Mantenimiento') AS servicio,
@@ -110,13 +113,13 @@ export class SolicitudRepository {
     return r.rows;
   }
 
-  // ───────────── Cambios ─────────────
-
-  /**
-   * `extra` se usa cuando la solicitud la registra el encargado en nombre de otra persona:
-   * `colaborador_nombre` es quien aparece en la hoja y `creada_por` quien la registró.
-   */
-  crear(d: any, comercialId: number, activoId: number, ip?: string, extra?: { origen: 'COMERCIAL' | 'ENCARGADO'; creada_por: number; colaborador_nombre?: string | null }) {
+  crear(
+    d: CrearSolicitudDto,
+    comercialId: number,
+    activoId: number,
+    ip?: string,
+    extra?: { origen: 'COMERCIAL' | 'ENCARGADO'; creada_por: number; colaborador_nombre?: string | null },
+  ) {
     return this.transaccion(async (c) => {
       const r = await c.query(
         `INSERT INTO solicitud_mantenimiento
@@ -125,8 +128,19 @@ export class SolicitudRepository {
                  CASE WHEN $6::boolean THEN 'RESERVADA'::estadosolicitudmantenimiento ELSE 'PENDIENTE'::estadosolicitudmantenimiento END,
                  CASE WHEN $6::boolean THEN CURRENT_TIMESTAMP ELSE NULL END)
          RETURNING id`,
-        [activoId, comercialId, d.kilometraje, d.es_rutinario, d.es_reparacion, !!d.es_menor, d.taller_id, d.observaciones?.trim() || null,
-          extra?.origen ?? 'COMERCIAL', extra?.creada_por ?? comercialId, extra?.colaborador_nombre ?? null],
+        [
+          activoId,
+          comercialId,
+          d.kilometraje,
+          d.es_rutinario,
+          d.es_reparacion,
+          !!d.es_menor,
+          d.taller_id,
+          d.observaciones?.trim() || null,
+          extra?.origen ?? 'COMERCIAL',
+          extra?.creada_por ?? comercialId,
+          extra?.colaborador_nombre ?? null,
+        ],
       );
       const id: number = r.rows[0].id;
       for (const t of d.detalles) {
@@ -135,19 +149,26 @@ export class SolicitudRepository {
           [id, t.tipo_mantenimiento_id, t.nota?.trim() || null],
         );
       }
-      await this.auditar(c, id, 'INSERT', { activo_id: activoId, comercial_id: comercialId, origen: extra?.origen ?? 'COMERCIAL', ...d }, extra?.creada_por ?? comercialId, ip);
+      await this.auditar(
+        c,
+        id,
+        'INSERT',
+        { activo_id: activoId, comercial_id: comercialId, origen: extra?.origen ?? 'COMERCIAL', ...d },
+        extra?.creada_por ?? comercialId,
+        ip,
+      );
       return id;
     });
   }
 
-  /** Cuántas solicitudes esperan una acción del operador (la insignia roja del menú): las pendientes y los servicios menores que aún no ingresan al taller */
   async contarPorAtender(): Promise<number> {
-    const r = await this.db.query(`SELECT COUNT(*)::INT AS n FROM solicitud_mantenimiento WHERE estado::TEXT IN ('PENDIENTE', 'FIRMADA') OR (es_menor AND estado::TEXT = 'RESERVADA')`);
+    const r = await this.db.query(
+      `SELECT COUNT(*)::INT AS n FROM solicitud_mantenimiento WHERE estado::TEXT IN ('PENDIENTE', 'FIRMADA') OR (es_menor AND estado::TEXT = 'RESERVADA')`,
+    );
     return r.rows[0].n;
   }
 
-  /** Pasa la solicitud de un estado a otro (solo si está en alguno de los estados permitidos) */
-  cambiarEstado(id: number, desde: string[], campos: Record<string, any>, usuarioId?: number, ip?: string) {
+  cambiarEstado(id: number, desde: string[], campos: Record<string, unknown>, usuarioId?: number, ip?: string) {
     return this.transaccion(async (c) => {
       const claves = Object.keys(campos);
       const sets = claves.map((k, i) => `${k} = $${i + 3}`).join(', ');

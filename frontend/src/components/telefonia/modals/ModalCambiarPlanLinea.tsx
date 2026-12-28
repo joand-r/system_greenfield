@@ -1,6 +1,7 @@
 import React from 'react';
 import { Linea, PlanTelefonia } from '../../../services/telefonia/linea.service';
-import { VscFile, VscClose } from 'react-icons/vsc';
+import { VscFile, VscClose } from 'react-icons/vsc';
+
 import { Boton, BotonIcono } from '../../ui/Boton';
 
 interface ModalCambiarPlanLineaProps {
@@ -27,7 +28,6 @@ export const ModalCambiarPlanLinea: React.FC<ModalCambiarPlanLineaProps> = ({
   return (
     <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto font-fruitela">
       <div className="relative w-full max-w-md max-h-[90vh] flex flex-col rounded-3xl bg-white dark:bg-gray-dark border border-black/10 dark:border-white/10 shadow-2xl overflow-hidden my-auto animate-scaleIn">
-        {/* Header Fijo */}
         <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 px-6 py-4 shrink-0 bg-gray-50/50 dark:bg-white/5">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400 shrink-0">
@@ -43,16 +43,11 @@ export const ModalCambiarPlanLinea: React.FC<ModalCambiarPlanLineaProps> = ({
             </div>
           </div>
 
-          <BotonIcono
-            type="button"
-            onClick={onClose}
-            etiqueta="Cerrar modal"
-          >
+          <BotonIcono type="button" onClick={onClose} etiqueta="Cerrar modal">
             <VscClose className="h-5 w-5" />
           </BotonIcono>
         </div>
 
-        {/* Form Body con Scroll Suave */}
         <form onSubmit={onSubmit} className="flex flex-col flex-1 overflow-hidden">
           <div className="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar text-xs">
             <div className="p-3.5 bg-gray-50 dark:bg-white/[0.03] rounded-xl border border-black/5 dark:border-white/5">
@@ -68,10 +63,9 @@ export const ModalCambiarPlanLinea: React.FC<ModalCambiarPlanLineaProps> = ({
                 Nuevo Plan Corporativo <span className="text-red-500">*</span>
               </label>
               <select
+                aria-label="Nuevo Plan Corporativo"
                 value={cambiarPlanData.plan_nuevo_id}
-                onChange={(e) =>
-                  setCambiarPlanData((prev) => ({ ...prev, plan_nuevo_id: e.target.value }))
-                }
+                onChange={(e) => setCambiarPlanData((prev) => ({ ...prev, plan_nuevo_id: e.target.value }))}
                 required
                 className="campo"
               >
@@ -85,14 +79,11 @@ export const ModalCambiarPlanLinea: React.FC<ModalCambiarPlanLineaProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-black dark:text-white mb-1.5">
-                Motivo del Cambio
-              </label>
+              <label className="block text-xs font-bold text-black dark:text-white mb-1.5">Motivo del Cambio</label>
               <textarea
+                aria-label="Motivo del Cambio"
                 value={cambiarPlanData.motivo}
-                onChange={(e) =>
-                  setCambiarPlanData((prev) => ({ ...prev, motivo: e.target.value }))
-                }
+                onChange={(e) => setCambiarPlanData((prev) => ({ ...prev, motivo: e.target.value }))}
                 placeholder="Ej: Aumento de cupo de datos, cambio de tarifa corporativa..."
                 rows={3}
                 className="campo p-3"
@@ -100,20 +91,11 @@ export const ModalCambiarPlanLinea: React.FC<ModalCambiarPlanLineaProps> = ({
             </div>
           </div>
 
-          {/* Footer Fijo */}
           <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-white/5 shrink-0">
-            <Boton
-              type="button"
-              onClick={onClose}
-              variante="secondary"
-            >
+            <Boton type="button" onClick={onClose} variante="secondary">
               Cancelar
             </Boton>
-            <Boton
-              type="submit"
-            >
-              Actualizar Plan
-            </Boton>
+            <Boton type="submit">Guardar</Boton>
           </div>
         </form>
       </div>

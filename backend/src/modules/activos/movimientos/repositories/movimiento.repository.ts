@@ -2,6 +2,7 @@ import { Injectable, BadRequestException, NotFoundException } from '@nestjs/comm
 import { DatabaseService } from '@/database/database.service';
 import { AuditoriaService } from '@/database/auditoria.service';
 import { CreateMovimientoDto } from '../dto/create-movimiento.dto';
+import { camposActivo } from '@/modules/activos/activos/repositories/activo.campos';
 
 export interface MovimientoEntity {
   id: number;
@@ -51,7 +52,7 @@ export class MovimientoRepository {
       LEFT JOIN activo na ON m.nuevo_activo_id = na.id
       WHERE 1=1
     `;
-    const params: any[] = [];
+    const params: unknown[] = [];
     if (activoId) {
       query += ' AND m.activo_id = $1';
       params.push(activoId);
@@ -85,15 +86,8 @@ export class MovimientoRepository {
   async create(dto: CreateMovimientoDto, usuarioId?: number, ip?: string): Promise<MovimientoEntity> {
     const client = await this.db.getPool().connect();
     try {
-      const {
-        activo_id,
-        lugar_origen_id,
-        lugar_destino_id,
-        fecha_movimiento,
-        responsable,
-        observaciones,
-        estado,
-      } = dto;
+      const { activo_id, lugar_origen_id, lugar_destino_id, fecha_movimiento, responsable, observaciones, estado } =
+        dto;
 
       const estadosValidos = ['NUEVO', 'USADO', 'DISPONIBLE', 'DANADO', 'REPARADO', 'DONADO', 'VENDIDO', 'TRANSFERIR'];
       const estadoFinal = estado ? estado.toUpperCase() : 'DISPONIBLE';
@@ -126,10 +120,9 @@ export class MovimientoRepository {
 
       let nuevoActivoId: number | null = null;
 
-      // TRANSFERENCIA
       if (estadoFinal === 'TRANSFERIR') {
         const activoOriginalRes = await client.query(
-          `SELECT a.*, 
+          `SELECT ${camposActivo('a')}, 
             et.modelo, et.procesador, et.memoria, et.capacidad_disco,
             cel.modelo as cel_modelo, cel.procesador as cel_procesador, cel.memoria as cel_memoria, cel.capacidad_disco as cel_capacidad_disco, cel.imei_1, cel.imei_2,
             mo.tipo_vehiculo, mo.modelo as mo_modelo, mo.anho as mo_anho, mo.motor, mo.chasis, mo.color, mo.placa as mo_placa,
@@ -155,19 +148,16 @@ export class MovimientoRepository {
         }
         const orig = activoOriginalRes.rows[0];
 
-        const nuevoCodigoRes = await client.query(
-          'SELECT generar_codigo_activo($1) as codigo',
-          [lugar_destino_id],
-        );
+        const nuevoCodigoRes = await client.query('SELECT generar_codigo_activo($1) as codigo', [lugar_destino_id]);
         const nuevoCodigo = nuevoCodigoRes.rows[0].codigo;
 
         const nuevoActivoRes = await client.query(
           `INSERT INTO activo (
             nombre, tipo_activo, clasificacion, codigo, serie, imagen, estado, descripcion,
-            fecha_adquision, costo_adquision, tipo_constancia, nro_constancia,
+            fecha_adquisicion, costo_adquisicion, tipo_constancia, nro_constancia,
             lugar_id, marca_id, proveedor_id
           ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
-          RETURNING *`,
+          RETURNING ${camposActivo('activo')}`,
           [
             orig.nombre,
             orig.tipo_activo,
@@ -232,7 +222,10 @@ export class MovimientoRepository {
              VALUES ($1,$2,$3,$4,$5)`,
             [nuevoActivoId, orig.folio, orig.nro_registro, orig.area, orig.ubicacion],
           );
-        } else if (orig.tipo_activo === 'CONTENEDOR' && (orig.tipo_contenedor || orig.cont_dimensiones || orig.codigo_identificador)) {
+        } else if (
+          orig.tipo_activo === 'CONTENEDOR' &&
+          (orig.tipo_contenedor || orig.cont_dimensiones || orig.codigo_identificador)
+        ) {
           await client.query(
             `INSERT INTO contenedores (activo_id, tipo_contenedor, dimensiones, codigo_identificador)
              VALUES ($1,$2,$3,$4)`,
@@ -264,7 +257,6 @@ export class MovimientoRepository {
         });
       }
 
-      // ACTUALIZAR ACTIVO SI NO ES TRANSFERIR
       if (estadoFinal !== 'TRANSFERIR') {
         if (estadosBajaSinDestino.includes(estadoFinal)) {
           await client.query('UPDATE activo SET estado = $1 WHERE id = $2', [estadoFinal, activo_id]);
@@ -326,7 +318,12 @@ export class MovimientoRepository {
     }
   }
 
-  async update(id: number, data: any, usuarioId?: number, ip?: string): Promise<MovimientoEntity> {
+  async update(
+    id: number,
+    data: Partial<CreateMovimientoDto>,
+    usuarioId?: number,
+    ip?: string,
+  ): Promise<MovimientoEntity> {
     const client = await this.db.getPool().connect();
     try {
       await client.query('BEGIN');
@@ -340,7 +337,16 @@ export class MovimientoRepository {
 
       let estadoFinal = datosAnteriores.estado;
       if (data.estado) {
-        const estadosValidos = ['NUEVO', 'USADO', 'DISPONIBLE', 'DANADO', 'REPARADO', 'DONADO', 'VENDIDO', 'TRANSFERIR'];
+        const estadosValidos = [
+          'NUEVO',
+          'USADO',
+          'DISPONIBLE',
+          'DANADO',
+          'REPARADO',
+          'DONADO',
+          'VENDIDO',
+          'TRANSFERIR',
+        ];
         estadoFinal = data.estado.toUpperCase();
         if (!estadosValidos.includes(estadoFinal)) {
           await client.query('ROLLBACK');

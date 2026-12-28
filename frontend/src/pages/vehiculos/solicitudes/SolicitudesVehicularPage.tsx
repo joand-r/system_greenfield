@@ -8,7 +8,13 @@ import { TablaDatos, BotonFila } from '../../../components/ui/TablaDatos';
 import type { Columna } from '../../../components/ui/TablaDatos';
 import { TarjetasFiltro } from '../../../components/ui/TarjetasFiltro';
 import type { TonoResumen } from '../../../components/ui/TarjetasFiltro';
-import { NOMBRE_SERVICIO_MENOR, InsigniaEstadoSolicitud, TONO_SOLICITUD, esperaOperador, siguienteDe } from '../../../components/vehiculos/solicitudes';
+import {
+  NOMBRE_SERVICIO_MENOR,
+  InsigniaEstadoSolicitud,
+  TONO_SOLICITUD,
+  esperaOperador,
+  siguienteDe,
+} from '../../../components/vehiculos/solicitudes';
 import type { SolicitudMantenimiento } from '../../../components/vehiculos/solicitudes';
 import { solicitudService } from '../../../services/vehiculos/solicitudes.service';
 
@@ -20,7 +26,6 @@ const cumple = (s: SolicitudMantenimiento, f: Filtro) => {
   return f ? s.estado === f : true;
 };
 
-/** Tarjetas de resumen: cuentan y filtran a la vez */
 const RESUMEN: { valor: Filtro; titulo: string; icono: IconType; tono: TonoResumen }[] = [
   { valor: 'ATENDER', titulo: 'Por atender', icono: VscBell, tono: 'aviso' },
   { valor: 'RESERVADA', titulo: 'Programadas', icono: VscCalendar, tono: 'violeta' },
@@ -30,26 +35,44 @@ const RESUMEN: { valor: Filtro; titulo: string; icono: IconType; tono: TonoResum
 ];
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-/** "2026-11-14" o ISO completo → "14 nov 2026" sin cambios por zona horaria */
 const corta = (v?: string | null) => {
   if (!v) return '';
-  const d = v.length <= 10 ? (() => { const [a, m, dia] = v.split('-').map(Number); return new Date(a, m - 1, dia); })() : new Date(v);
+  const d =
+    v.length <= 10
+      ? (() => {
+          const [a, m, dia] = v.split('-').map(Number);
+          return new Date(a, m - 1, dia);
+        })()
+      : new Date(v);
   return Number.isNaN(d.getTime()) ? '' : `${d.getDate()} ${MESES[d.getMonth()]} ${d.getFullYear()}`;
 };
 
 const Placa: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <span className="inline-block rounded-md bg-black px-2 py-0.5 font-mono text-xs font-bold tracking-wider text-white dark:bg-white dark:text-black">{children}</span>
+  <span className="inline-block rounded-md bg-black px-2 py-0.5 font-mono text-xs font-bold tracking-wider text-white dark:bg-white dark:text-black">
+    {children}
+  </span>
 );
 
 const Servicio: React.FC<{ s: SolicitudMantenimiento }> = ({ s }) => (
   <span className="flex flex-wrap gap-1">
-    {s.es_rutinario && <span className="rounded-md bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-400">Rutinario</span>}
-    {s.es_reparacion && <span className="rounded-md bg-orange-500/10 px-1.5 py-0.5 text-[10px] font-bold text-orange-700 dark:text-orange-400">Reparación</span>}
-    {s.es_menor && <span className="rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">{NOMBRE_SERVICIO_MENOR}</span>}
+    {s.es_rutinario && (
+      <span className="rounded-md bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-400">
+        Rutinario
+      </span>
+    )}
+    {s.es_reparacion && (
+      <span className="rounded-md bg-orange-500/10 px-1.5 py-0.5 text-[10px] font-bold text-orange-700 dark:text-orange-400">
+        Reparación
+      </span>
+    )}
+    {s.es_menor && (
+      <span className="rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
+        {NOMBRE_SERVICIO_MENOR}
+      </span>
+    )}
   </span>
 );
 
-/** Bandeja del operador: todas las solicitudes de mantenimiento (de los comerciales y del encargado) */
 export const SolicitudesVehicularPage: React.FC = () => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -61,15 +84,24 @@ export const SolicitudesVehicularPage: React.FC = () => {
 
   useEffect(() => {
     document.title = 'Solicitudes de mantenimiento | Control Vehicular';
-    solicitudService.listar().then(setTodas).catch((e) => setError(e.message || 'No se pudieron cargar las solicitudes'));
+    solicitudService
+      .listar()
+      .then(setTodas)
+      .catch((e) => setError(e.message || 'No se pudieron cargar las solicitudes'));
   }, []);
 
   const cuenta = (f: Filtro) => (todas || []).filter((s) => cumple(s, f)).length;
 
   const visibles = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
-    // El buscador mira la placa, el colaborador y el taller
-    return (todas || []).filter((s) => cumple(s, filtro) && (!q || s.placa.toLowerCase().includes(q) || s.comercial.toLowerCase().includes(q) || (s.taller || '').toLowerCase().includes(q)));
+    return (todas || []).filter(
+      (s) =>
+        cumple(s, filtro) &&
+        (!q ||
+          s.placa.toLowerCase().includes(q) ||
+          s.comercial.toLowerCase().includes(q) ||
+          (s.taller || '').toLowerCase().includes(q)),
+    );
   }, [todas, filtro, busqueda]);
 
   const abrir = (s: SolicitudMantenimiento) => navigate(`/admin/panel/vehiculos/control/solicitud/${s.id}`);
@@ -80,7 +112,9 @@ export const SolicitudesVehicularPage: React.FC = () => {
       render: (s) => (
         <span className="flex items-center gap-3">
           <Placa>{s.placa}</Placa>
-          <span className="truncate text-[11px] font-semibold text-body-color dark:text-body-color-dark">{s.vehiculo}</span>
+          <span className="truncate text-[11px] font-semibold text-body-color dark:text-body-color-dark">
+            {s.vehiculo}
+          </span>
         </span>
       ),
     },
@@ -89,19 +123,35 @@ export const SolicitudesVehicularPage: React.FC = () => {
       render: (s) => (
         <span className="block">
           <span className="block font-bold">{s.comercial}</span>
-          {s.origen === 'ENCARGADO' && <span className="text-[10px] font-semibold text-body-color dark:text-body-color-dark">Registrada por el encargado</span>}
+          {s.origen === 'ENCARGADO' && (
+            <span className="text-[10px] font-semibold text-body-color dark:text-body-color-dark">
+              Registrada por el encargado
+            </span>
+          )}
         </span>
       ),
     },
     { titulo: 'Servicio', render: (s) => <Servicio s={s} /> },
-    { titulo: 'Solicitada', render: (s) => <span className="whitespace-nowrap text-body-color dark:text-body-color-dark">{corta(s.created_at)}</span> },
+    {
+      titulo: 'Solicitada',
+      render: (s) => (
+        <span className="whitespace-nowrap text-body-color dark:text-body-color-dark">{corta(s.created_at)}</span>
+      ),
+    },
     {
       titulo: 'Agenda',
       render: (s) =>
         s.fecha_agenda ? (
           <span className="block">
-            <span className="block whitespace-nowrap font-semibold">{corta(s.fecha_agenda)}{s.hora_agenda_inicio ? ` · ${s.hora_agenda_inicio.slice(0, 5)}` : ''}</span>
-            {s.taller && <span className="block max-w-[180px] truncate text-[11px] text-body-color dark:text-body-color-dark">{s.taller}</span>}
+            <span className="block whitespace-nowrap font-semibold">
+              {corta(s.fecha_agenda)}
+              {s.hora_agenda_inicio ? ` · ${s.hora_agenda_inicio.slice(0, 5)}` : ''}
+            </span>
+            {s.taller && (
+              <span className="block max-w-[180px] truncate text-[11px] text-body-color dark:text-body-color-dark">
+                {s.taller}
+              </span>
+            )}
           </span>
         ) : (
           <span className="text-body-color dark:text-body-color-dark">Sin definir</span>
@@ -112,7 +162,11 @@ export const SolicitudesVehicularPage: React.FC = () => {
       render: (s) => (
         <span className="block">
           <InsigniaEstadoSolicitud estado={s.estado} />
-          {siguienteDe(s) && <span className="mt-1 block text-[11px] font-semibold text-body-color dark:text-body-color-dark">{siguienteDe(s)}</span>}
+          {siguienteDe(s) && (
+            <span className="mt-1 block text-[11px] font-semibold text-body-color dark:text-body-color-dark">
+              {siguienteDe(s)}
+            </span>
+          )}
         </span>
       ),
     },
@@ -127,12 +181,24 @@ export const SolicitudesVehicularPage: React.FC = () => {
         regresarA="/admin/panel/vehiculos/control"
       />
 
-      <TarjetasFiltro<Filtro> opciones={RESUMEN.map((r) => ({ ...r, cuenta: todas ? cuenta(r.valor) : null }))} valor={filtro} onChange={setFiltro} etiqueta="Filtrar solicitudes" />
+      <TarjetasFiltro<Filtro>
+        opciones={RESUMEN.map((r) => ({ ...r, cuenta: todas ? cuenta(r.valor) : null }))}
+        valor={filtro}
+        onChange={setFiltro}
+        etiqueta="Filtrar solicitudes"
+      />
 
-      <CampoBusqueda tamano="grande" value={busqueda} onChange={setBusqueda} placeholder="Buscar por placa, colaborador o taller..." />
+      <CampoBusqueda
+        tamano="grande"
+        value={busqueda}
+        onChange={setBusqueda}
+        placeholder="Buscar por placa, colaborador o taller..."
+      />
 
       {error ? (
-        <p className="tarjeta p-8 text-center text-sm font-semibold text-body-color dark:text-body-color-dark">{error}</p>
+        <p className="tarjeta p-8 text-center text-sm font-semibold text-body-color dark:text-body-color-dark">
+          {error}
+        </p>
       ) : (
         <TablaDatos
           filas={visibles}

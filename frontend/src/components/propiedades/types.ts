@@ -1,9 +1,3 @@
-/**
- * Tipos del módulo "Propiedades".
- * Una propiedad es un lugar (tabla `lugar`) de tipo PROPIEDAD. Los equipos nacen de `activo` (maquinaria / vehículo).
- */
-
-// ── Listas de valores únicos (tabla `listas_valores_unicos`: id + nombre) ─────────────────────────────
 export type ClaveLista =
   | 'cat_consumible'
   | 'cat_herramienta'
@@ -21,7 +15,6 @@ export interface ListaValor {
   lista: ClaveLista;
   nombre: string;
   activo: boolean;
-  /** Valor que el sistema usa para activar una función (ej. "Combustibles"): no se desactiva ni se renombra */
   sistema: boolean;
 }
 
@@ -32,12 +25,24 @@ export interface DefinicionLista {
 }
 
 export const DEFINICIONES_LISTAS: DefinicionLista[] = [
-  { clave: 'cat_consumible', titulo: 'Categorías de consumibles', ayuda: '"Combustibles" activa el control de combustible.' },
-  { clave: 'cat_herramienta', titulo: 'Categorías de herramientas', ayuda: 'Para ordenar las herramientas del almacén.' },
+  {
+    clave: 'cat_consumible',
+    titulo: 'Categorías de consumibles',
+    ayuda: '"Combustibles" activa el control de combustible.',
+  },
+  {
+    clave: 'cat_herramienta',
+    titulo: 'Categorías de herramientas',
+    ayuda: 'Para ordenar las herramientas del almacén.',
+  },
   { clave: 'clase_equipo', titulo: 'Clases de equipo', ayuda: 'Tractor, cosechadora, camioneta...' },
   { clave: 'tipo_deposito', titulo: 'Tipos de depósito', ayuda: '"Tanque de combustible" permite cargar equipos.' },
   { clave: 'unidad_medida', titulo: 'Unidades de medida', ayuda: 'Cómo se cuenta cada ítem (litro, kilo, unidad).' },
-  { clave: 'unidad_compra', titulo: 'Envases y unidades de compra', ayuda: 'Bidón, saco, tambor... con su contenido en cada ítem.' },
+  {
+    clave: 'unidad_compra',
+    titulo: 'Envases y unidades de compra',
+    ayuda: 'Bidón, saco, tambor... con su contenido en cada ítem.',
+  },
   { clave: 'uso_lote', titulo: 'Usos de lote', ayuda: 'Producción, ensayo, descanso...' },
   { clave: 'cultivo', titulo: 'Cultivos', ayuda: 'Soja, maíz, trigo, pastura... los que se siembran en cada campaña.' },
   { clave: 'labor', titulo: 'Labores frecuentes', ayuda: 'Solo sugerencias al registrar: se puede escribir otra.' },
@@ -47,13 +52,21 @@ export const DEFINICIONES_LISTAS: DefinicionLista[] = [
 export const NOMBRE_COMBUSTIBLES = 'Combustibles';
 export const NOMBRE_TANQUE = 'Tanque de combustible';
 
-// ── Base ─────────────────────────────────────────────────────────────────────────────────────────────
 export interface Propiedad {
   id: number;
   nombre: string;
   inicial: string;
-  /** Personal designado (tabla `lugar_personal`): quien puede trabajar en esta propiedad */
   personalIds: number[];
+}
+
+export type TipoPersona = 'jornalero' | 'operador' | 'externo';
+export interface Persona {
+  id: number;
+  tipo: TipoPersona;
+  nombre: string;
+  ci: string;
+  propiedadId: number | null;
+  activo: boolean;
 }
 
 export interface PersonalRef {
@@ -67,7 +80,6 @@ export interface ProveedorRef {
   nit: string | null;
 }
 
-/** Taller del catálogo de Vehículos (tabla `taller`): se reutiliza para los mantenimientos de equipos */
 export interface TallerRef {
   id: number;
   nombre: string;
@@ -82,9 +94,9 @@ export interface ActivoDisponible {
   marcaModelo: string;
   anio: number | null;
   identificador: string;
+  nroMotor: string;
 }
 
-// ── Inventario ───────────────────────────────────────────────────────────────────────────────────────
 export interface Deposito {
   id: number;
   propiedadId: number;
@@ -98,7 +110,6 @@ export interface Deposito {
 
 export type ClaseItem = 'consumible' | 'herramienta';
 
-/** Datos de envase de un ítem (tabla `item_envase`): solo los ítems que se compran en bidones, sacos, etc. */
 export interface Envase {
   unidadCompraId: number;
   contenido: number;
@@ -106,9 +117,7 @@ export interface Envase {
 }
 
 export interface CompatItem {
-  /** Clases de equipo completas (ej. todas las pulverizadoras) */
   claseIds: number[];
-  /** Equipos puntuales (vienen de Activos) */
   equipoIds: number[];
 }
 
@@ -123,9 +132,7 @@ export interface Item {
   envase: Envase | null;
   depositoHabitualId: number | null;
   ubicacion: string;
-  /** A qué equipos sirve. null = genérico (cualquier equipo). Si no, clases completas y/o equipos puntuales */
   compat: CompatItem | null;
-  /** Descripción o código de parte */
   descripcion: string;
   fotoUrl: string | null;
   activo: boolean;
@@ -155,12 +162,15 @@ export interface Salida {
   depositoId: number;
   fecha: string;
   responsableId: number | null;
+  entregadoA: string;
+  personaId: number | null;
+  destino: 'equipo' | 'campamento' | null;
+  nota: string;
   equipoId: number | null;
   loteId: number | null;
   labor: string;
   estado: 'emitida' | 'anulada';
   motivoAnulacion: string | null;
-  pedidoId: number | null;
   items: (LineaMov & { devuelto: number })[];
 }
 
@@ -179,7 +189,6 @@ export interface Ajuste {
   depositoId: number;
   itemId: number;
   fecha: string;
-  /** Positivo suma, negativo resta */
   cantidad: number;
   motivoId: number;
   nota: string;
@@ -188,7 +197,6 @@ export interface Ajuste {
 
 export type TipoIncidente = 'dano' | 'perdida' | 'robo';
 
-/** Algo le pasó a una herramienta: se da de baja del depósito (genera un ajuste) y queda el registro */
 export interface IncidenteItem {
   id: number;
   itemId: number;
@@ -215,33 +223,6 @@ export interface Conteo {
   lineas: LineaConteo[];
 }
 
-/** Línea de una solicitud: ítem, cantidad y una aclaración opcional */
-export interface LineaPedido extends LineaMov {
-  detalle?: string;
-}
-
-export type EstadoPedido = 'pendiente' | 'aprobada' | 'rechazada' | 'atendida' | 'cancelada';
-
-/** Solicitud de insumos de un encargado (tabla `pedido_insumo`) */
-export interface Pedido {
-  id: number;
-  numero: string;
-  propiedadId: number;
-  solicitanteId: number;
-  /** Día en que se hizo la solicitud */
-  fecha: string;
-  /** ¿Para cuándo lo necesita? */
-  fechaNecesaria: string;
-  estado: EstadoPedido;
-  labor: string;
-  equipoId: number | null;
-  loteId: number | null;
-  nota: string;
-  motivoRechazo: string | null;
-  items: LineaPedido[];
-}
-
-// ── Equipos (maquinaria y vehículos de campo) ────────────────────────────────────────────────────────
 export type EstadoEquipo = 'operativo' | 'mantenimiento' | 'fuera_servicio' | 'baja';
 
 export interface Equipo {
@@ -253,16 +234,15 @@ export interface Equipo {
   marcaModelo: string;
   anio: number | null;
   identificador: string;
+  nroMotor: string;
   propiedadId: number;
   claseId: number | null;
   tipoMedidor: 'horas' | 'km';
   lecturaInicial: number;
   combustibleItemId: number | null;
-  /** Litros por hora (horas) o por 100 km (km) */
   consumoRef: number | null;
   responsableId: number | null;
   estado: EstadoEquipo;
-  /** Foto de la maquinaria (la imagen de su activo) */
   fotoUrl?: string | null;
 }
 
@@ -286,9 +266,6 @@ export interface PlanTarea {
   nombre: string;
   cadaValor: number | null;
   cadaDias: number | null;
-  /** Insumos que usa normalmente esta tarea: se cargan solos al marcarla en un mantenimiento */
-  kit: LineaMov[];
-  /** Última vez que se hizo, antes de usar el sistema (punto de partida del contador) */
   ultimaFecha: string | null;
   ultimaLectura: number | null;
   activo: boolean;
@@ -300,13 +277,9 @@ export interface MantenimientoEquipo {
   fecha: string;
   tipo: 'preventivo' | 'correctivo';
   lectura: number;
-  /** Taller del catálogo de Vehículos; null = lo hicimos nosotros */
   tallerId: number | null;
   descripcion: string;
-  /** Mano de obra o servicio externo, en Bs */
-  costoManoObra: number;
   tareaIds: number[];
-  /** Insumos del almacén usados (generan una salida al equipo) */
   insumos: LineaMov[];
   salidaId: number | null;
 }
@@ -322,38 +295,30 @@ export interface CargaCombustible {
   tanqueLleno: boolean;
   operadorId: number | null;
   loteId: number | null;
-  /** Labor que se hacía (siembra, fumigación...): texto libre con sugerencias de la lista Labores */
   labor: string;
 }
 
-// ── Campo ────────────────────────────────────────────────────────────────────────────────────────────
 export interface Lote {
   id: number;
   propiedadId: number;
-  /** Lo escriben ellos (LT-21): es el identificador del lote dentro de la propiedad */
   codigo: string;
-  /** Opcional: si no lo ponen, es igual al código */
   nombre: string;
   superficieHa: number;
   usoId: number | null;
   activo: boolean;
-  /** Lote madre, si este es un sublote (LT-21-A). Solo un nivel */
   padreId: number | null;
 }
 
-/** Cómo se muestra un lote en listas y selectores: el código es su identificador */
-export const etiquetaLote = (l: Pick<Lote, 'codigo' | 'nombre'> | null | undefined): string => (!l ? '' : l.nombre && l.nombre !== l.codigo ? `${l.codigo} · ${l.nombre}` : l.codigo);
+export const etiquetaLote = (l: Pick<Lote, 'codigo'> | null | undefined): string => (l ? l.codigo : '');
 
 const porCodigo = (a: Lote, b: Lote) => a.codigo.localeCompare(b.codigo, 'es', { numeric: true });
 
-/** Ordena los lotes: cada lote madre seguido de sus sublotes */
 export const ordenarLotes = (ls: Lote[]): Lote[] => {
   const hay = new Set(ls.map((l) => l.id));
   const madres = ls.filter((l) => l.padreId == null || !hay.has(l.padreId)).sort(porCodigo);
   return madres.flatMap((m) => [m, ...ls.filter((h) => h.padreId === m.id).sort(porCodigo)]);
 };
 
-/** ¿Está dividido en sublotes? (entonces el cultivo y la superficie sembrada se miran por sublote) */
 export const estaDividido = (ls: Lote[], loteId: number): boolean => ls.some((l) => l.padreId === loteId);
 
 export interface Campana {
@@ -374,13 +339,59 @@ export interface LoteCampana {
   cosecha: string | null;
 }
 
-// ── Estado completo (por ahora vive en memoria; luego lo reemplaza la API) ───────────────────────────
+export type EstadoSolicitud = 'enviada' | 'observada' | 'aprobada' | 'rechazada' | 'ejecutada' | 'cancelada';
+export interface EventoSolicitud {
+  estado: EstadoSolicitud;
+  usuario: string;
+  nota: string;
+  cuando: string;
+}
+export interface SolicitudMant {
+  id: number;
+  numero: string;
+  equipoId: number;
+  propiedadId: number;
+  solicitanteId: number;
+  solicitante: string;
+  fecha: string;
+  tipo: 'preventivo' | 'correctivo';
+  urgencia: 'normal' | 'urgente';
+  lectura: number;
+  descripcion: string;
+  tallerId: number | null;
+  equipo: string;
+  equipoCodigo: string;
+  medidor: 'horas' | 'km';
+  propiedad: string;
+  taller: string;
+  tareas: string[];
+  montoEstimado: number;
+  montoAprobado: number | null;
+  estado: EstadoSolicitud;
+  revisadoPor: string;
+  motivo: string;
+  sinAprobacionPrevia: boolean;
+  mantenimientoId: number | null;
+  tareaIds: number[];
+  eventos: EventoSolicitud[];
+}
+export interface DatosSolicitud {
+  equipoId: number;
+  tipo: 'preventivo' | 'correctivo';
+  urgencia: 'normal' | 'urgente';
+  lectura: number;
+  descripcion: string;
+  tallerId: number | null;
+  montoEstimado: number;
+  tareaIds: number[];
+}
+
 export interface EstadoPropiedades {
-  /** Persona (de Personal) enlazada al usuario que está viendo la pantalla */
   miPersonalId: number | null;
   propiedadActiva: number | 'todas';
   propiedades: Propiedad[];
   personal: PersonalRef[];
+  personas: Persona[];
   proveedores: ProveedorRef[];
   talleres: TallerRef[];
   activosDisponibles: ActivoDisponible[];
@@ -393,18 +404,17 @@ export interface EstadoPropiedades {
   ajustes: Ajuste[];
   incidentes: IncidenteItem[];
   conteos: Conteo[];
-  pedidos: Pedido[];
   equipos: Equipo[];
   bitacora: BitacoraEquipo[];
   planTareas: PlanTarea[];
   mantenimientos: MantenimientoEquipo[];
+  solicitudes: SolicitudMant[];
   cargas: CargaCombustible[];
   lotes: Lote[];
   campanas: Campana[];
   lotesCampana: LoteCampana[];
 }
 
-/** Resultado de una acción: si falla, `error` dice por qué (para mostrarlo en un aviso) */
 export interface Resultado {
   ok: boolean;
   error?: string;

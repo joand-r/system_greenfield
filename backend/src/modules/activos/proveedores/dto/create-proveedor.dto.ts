@@ -5,17 +5,14 @@ export class CreateProveedorDto {
   @IsString()
   nombre: string;
 
-  /** Opcional: un obtentor o fabricante de semilla puede no tener NIT */
   @IsOptional()
   @IsString()
   nit?: string;
 
-  /** Fabrica o desarrolla productos y semillas */
   @IsOptional()
   @IsBoolean()
   es_fabricante?: boolean;
 
-  /** Comercializa productos */
   @IsOptional()
   @IsBoolean()
   es_comercializador?: boolean;

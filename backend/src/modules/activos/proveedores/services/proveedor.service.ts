@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { ProveedorRepository, ProveedorEntity } from '../repositories/proveedor.repository';
 import { CreateProveedorDto, UpdateProveedorDto } from '../dto/create-proveedor.dto';
+import { comoErrorPg } from '@/common/tipos/errores';
 
 @Injectable()
 export class ProveedorService {
@@ -21,7 +22,8 @@ export class ProveedorService {
   async crearProveedor(dto: CreateProveedorDto): Promise<ProveedorEntity> {
     try {
       return await this.proveedorRepository.create(dto);
-    } catch (error: any) {
+    } catch (causa) {
+      const error = comoErrorPg(causa);
       if (error.code === '23505') {
         throw new BadRequestException('Ya existe un proveedor con ese NIT o nombre');
       }
@@ -33,7 +35,8 @@ export class ProveedorService {
     await this.obtenerProveedorPorId(id);
     try {
       return await this.proveedorRepository.update(id, dto);
-    } catch (error: any) {
+    } catch (causa) {
+      const error = comoErrorPg(causa);
       if (error.code === '23505') {
         throw new BadRequestException('Ya existe un proveedor con ese NIT o nombre');
       }
@@ -49,7 +52,8 @@ export class ProveedorService {
     }
     try {
       await this.proveedorRepository.delete(id);
-    } catch (error: any) {
+    } catch (causa) {
+      const error = comoErrorPg(causa);
       if (error.code === '23503') {
         throw new BadRequestException('No se puede eliminar el proveedor porque está en uso (activos o productos)');
       }

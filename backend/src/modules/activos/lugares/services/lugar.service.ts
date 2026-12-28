@@ -1,7 +1,9 @@
+import type { ErrorPg } from '@/common/tipos/errores';
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { LugarRepository } from '../repositories/lugar.repository';
 import { CreateLugarDto, UpdateLugarDto } from '../dto/create-lugar.dto';
 import { LugarEntity } from '../entities/lugar.entity';
+import { comoErrorPg } from '@/common/tipos/errores';
 
 @Injectable()
 export class LugarService {
@@ -22,7 +24,8 @@ export class LugarService {
   async crearLugar(dto: CreateLugarDto): Promise<LugarEntity> {
     try {
       return await this.lugarRepository.create(dto);
-    } catch (error: any) {
+    } catch (causa) {
+      const error = comoErrorPg(causa);
       this.traducirError(error);
     }
   }
@@ -31,16 +34,16 @@ export class LugarService {
     await this.obtenerLugarPorId(id);
     try {
       return await this.lugarRepository.update(id, dto);
-    } catch (error: any) {
+    } catch (causa) {
+      const error = comoErrorPg(causa);
       this.traducirError(error);
     }
   }
 
-  /** Convierte los errores de la base en mensajes claros */
-  private traducirError(error: any): never {
+  private traducirError(error: ErrorPg): never {
     if (error.code === '23505') throw new BadRequestException('Ya existe un lugar con ese nombre o inicial');
     if (error.code === '23503') throw new BadRequestException('El responsable indicado no existe en Personal');
-    if (error.code === 'P0001') throw new BadRequestException(error.message); // reglas de center (tipo CENTER)
+    if (error.code === 'P0001') throw new BadRequestException(error.message);
     throw error;
   }
 
@@ -52,7 +55,8 @@ export class LugarService {
     }
     try {
       await this.lugarRepository.delete(id);
-    } catch (error: any) {
+    } catch (causa) {
+      const error = comoErrorPg(causa);
       if (error.code === '23503') {
         throw new BadRequestException('No se puede eliminar el lugar porque está en uso (activos u otros registros)');
       }

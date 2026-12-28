@@ -30,10 +30,7 @@ export class TelefoniaRepository {
     const client = await this.db.getPool().connect();
     try {
       await client.query('BEGIN');
-      const result = await client.query(
-        'INSERT INTO telefonia (nombre) VALUES ($1) RETURNING *',
-        [dto.nombre.trim()]
-      );
+      const result = await client.query('INSERT INTO telefonia (nombre) VALUES ($1) RETURNING *', [dto.nombre.trim()]);
       const nueva = result.rows[0];
 
       await this.auditoria.registrar(client, {
@@ -67,7 +64,7 @@ export class TelefoniaRepository {
 
       const result = await client.query(
         'UPDATE telefonia SET nombre = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2 RETURNING *',
-        [dto.nombre.trim(), id]
+        [dto.nombre.trim(), id],
       );
       const updated = result.rows[0];
 

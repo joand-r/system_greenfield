@@ -10,16 +10,14 @@ import {
   usuariosComercialesService,
   UsuarioComercial,
   ClaveNueva,
-} from '../../services/administracion/usuariosComerciales.service';
+} from '../../services/administracion/usuariosComerciales.service';
+
 import { Boton } from '../../components/ui/Boton';
+import { comoErrorApp } from '../../utils/errores';
 
 const hora = (iso: string | null) =>
   iso ? new Date(iso).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' }) : '';
 
-/**
- * Usuarios con rol Comercial: ver, restablecer su contraseña y desbloquearlos.
- * Las claves NO se pueden ver (solo se guarda su versión cifrada): se genera una nueva y se muestra una sola vez.
- */
 export const UsuariosComercialesPage: React.FC = () => {
   const { showLoading, hideLoading } = useLoading();
   const toast = useToast();
@@ -37,7 +35,8 @@ export const UsuariosComercialesPage: React.FC = () => {
     try {
       setUsuarios((await usuariosComercialesService.listar()) || []);
       setError('');
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       setError(err.message || 'No se pudieron cargar los usuarios');
       setUsuarios([]);
     } finally {
@@ -60,7 +59,8 @@ export const UsuariosComercialesPage: React.FC = () => {
       setCopiada(false);
       setClaveNueva(r);
       cargar();
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       toast.error('No se pudo restablecer', err.message || 'Intenta de nuevo');
     } finally {
       hideLoading();
@@ -73,7 +73,8 @@ export const UsuariosComercialesPage: React.FC = () => {
       await usuariosComercialesService.desbloquear(u.id);
       toast.success('Acceso desbloqueado', `${u.nombre} ya puede volver a entrar`);
       cargar();
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       toast.error('No se pudo desbloquear', err.message || 'Intenta de nuevo');
     } finally {
       hideLoading();
@@ -105,17 +106,19 @@ export const UsuariosComercialesPage: React.FC = () => {
         meta={<>Total usuarios: {usuarios.length}</>}
       />
 
-      {/* Aviso: por qué no se ven las claves */}
       <div className="flex items-start gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4 text-xs text-body-color dark:border-white/10 dark:bg-white/5 dark:text-body-color-dark">
         <VscInfo className="mt-0.5 h-4 w-4 shrink-0 text-primary dark:text-white" />
         <p>
           Las claves <b>no se pueden ver</b>: el sistema solo guarda su versión cifrada. Si alguien la olvida, usa{' '}
-          <b>Restablecer contraseña</b>: se genera una clave <b>temporal</b> que se muestra <b>una sola vez</b>. La persona la usa para entrar y ahí elige la suya.
+          <b>Restablecer contraseña</b>: se genera una clave <b>temporal</b> que se muestra <b>una sola vez</b>. La
+          persona la usa para entrar y ahí elige la suya.
         </p>
       </div>
 
       {error && (
-        <div className="rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-xs text-red-600 dark:text-red-400">{error}</div>
+        <div className="rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-xs text-red-600 dark:text-red-400">
+          {error}
+        </div>
       )}
 
       <TablaDatos
@@ -153,7 +156,12 @@ export const UsuariosComercialesPage: React.FC = () => {
               </span>
             ),
           },
-          { titulo: 'Vehículo', render: (u) => <span className="font-semibold text-body-color dark:text-body-color-dark">{u.vehiculo_placa || '—'}</span> },
+          {
+            titulo: 'Vehículo',
+            render: (u) => (
+              <span className="font-semibold text-body-color dark:text-body-color-dark">{u.vehiculo_placa || '—'}</span>
+            ),
+          },
           {
             titulo: 'Estado',
             render: (u) =>
@@ -171,7 +179,11 @@ export const UsuariosComercialesPage: React.FC = () => {
         acciones={(u) => (
           <>
             {u.bloqueado && (
-              <Boton onClick={() => desbloquear(u)} variante="secondary" title="Quitar el bloqueo por intentos fallidos">
+              <Boton
+                onClick={() => desbloquear(u)}
+                variante="secondary"
+                title="Quitar el bloqueo por intentos fallidos"
+              >
                 <VscUnlock className="h-4 w-4" />
                 <span>Desbloquear</span>
               </Boton>
@@ -184,7 +196,6 @@ export const UsuariosComercialesPage: React.FC = () => {
         )}
       />
 
-      {/* 1) Confirmación */}
       <ModalBase
         isOpen={modalConfirmar.isOpen}
         titulo="Restablecer contraseña"
@@ -204,12 +215,14 @@ export const UsuariosComercialesPage: React.FC = () => {
         }
       >
         <p className="text-body-color dark:text-body-color-dark">
-          Se generará una clave <b>temporal</b> para <b>{modalConfirmar.data?.nombre}</b>. La clave anterior dejará de funcionar y se quitará cualquier bloqueo. Al entrar, el sistema le pedirá elegir su propia contraseña.
+          Se generará una clave <b>temporal</b> para <b>{modalConfirmar.data?.nombre}</b>. La clave anterior dejará de
+          funcionar y se quitará cualquier bloqueo. Al entrar, el sistema le pedirá elegir su propia contraseña.
         </p>
-        <p className="text-body-color dark:text-body-color-dark">Quedará registrado en la bitácora quién lo hizo y cuándo.</p>
+        <p className="text-body-color dark:text-body-color-dark">
+          Quedará registrado en la bitácora quién lo hizo y cuándo.
+        </p>
       </ModalBase>
 
-      {/* 2) Clave nueva: se muestra una sola vez */}
       <ModalBase
         isOpen={!!claveNueva}
         titulo="Contraseña temporal"
@@ -226,7 +239,9 @@ export const UsuariosComercialesPage: React.FC = () => {
           <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-body-color dark:text-body-color-dark">
             Usuario: {claveNueva?.usuario || claveNueva?.email}
           </p>
-          <p className="select-all font-mono text-4xl font-bold tracking-[0.3em] text-primary dark:text-white">{claveNueva?.clave}</p>
+          <p className="select-all font-mono text-4xl font-bold tracking-[0.3em] text-primary dark:text-white">
+            {claveNueva?.clave}
+          </p>
           <Boton type="button" onClick={copiar} variante="secondary" className="mt-4">
             {copiada ? <VscCheck className="h-4 w-4" /> : <VscCopy className="h-4 w-4" />}
             <span>{copiada ? 'Copiada' : 'Copiar'}</span>
@@ -234,7 +249,10 @@ export const UsuariosComercialesPage: React.FC = () => {
         </div>
         <div className="flex items-start gap-2 rounded-xl bg-amber-500/10 p-3 text-amber-700 dark:text-amber-400">
           <VscWarning className="mt-0.5 h-4 w-4 shrink-0" />
-          <p>Se muestra <b>una sola vez</b>. Al cerrar esta ventana ya no se podrá ver. Entrégasela a la persona por un medio seguro: al entrar tendrá que elegir la suya.</p>
+          <p>
+            Se muestra <b>una sola vez</b>. Al cerrar esta ventana ya no se podrá ver. Entrégasela a la persona por un
+            medio seguro: al entrar tendrá que elegir la suya.
+          </p>
         </div>
       </ModalBase>
     </div>

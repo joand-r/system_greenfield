@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 
-/** Ejecuta `onEscape` cuando se presiona Escape mientras `activo` es true (ideal para cerrar modales) */
 export const useEscapeKey = (activo: boolean, onEscape: () => void) => {
   useEffect(() => {
     if (!activo) return;

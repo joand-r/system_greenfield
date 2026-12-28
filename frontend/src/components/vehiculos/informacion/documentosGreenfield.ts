@@ -1,7 +1,3 @@
-/**
- * Documentos de Greenfield: valen para todas las camionetas y no dependen de una en particular.
- * Son archivos de la carpeta public/documentos; para publicar una revisión nueva basta con reemplazar el PDF.
- */
 export interface DocumentoGreenfield {
   codigo: string;
   nombre: string;

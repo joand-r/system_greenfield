@@ -14,7 +14,6 @@ export const PERIODOS: { clave: PeriodoClave; etiqueta: string }[] = [
   { clave: 'PERSONALIZADO', etiqueta: 'Personalizado' },
 ];
 
-/** Fechas (desde/hasta) de cada atajo de período */
 export const rangoDe = (clave: Exclude<PeriodoClave, 'PERSONALIZADO'>): { desde: string; hasta: string } => {
   const hoy = hoyISO();
   const h = utc(hoy);

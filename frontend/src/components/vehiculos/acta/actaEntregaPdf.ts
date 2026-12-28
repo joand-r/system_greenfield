@@ -1,21 +1,21 @@
 import { jsPDF } from 'jspdf';
 import { cargarImagenConTamano } from '../reportePdfBase';
 import type { ActividadDetalle } from '../types';
-import { CONDICIONES, FORMATO_ACTA, SECCIONES_FIJAS, TEXTO_CONDICIONES, TEXTO_CUSTODIA, seccionCarga } from './textosActa';
+import {
+  CONDICIONES,
+  FORMATO_ACTA,
+  SECCIONES_FIJAS,
+  TEXTO_CONDICIONES,
+  TEXTO_CUSTODIA,
+  seccionCarga,
+} from './textosActa';
 import type { SeccionActa } from './textosActa';
-
-/**
- * Genera el PDF del Acta de Entrega de Vehículo (formato AC-ADM-01) con los datos de la entrega registrada.
- * Misma estructura que el formato de la empresa: encabezado, datos del colaborador y del vehículo, herramientas y
- * accesorios, condiciones de entrega, secciones 4 a 9 y firmas.
- */
 
 const GRIS_CABECERA: [number, number, number] = [229, 229, 229];
 const TEXTO: [number, number, number] = [20, 20, 20];
 const SUAVE: [number, number, number] = [130, 130, 130];
 const AZUL_CHECK: [number, number, number] = [36, 99, 235];
 
-/** "2026-11-16" → "noviembre 16, 2026" */
 const fechaActa = (iso: string) => {
   const [a, m, d] = iso.slice(0, 10).split('-').map(Number);
   const mes = new Date(a, m - 1, d).toLocaleDateString('es-BO', { month: 'long' });
@@ -58,7 +58,6 @@ export const generarActaEntregaPdf = async (a: ActividadDetalle): Promise<Blob> 
     texto(valor || '—', X_VALOR, false, 9);
     y += 8.2;
   };
-  /** Casilla marcada o vacía (la marca se dibuja con líneas: no depende de la fuente) */
   const casilla = (x: number, yc: number, marcada: boolean) => {
     const t = 3.6;
     doc.setLineWidth(0.25);
@@ -99,7 +98,6 @@ export const generarActaEntregaPdf = async (a: ActividadDetalle): Promise<Blob> 
     y += 2;
   };
 
-  // ───── Página 1 ─────
   doc.setFillColor(...GRIS_CABECERA);
   doc.rect(M - 4, 10, W - 2 * M + 8, 28, 'F');
   const logo = await cargarImagenConTamano('/images/logo/greenfield-negro.png', 400);
@@ -145,7 +143,6 @@ export const generarActaEntregaPdf = async (a: ActividadDetalle): Promise<Blob> 
   campo('Kilometraje al momento de la entrega:', String(a.kilometraje));
 
   titulo('2. HERRAMIENTAS, ACCESORIOS Y DOCUMENTOS');
-  // Casillas en filas, con salto de línea cuando no caben
   let x = M;
   (a.accesorios || []).forEach((it) => {
     fuente(false, 8.5);
@@ -178,14 +175,12 @@ export const generarActaEntregaPdf = async (a: ActividadDetalle): Promise<Blob> 
   parrafo(a.observaciones?.trim() || 'Ninguna');
   pie(1);
 
-  // ───── Página 2 ─────
   doc.addPage();
   y = 22;
   y -= 4;
   seccion(seccionCarga(a.capacidad_carga_kg || 0));
   SECCIONES_FIJAS.forEach(seccion);
 
-  // Firmas
   y = Math.max(y + 14, 190);
   const xl = M + 4;
   const xd = W / 2 + 8;
@@ -209,7 +204,6 @@ export const generarActaEntregaPdf = async (a: ActividadDetalle): Promise<Blob> 
   return doc.output('blob');
 };
 
-/** Descarga el acta como archivo PDF */
 export const descargarActaEntregaPdf = async (a: ActividadDetalle): Promise<void> => {
   const blob = await generarActaEntregaPdf(a);
   const url = URL.createObjectURL(blob);

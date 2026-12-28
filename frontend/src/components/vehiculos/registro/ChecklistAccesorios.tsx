@@ -5,17 +5,17 @@ import { Chip } from '../../ui/Controles';
 
 interface Props {
   accesorios: AccesorioOpcion[];
-  /** accesorio id → tiene (true) / no tiene (false); sin valor = sin marcar */
   valores: Record<string, boolean | undefined>;
   onChange: (id: string, tiene: boolean) => void;
   error?: string;
 }
 
-/** Checklist de la revisión: cada accesorio "Tiene" o "No tiene" */
 export const ChecklistAccesorios: React.FC<Props> = ({ accesorios, valores, onChange, error }) => (
   <div>
     <div className="mb-2 flex items-center justify-between">
-      <p className="text-xs font-bold text-black dark:text-white">Accesorios del vehículo <span className="text-red-500">*</span></p>
+      <p className="text-xs font-bold text-black dark:text-white">
+        Accesorios del vehículo <span className="text-red-500">*</span>
+      </p>
       <span className="text-[11px] font-semibold text-body-color dark:text-body-color-dark">
         {Object.values(valores).filter((v) => v !== undefined).length} / {accesorios.length} revisados
       </span>
@@ -36,13 +36,21 @@ export const ChecklistAccesorios: React.FC<Props> = ({ accesorios, valores, onCh
                 {a.detalle && <p className="text-[11px] text-body-color dark:text-body-color-dark">{a.detalle}</p>}
               </div>
               <div className="flex shrink-0 gap-1.5" role="radiogroup" aria-label={a.nombre}>
-                <Chip tono="ok" forma="caja" rol="radio" activo={v === true}
+                <Chip
+                  tono="ok"
+                  forma="caja"
+                  rol="radio"
+                  activo={v === true}
                   type="button"
                   onClick={() => onChange(String(a.id), true)}
                 >
                   <VscCheck className="h-3.5 w-3.5" /> Tiene
                 </Chip>
-                <Chip tono="peligro" forma="caja" rol="radio" activo={v === false}
+                <Chip
+                  tono="peligro"
+                  forma="caja"
+                  rol="radio"
+                  activo={v === false}
                   type="button"
                   onClick={() => onChange(String(a.id), false)}
                 >

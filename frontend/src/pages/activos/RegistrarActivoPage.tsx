@@ -10,19 +10,18 @@ import {
   ClasificacionActivo,
   EstadoActivo,
   TipoConstancia,
+  type DatosEspecificosEntrada,
 } from '../../services/activos/activo.service';
 import { lugarService, Lugar } from '../../services/activos/lugar.service';
 import { marcaService, Marca } from '../../services/activos/marca.service';
 import { proveedorService, Proveedor } from '../../services/activos/proveedor.service';
-import { uploadService } from '../../services/upload.service';
+import { uploadService } from '../../services/upload/upload.service';
 import { CARPETAS_IMAGEN } from '../../config';
 import { SkeletonFormulario } from '../../components/ui/Skeleton';
-import {
-  TipoClasificacionSection,
-  InformacionBasicaSection,
-  CamposEspecificosSection,
-} from '../../components/activos';
+import { TipoClasificacionSection, InformacionBasicaSection, CamposEspecificosSection } from '../../components/activos';
+
 import { Boton } from '../../components/ui/Boton';
+import { comoErrorApp } from '../../utils/errores';
 
 export const RegistrarActivoPage: React.FC = () => {
   const navigate = useNavigate();
@@ -40,13 +39,11 @@ export const RegistrarActivoPage: React.FC = () => {
 
   const [codigoProximo, setCodigoProximo] = useState<string>('');
   const [cargandoCodigo, setCargandoCodigo] = useState(false);
-  // Solo la primera carga de catálogos muestra skeleton (las recargas tras crear un catálogo no deben ocultar el formulario)
   const [cargando, setCargando] = useState(true);
 
   const [tipoActivo, setTipoActivo] = useState<TipoActivo | ''>('');
   const [clasificacion, setClasificacion] = useState<ClasificacionActivo>('FIJO');
   const [formData, setFormData] = useState({
-    codigo: '',
     nombre: '',
     serie: '',
     imagen: '',
@@ -122,7 +119,8 @@ export const RegistrarActivoPage: React.FC = () => {
       setLugares(lugaresData || []);
       setMarcas(marcasData || []);
       setProveedores(proveedoresData || []);
-    } catch (error: any) {
+    } catch (causa) {
+      const error = comoErrorApp(causa);
       console.error('Error al cargar datos:', error);
       toast.error('Error al cargar', 'No se pudieron cargar los datos necesarios');
       setLugares([]);
@@ -134,7 +132,6 @@ export const RegistrarActivoPage: React.FC = () => {
   };
 
   const cargarCodigoProximo = async (lugarId: string) => {
-    // Solo pedimos el código si el id del lugar es un entero válido
     if (!lugarId || !Number.isInteger(Number(lugarId))) {
       setCodigoProximo('');
       return;
@@ -144,7 +141,8 @@ export const RegistrarActivoPage: React.FC = () => {
     try {
       const codigo = await activoService.getProximoCodigo(parseInt(lugarId));
       setCodigoProximo(codigo);
-    } catch (error: any) {
+    } catch (causa) {
+      const error = comoErrorApp(causa);
       console.error('Error al cargar código próximo:', error);
       setCodigoProximo('');
     } finally {
@@ -152,9 +150,7 @@ export const RegistrarActivoPage: React.FC = () => {
     }
   };
 
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
-  ) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     if (name === 'lugar_id') {
       cargarCodigoProximo(value);
@@ -181,7 +177,7 @@ export const RegistrarActivoPage: React.FC = () => {
   const handleImagenChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const input = e.target;
     const file = input.files?.[0];
-    input.value = ''; // permite volver a elegir el mismo archivo si falló
+    input.value = '';
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
@@ -197,7 +193,7 @@ export const RegistrarActivoPage: React.FC = () => {
 
     setSubiendoImagen(true);
     try {
-      const base64 = await compressImage(file); // se reduce en el navegador (máx. 4 MB) antes de subir
+      const base64 = await compressImage(file);
       setImagenPreview(base64);
       const result = await uploadService.uploadImage(base64, CARPETAS_IMAGEN.ACTIVOS);
 
@@ -207,7 +203,8 @@ export const RegistrarActivoPage: React.FC = () => {
       }));
 
       toast.success('Imagen subida', 'La imagen se ha subido correctamente');
-    } catch (error: any) {
+    } catch (causa) {
+      const error = comoErrorApp(causa);
       console.error('Error al subir imagen:', error);
       toast.error('Error al subir', error.message || 'No se pudo subir la imagen');
       setImagenPreview('');
@@ -232,22 +229,17 @@ export const RegistrarActivoPage: React.FC = () => {
       return;
     }
 
-    if (tipoActivo === 'MAQUINARIA' && !formData.codigo.trim()) {
-      toast.error('Campo requerido', 'Escribe el código del equipo');
-      return;
-    }
-
     if (subiendoImagen) {
       toast.error('Espera', 'La imagen aún se está subiendo, por favor espera');
       return;
     }
 
-    if (enviandoRef.current) return; // evita registrar dos veces con doble clic / Enter
+    if (enviandoRef.current) return;
     enviandoRef.current = true;
     showLoading();
 
     try {
-      let datos_especificos: any = null;
+      let datos_especificos: DatosEspecificosEntrada = null;
 
       if (tipoActivo === 'EQUIPO_TECNOLOGICO') {
         datos_especificos = {
@@ -302,7 +294,6 @@ export const RegistrarActivoPage: React.FC = () => {
         nombre: formData.nombre,
         tipo_activo: tipoActivo,
         clasificacion,
-        codigo: tipoActivo === 'MAQUINARIA' ? formData.codigo.trim() : undefined,
         serie: formData.serie || undefined,
         imagen: formData.imagen || undefined,
         estado: formData.estado as EstadoActivo,
@@ -322,11 +313,12 @@ export const RegistrarActivoPage: React.FC = () => {
       hideLoading();
       toast.success(
         'Activo registrado',
-        `El activo ha sido registrado exitosamente con el código: ${resultado.codigo}`
+        `El activo ha sido registrado exitosamente con el código: ${resultado.codigo}`,
       );
 
       navigate('/admin/activos');
-    } catch (error: any) {
+    } catch (causa) {
+      const error = comoErrorApp(causa);
       hideLoading();
       enviandoRef.current = false;
       console.error('Error al registrar activo:', error);
@@ -336,7 +328,12 @@ export const RegistrarActivoPage: React.FC = () => {
 
   return (
     <div className="space-y-6 font-fruitela">
-      <EncabezadoPagina icono={VscAdd} titulo="Registrar Nuevo Activo" descripcion="Ingresa los datos del nuevo activo que formará parte del inventario institucional" regresarA="/admin/activos" />
+      <EncabezadoPagina
+        icono={VscAdd}
+        titulo="Registrar Nuevo Activo"
+        descripcion="Ingresa los datos del nuevo activo que formará parte del inventario institucional"
+        regresarA="/admin/activos"
+      />
 
       <div className="tarjeta p-6">
         {cargando ? (
@@ -364,7 +361,6 @@ export const RegistrarActivoPage: React.FC = () => {
               lugares={lugares}
               marcas={marcas}
               proveedores={proveedores}
-              codigoManual={tipoActivo === 'MAQUINARIA'}
               codigoProximo={codigoProximo}
               cargandoCodigo={cargandoCodigo}
               imagenPreview={imagenPreview}
@@ -394,18 +390,11 @@ export const RegistrarActivoPage: React.FC = () => {
             )}
 
             <div className="flex justify-end gap-3 border-t border-stroke pt-4 dark:border-stroke-dark">
-              <Boton
-                type="button"
-                onClick={() => navigate('/admin/activos')}
-                variante="secondary"
-              >
+              <Boton type="button" onClick={() => navigate('/admin/activos')} variante="secondary">
                 Cancelar
               </Boton>
-              <Boton
-                type="submit"
-                cargando={subiendoImagen}
-              >
-                Guardar Activo
+              <Boton type="submit" cargando={subiendoImagen}>
+                Guardar
               </Boton>
             </div>
           </form>

@@ -1,12 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as webpush from 'web-push';
 import { NotificacionRepository, SuscripcionPush } from '../repositories/notificacion.repository';
+import { comoErrorPg } from '@/common/tipos/errores';
+import { entorno } from '@/config';
 
 export interface AvisoPush {
   tipo: string;
   titulo: string;
   mensaje: string;
-  /** Pantalla que se abre al tocar el aviso */
   ruta?: string | null;
 }
 
@@ -16,18 +17,19 @@ export class NotificacionesService {
   private readonly configurado: boolean;
 
   constructor(private readonly repo: NotificacionRepository) {
-    const pub = process.env.VAPID_PUBLIC_KEY;
-    const priv = process.env.VAPID_PRIVATE_KEY;
-    this.configurado = !!(pub && priv);
-    if (this.configurado) {
-      webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:admin@greenfield.local', pub!, priv!);
+    const { clavePublica, clavePrivada, contacto } = entorno.vapid;
+    this.configurado = !!(clavePublica && clavePrivada);
+    if (clavePublica && clavePrivada) {
+      webpush.setVapidDetails(contacto, clavePublica, clavePrivada);
     } else {
-      this.logger.warn('Avisos push desactivados: faltan VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY en el .env (npm run push:claves)');
+      this.logger.warn(
+        'Avisos push desactivados: faltan VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY en el .env (npm run push:claves)',
+      );
     }
   }
 
   clavePublica() {
-    return { activo: this.configurado, clave: this.configurado ? process.env.VAPID_PUBLIC_KEY : null };
+    return { activo: this.configurado, clave: this.configurado ? (entorno.vapid.clavePublica ?? null) : null };
   }
 
   async suscribir(usuarioId: number, s: SuscripcionPush, dispositivo?: string) {
@@ -40,7 +42,6 @@ export class NotificacionesService {
     return { ok: true };
   }
 
-  /** Avisa a todos los dispositivos de un usuario. Nunca rompe la operación que lo origina: si falla, solo queda en el log. */
   async notificar(usuarioId: number | null | undefined, n: AvisoPush) {
     if (!usuarioId || !this.configurado) return;
     try {
@@ -49,25 +50,28 @@ export class NotificacionesService {
       await Promise.all(
         dispositivos.map(async (d) => {
           try {
-            await webpush.sendNotification({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }, carga, { TTL: 60 * 60 * 24 });
-          } catch (e: any) {
-            // 404/410: el dispositivo ya no existe (desinstaló o revocó el permiso) → se elimina
+            await webpush.sendNotification({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }, carga, {
+              TTL: 60 * 60 * 24,
+            });
+          } catch (causa) {
+            const e = comoErrorPg(causa);
             if (e?.statusCode === 404 || e?.statusCode === 410) await this.repo.borrarVencida(d.endpoint);
             else this.logger.warn(`Push no enviado (${e?.statusCode ?? e?.message})`);
           }
         }),
       );
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorPg(causa);
       this.logger.warn(`No se pudo enviar el aviso (${n.tipo}): ${e.message}`);
     }
   }
 
-  /** Avisa a quien está vinculado a una persona de Personal (si tiene usuario) */
   async notificarPersonal(personalId: number | null | undefined, n: AvisoPush) {
     if (!personalId) return;
     try {
       await this.notificar(await this.repo.usuarioDePersonal(Number(personalId)), n);
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorPg(causa);
       this.logger.warn(`No se pudo avisar a la persona ${personalId}: ${e.message}`);
     }
   }

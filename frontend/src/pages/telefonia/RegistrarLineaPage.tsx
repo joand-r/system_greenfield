@@ -15,17 +15,14 @@ import { activoService } from '../../services/activos/activo.service';
 import { lugarService, Lugar } from '../../services/activos/lugar.service';
 import { marcaService, Marca } from '../../services/activos/marca.service';
 import { proveedorService, Proveedor } from '../../services/activos/proveedor.service';
-import {
-  ModalCrearEditarPlan,
-  ModalCrearCelular,
-} from '../../components/telefonia/modals';
-import {
-  ModalCrearEditarPersonal,
-} from '../../components/organizacion/modals';
+import { ModalCrearEditarPlan, ModalCrearCelular } from '../../components/telefonia/modals';
+import { ModalCrearEditarPersonal } from '../../components/organizacion/modals';
 import { VscAdd, VscCallIncoming } from 'react-icons/vsc';
-import { SkeletonFormulario } from '../../components/ui/Skeleton';
+import { SkeletonFormulario } from '../../components/ui/Skeleton';
+
 import { Boton } from '../../components/ui/Boton';
 import { BotonLink } from '../../components/ui/Controles';
+import { comoErrorApp } from '../../utils/errores';
 
 export const RegistrarLineaPage: React.FC = () => {
   const navigate = useNavigate();
@@ -40,7 +37,6 @@ export const RegistrarLineaPage: React.FC = () => {
   const [marcas, setMarcas] = useState<Marca[]>([]);
   const [proveedores, setProveedores] = useState<Proveedor[]>([]);
 
-  // Form states
   const [numero, setNumero] = useState('');
   const [activoId, setActivoId] = useState<string>('');
   const [planId, setPlanId] = useState<string>('');
@@ -48,7 +44,6 @@ export const RegistrarLineaPage: React.FC = () => {
   const [estado, setEstado] = useState<EstadoLinea>('ACTIVA');
   const [observaciones, setObservaciones] = useState('');
 
-  // Modales rápidos
   const [modalNuevoPlan, setModalNuevoPlan] = useState(false);
   const [modalNuevoPersonal, setModalNuevoPersonal] = useState(false);
   const [modalNuevoCelular, setModalNuevoCelular] = useState(false);
@@ -132,11 +127,7 @@ export const RegistrarLineaPage: React.FC = () => {
       }
       setCargando(false);
 
-      Promise.all([
-        lugarService.getAll(),
-        marcaService.getAll(),
-        proveedorService.getAll(),
-      ])
+      Promise.all([lugarService.getAll(), marcaService.getAll(), proveedorService.getAll()])
         .then(([lugaresData, marcasData, proveedoresData]) => {
           setLugares(lugaresData || []);
           setMarcas(marcasData || []);
@@ -145,7 +136,8 @@ export const RegistrarLineaPage: React.FC = () => {
         .catch((err) => {
           console.warn('Carga complementaria:', err);
         });
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       console.error('Error al cargar datos:', err);
       setError(err.message || 'Error al cargar listas de selección');
       setCargando(false);
@@ -177,7 +169,8 @@ export const RegistrarLineaPage: React.FC = () => {
       if (nuevo?.id) {
         setPlanId(String(nuevo.id));
       }
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       toast.error('Error al crear plan', err.message || 'No se pudo registrar el plan');
     } finally {
       hideLoading();
@@ -186,7 +179,11 @@ export const RegistrarLineaPage: React.FC = () => {
 
   const handleCrearPersonalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!datosNuevoPersonal.nombre.trim() || !datosNuevoPersonal.departamento.trim() || !datosNuevoPersonal.cargo.trim()) {
+    if (
+      !datosNuevoPersonal.nombre.trim() ||
+      !datosNuevoPersonal.departamento.trim() ||
+      !datosNuevoPersonal.cargo.trim()
+    ) {
       toast.error('Campos requeridos', 'Por favor completa el nombre, departamento y cargo');
       return;
     }
@@ -208,7 +205,8 @@ export const RegistrarLineaPage: React.FC = () => {
       if (nuevo?.id) {
         setPersonalId(String(nuevo.id));
       }
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       toast.error('Error al registrar', err.message || 'No se pudo registrar el personal');
     } finally {
       hideLoading();
@@ -254,7 +252,8 @@ export const RegistrarLineaPage: React.FC = () => {
       if (nuevoActivo?.id) {
         setActivoId(String(nuevoActivo.id));
       }
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       toast.error('Error al registrar celular', err.message || 'No se pudo crear el celular');
     } finally {
       hideLoading();
@@ -285,7 +284,8 @@ export const RegistrarLineaPage: React.FC = () => {
 
       toast.success('Línea registrada', 'La línea telefónica ha sido creada exitosamente');
       navigate('/admin/lineas');
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       toast.error('Error al registrar', err.message || 'No se pudo registrar la línea');
     } finally {
       hideLoading();
@@ -294,7 +294,12 @@ export const RegistrarLineaPage: React.FC = () => {
 
   return (
     <div className="space-y-6 font-fruitela">
-      <EncabezadoPagina icono={VscAdd} titulo="Registrar Línea Telefónica" descripcion="Asigna números móviles, planes tarifarios y equipos a los colaboradores corporativos" regresarA="/admin/lineas" />
+      <EncabezadoPagina
+        icono={VscAdd}
+        titulo="Registrar Línea Telefónica"
+        descripcion="Asigna números móviles, planes tarifarios y equipos a los colaboradores corporativos"
+        regresarA="/admin/lineas"
+      />
 
       {error && (
         <div className="rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-xs text-red-600 dark:text-red-400">
@@ -313,6 +318,7 @@ export const RegistrarLineaPage: React.FC = () => {
                   Número Telefónico <span className="text-red-500">*</span>
                 </label>
                 <input
+                  aria-label="Número Telefónico"
                   type="text"
                   value={numero}
                   onChange={(e) => setNumero(e.target.value)}
@@ -327,15 +333,13 @@ export const RegistrarLineaPage: React.FC = () => {
                   <label className="block text-xs font-bold text-black dark:text-white">
                     Plan Tarifario <span className="text-red-500">*</span>
                   </label>
-                  <BotonLink tamano="xs"
-                    type="button"
-                    onClick={() => setModalNuevoPlan(true)}
-                  >
+                  <BotonLink tamano="xs" type="button" onClick={() => setModalNuevoPlan(true)}>
                     <VscAdd className="w-3.5 h-3.5" />
-                    <span>Nuevo Plan</span>
+                    <span>Nuevo plan</span>
                   </BotonLink>
                 </div>
                 <select
+                  aria-label="Plan"
                   value={planId}
                   onChange={(e) => setPlanId(e.target.value)}
                   required
@@ -357,15 +361,13 @@ export const RegistrarLineaPage: React.FC = () => {
                   <label className="block text-xs font-bold text-black dark:text-white">
                     Colaborador Responsable (Personal)
                   </label>
-                  <BotonLink tamano="xs"
-                    type="button"
-                    onClick={() => setModalNuevoPersonal(true)}
-                  >
+                  <BotonLink tamano="xs" type="button" onClick={() => setModalNuevoPersonal(true)}>
                     <VscAdd className="w-3.5 h-3.5" />
-                    <span>Nuevo Colaborador</span>
+                    <span>Nuevo colaborador</span>
                   </BotonLink>
                 </div>
                 <select
+                  aria-label="Colaborador responsable"
                   value={personalId}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -386,29 +388,21 @@ export const RegistrarLineaPage: React.FC = () => {
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-bold text-black dark:text-white">
-                    Equipo Celular Vinculado
-                  </label>
-                  <BotonLink tamano="xs"
-                    type="button"
-                    onClick={() => setModalNuevoCelular(true)}
-                  >
+                  <label className="block text-xs font-bold text-black dark:text-white">Equipo Celular Vinculado</label>
+                  <BotonLink tamano="xs" type="button" onClick={() => setModalNuevoCelular(true)}>
                     <VscAdd className="w-3.5 h-3.5" />
-                    <span>Nuevo Celular</span>
+                    <span>Nuevo celular</span>
                   </BotonLink>
                 </div>
                 <select
+                  aria-label="Celular"
                   value={activoId}
                   onChange={(e) => setActivoId(e.target.value)}
                   className="campo"
                 >
                   <option value="">-- Sin Celular (Solo Chip) --</option>
                   {celulares.map((cel) => (
-                    <option
-                      key={cel.id}
-                      value={cel.id}
-                      disabled={!cel.disponible_para_linea}
-                    >
+                    <option key={cel.id} value={cel.id} disabled={!cel.disponible_para_linea}>
                       [{cel.codigo}] {cel.nombre} ({cel.modelo}) {cel.disponible_para_linea ? '' : '[Ocupado/No Disp.]'}
                     </option>
                   ))}
@@ -421,6 +415,7 @@ export const RegistrarLineaPage: React.FC = () => {
                 Estado Inicial de la Línea
               </label>
               <select
+                aria-label="Estado Inicial de la Línea"
                 value={estado}
                 onChange={(e) => setEstado(e.target.value as EstadoLinea)}
                 className="campo"
@@ -436,6 +431,7 @@ export const RegistrarLineaPage: React.FC = () => {
                 Observaciones / Notas Internas
               </label>
               <textarea
+                aria-label="Observaciones / Notas Internas"
                 rows={3}
                 value={observaciones}
                 onChange={(e) => setObservaciones(e.target.value)}
@@ -445,25 +441,18 @@ export const RegistrarLineaPage: React.FC = () => {
             </div>
 
             <div className="flex justify-end gap-3 border-t border-stroke pt-4 dark:border-stroke-dark">
-              <Boton
-                type="button"
-                onClick={() => navigate('/admin/lineas')}
-                variante="secondary"
-              >
+              <Boton type="button" onClick={() => navigate('/admin/lineas')} variante="secondary">
                 Cancelar
               </Boton>
-              <Boton
-                type="submit"
-              >
+              <Boton type="submit">
                 <VscCallIncoming className="w-4 h-4" />
-                <span>Guardar Línea</span>
+                <span>Guardar</span>
               </Boton>
             </div>
           </form>
         )}
       </div>
 
-      {/* Modales auxiliares */}
       <ModalCrearEditarPlan
         isOpen={modalNuevoPlan}
         telefonias={telefonias}

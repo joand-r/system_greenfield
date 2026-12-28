@@ -4,7 +4,8 @@ import { VscArrowRight } from 'react-icons/vsc';
 import { TarjetaItem } from './panel.types';
 import { ImagenConSkeleton } from './ImagenConSkeleton';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
-import { Skeleton } from '../ui/Skeleton';
+import { Skeleton } from '../ui/Skeleton';
+
 import { Boton } from '../ui/Boton';
 import { BotonLibre } from '../ui/Controles';
 
@@ -12,22 +13,26 @@ interface Props {
   items: TarjetaItem[];
   icono: IconType;
   cargando: boolean;
-  /** texto del botón de entrada, p. ej. "Entrar a Activos" */
   etiquetaEntrar?: string;
   onEntrar?: () => void;
-  /** mensaje cuando no hay elementos */
   vacio: string;
   intervaloMs?: number;
 }
 
-/** Carrusel que se mueve solo: la tarjeta central destaca y las laterales se desvanecen */
-export const Carrusel: React.FC<Props> = ({ items, icono: Icono, cargando, etiquetaEntrar, onEntrar, vacio, intervaloMs = 3200 }) => {
+export const Carrusel: React.FC<Props> = ({
+  items,
+  icono: Icono,
+  cargando,
+  etiquetaEntrar,
+  onEntrar,
+  vacio,
+  intervaloMs = 3200,
+}) => {
   const n = items.length;
   const [indice, setIndice] = useState(0);
   const [pausa, setPausa] = useState(false);
   const reducido = usePrefersReducedMotion();
 
-  // al cambiar de módulo (cambian los elementos) se empieza de nuevo
   useEffect(() => setIndice(0), [items]);
 
   useEffect(() => {
@@ -55,14 +60,25 @@ export const Carrusel: React.FC<Props> = ({ items, icono: Icono, cargando, etiqu
   };
 
   return (
-    <div onMouseEnter={() => setPausa(true)} onMouseLeave={() => setPausa(false)} onFocus={() => setPausa(true)} onBlur={() => setPausa(false)}>
-      <div className="relative h-[340px] overflow-hidden sm:h-[390px]" style={{ ['--cw' as any]: 'clamp(180px, 22vw, 270px)' }}>
-        {/* halo de luz detrás de la tarjeta central */}
+    <div
+      onMouseEnter={() => setPausa(true)}
+      onMouseLeave={() => setPausa(false)}
+      onFocus={() => setPausa(true)}
+      onBlur={() => setPausa(false)}
+    >
+      <div
+        className="relative h-[340px] overflow-hidden sm:h-[390px]"
+        style={{ '--cw': 'clamp(180px, 22vw, 270px)' } as React.CSSProperties}
+      >
         <div className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/10 blur-3xl dark:bg-white/[0.07]" />
 
         {cargando &&
           [-2, -1, 0, 1, 2].map((d) => (
-            <div key={d} className="absolute left-1/2 top-1/2 aspect-[4/5] w-[var(--cw)]" style={estilosPorDistancia(d)}>
+            <div
+              key={d}
+              className="absolute left-1/2 top-1/2 aspect-[4/5] w-[var(--cw)]"
+              style={estilosPorDistancia(d)}
+            >
               <Skeleton className="h-full w-full rounded-2xl" />
             </div>
           ))}
@@ -93,10 +109,18 @@ export const Carrusel: React.FC<Props> = ({ items, icono: Icono, cargando, etiqu
                 }`}
                 style={estilosPorDistancia(d)}
               >
-                <ImagenConSkeleton src={it.imagen} alt={it.titulo} icono={Icono} oscuro className="absolute inset-0 h-full w-full" />
+                <ImagenConSkeleton
+                  src={it.imagen}
+                  alt={it.titulo}
+                  icono={Icono}
+                  oscuro
+                  className="absolute inset-0 h-full w-full"
+                />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-black/30" />
                 {it.estado && (
-                  <span className={`absolute left-3 top-3 rounded-full px-2.5 py-0.5 text-[10px] font-bold backdrop-blur-md ${it.estadoClase || 'bg-black/50 text-white'}`}>
+                  <span
+                    className={`absolute left-3 top-3 rounded-full px-2.5 py-0.5 text-[10px] font-bold backdrop-blur-md ${it.estadoClase || 'bg-black/50 text-white'}`}
+                  >
                     {it.estado}
                   </span>
                 )}
@@ -109,7 +133,6 @@ export const Carrusel: React.FC<Props> = ({ items, icono: Icono, cargando, etiqu
           })}
       </div>
 
-      {/* puntos + botón de entrada */}
       <div className="flex flex-col items-center gap-4 pb-6 pt-2">
         {n > 1 && (
           <div className="flex max-w-full flex-wrap justify-center gap-1.5 px-4" aria-hidden="true">
@@ -124,13 +147,13 @@ export const Carrusel: React.FC<Props> = ({ items, icono: Icono, cargando, etiqu
             ))}
           </div>
         )}
-        {central && <p className="max-w-md truncate text-center text-sm text-black/60 dark:text-white/60">{central.detalle || central.subtitulo}</p>}
+        {central && (
+          <p className="max-w-md truncate text-center text-sm text-black/60 dark:text-white/60">
+            {central.detalle || central.subtitulo}
+          </p>
+        )}
         {onEntrar && etiquetaEntrar && (
-          <Boton
-            type="button"
-            onClick={onEntrar}
-            tamano="lg"
-          >
+          <Boton type="button" onClick={onEntrar} tamano="lg">
             {etiquetaEntrar}
             <VscArrowRight className="h-4 w-4" />
           </Boton>

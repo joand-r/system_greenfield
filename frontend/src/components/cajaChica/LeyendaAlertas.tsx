@@ -13,13 +13,10 @@ const TEXTO: Record<Color, string> = {
 };
 
 interface Props {
-  /** Gasto mayor a este monto se marca en rojo */
   limite: number;
-  /** Saldo menor a este monto avisa en ámbar */
   saldoMinimo: number;
 }
 
-/** Icono de información junto al título: abre la leyenda con todas las alertas y su color */
 export const LeyendaAlertas: React.FC<Props> = ({ limite, saldoMinimo }) => {
   const [abierta, setAbierta] = useState(false);
   const caja = useRef<HTMLDivElement>(null);
@@ -43,7 +40,10 @@ export const LeyendaAlertas: React.FC<Props> = ({ limite, saldoMinimo }) => {
       color: 'red',
       nombre: 'Rojo',
       items: [
-        { titulo: 'Saldo en contra', texto: 'La caja gastó más de lo que tiene: el saldo al cierre del mes es negativo.' },
+        {
+          titulo: 'Saldo en contra',
+          texto: 'La caja gastó más de lo que tiene: el saldo al cierre del mes es negativo.',
+        },
         { titulo: `Gasto mayor a ${bs(limite)}`, texto: 'Un gasto supera el límite de aprobación.' },
       ],
     },
@@ -51,8 +51,14 @@ export const LeyendaAlertas: React.FC<Props> = ({ limite, saldoMinimo }) => {
       color: 'amber',
       nombre: 'Ámbar',
       items: [
-        { titulo: `Saldo menor a ${bs(saldoMinimo)}`, texto: 'A la caja le queda poco. Si el saldo es negativo, avisa "en contra".' },
-        { titulo: 'Posible compra de activo', texto: 'El detalle se parece a un activo del catálogo; conviene revisar si va como activo.' },
+        {
+          titulo: `Saldo menor a ${bs(saldoMinimo)}`,
+          texto: 'A la caja le queda poco. Si el saldo es negativo, avisa "en contra".',
+        },
+        {
+          titulo: 'Posible compra de activo',
+          texto: 'El detalle se parece a un activo del catálogo; conviene revisar si va como activo.',
+        },
         { titulo: 'Compra repetida', texto: 'El mismo ítem se compró 2 o más veces en el mes.' },
         { titulo: 'Compra de todos los meses', texto: 'El ítem se compra este mes y en los 2 anteriores.' },
       ],
@@ -66,7 +72,9 @@ export const LeyendaAlertas: React.FC<Props> = ({ limite, saldoMinimo }) => {
 
   return (
     <div ref={caja} className="relative">
-      <BotonIcono etiqueta="Qué significa cada alerta" className="h-7 w-7 rounded-full p-0"
+      <BotonIcono
+        etiqueta="Qué significa cada alerta"
+        className="h-7 w-7 rounded-full p-0"
         type="button"
         onClick={() => setAbierta((v) => !v)}
         aria-expanded={abierta}
@@ -75,7 +83,11 @@ export const LeyendaAlertas: React.FC<Props> = ({ limite, saldoMinimo }) => {
       </BotonIcono>
 
       {abierta && (
-        <div role="dialog" aria-label="Tipos de alerta" className="absolute left-0 top-9 z-30 w-[min(22rem,calc(100vw-2rem))] space-y-3 rounded-2xl border border-black/10 bg-white p-4 shadow-xl dark:border-white/10 dark:bg-gray-dark">
+        <div
+          role="dialog"
+          aria-label="Tipos de alerta"
+          className="absolute left-0 top-9 z-30 w-[min(22rem,calc(100vw-2rem))] space-y-3 rounded-2xl border border-black/10 bg-white p-4 shadow-xl dark:border-white/10 dark:bg-gray-dark"
+        >
           <p className="font-titulo text-sm font-bold text-black dark:text-white">Alertas de la caja chica</p>
           {grupos.map((g) => (
             <section key={g.nombre} className="space-y-1.5">

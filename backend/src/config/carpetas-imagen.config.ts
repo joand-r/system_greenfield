@@ -1,17 +1,3 @@
-/**
- * Carpetas de Cloudinary permitidas.
- * Estructura:
- *   greenfield/
- *     activos/
- *     actividad-vehicular/
- *       facturas/
- *       licencias/
- *       solicitudes/
- *   agrosem/
- *     personal/
- *   greenfield/trials/centers/   (imagen del center, hasta 4096 px)
- * Cualquier otra carpeta se rechaza, así nada se sube fuera de esta estructura.
- */
 export const CARPETAS_IMAGEN = {
   ACTIVOS: 'greenfield/activos',
   ACTIVIDAD_VEHICULAR: 'greenfield/actividad-vehicular',
@@ -19,6 +5,7 @@ export const CARPETAS_IMAGEN = {
   ACTIVIDAD_VEHICULAR_LICENCIAS: 'greenfield/actividad-vehicular/licencias',
   ACTIVIDAD_VEHICULAR_SOLICITUDES: 'greenfield/actividad-vehicular/solicitudes',
   PERSONAL: 'agrosem/personal',
+  RECEPCION_DOCUMENTOS: 'greenfield/recepcion/documentos',
   TRIALS_CENTERS: 'greenfield/trials/centers',
 } as const;
 

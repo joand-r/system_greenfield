@@ -10,6 +10,7 @@ import SearchableSelect from '../../components/ui/SearchableSelect';
 import { VscArrowSwap, VscPackage } from 'react-icons/vsc';
 import { SkeletonFormulario } from '../../components/ui/Skeleton';
 import { Boton } from '../../components/ui/Boton';
+import { comoErrorApp } from '../../utils/errores';
 
 export const RegistrarMovimientoPage: React.FC = () => {
   const { showLoading, hideLoading } = useLoading();
@@ -35,7 +36,8 @@ export const RegistrarMovimientoPage: React.FC = () => {
       ]);
       setActivos(activosData || []);
       setLugares(lugaresData || []);
-    } catch (error: any) {
+    } catch (causa) {
+      const error = comoErrorApp(causa);
       console.error('Error al cargar datos:', error);
       toast.error('Error al cargar', 'No se pudieron cargar los datos necesarios');
     } finally {
@@ -58,9 +60,7 @@ export const RegistrarMovimientoPage: React.FC = () => {
   const ESTADOS_BAJA_SIN_DESTINO = ['VENDIDO', 'DONADO', 'DANADO'];
   const requiereDestino = !ESTADOS_BAJA_SIN_DESTINO.includes(formData.estado);
 
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
-  ) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
@@ -132,11 +132,12 @@ export const RegistrarMovimientoPage: React.FC = () => {
       hideLoading();
       toast.success(
         'Movimiento registrado',
-        `El movimiento ${nuevoMovimiento.codigo_movimiento} ha sido registrado exitosamente`
+        `El movimiento ${nuevoMovimiento.codigo_movimiento} ha sido registrado exitosamente`,
       );
 
       navigate('/admin/movimientos');
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       console.error('Error al registrar movimiento:', err);
       setError(err.message || 'Error al registrar el movimiento');
       hideLoading();
@@ -146,7 +147,12 @@ export const RegistrarMovimientoPage: React.FC = () => {
 
   return (
     <div className="space-y-6 font-fruitela">
-      <EncabezadoPagina icono={VscArrowSwap} titulo="Registrar Movimiento" descripcion="Registra un traslado entre ubicaciones o una baja definitiva de un activo" regresarA="/admin/movimientos" />
+      <EncabezadoPagina
+        icono={VscArrowSwap}
+        titulo="Registrar Movimiento"
+        descripcion="Registra un traslado entre ubicaciones o una baja definitiva de un activo"
+        regresarA="/admin/movimientos"
+      />
 
       <div className="mx-auto max-w-3xl tarjeta p-6">
         {error && (
@@ -159,7 +165,6 @@ export const RegistrarMovimientoPage: React.FC = () => {
           <SkeletonFormulario campos={5} />
         ) : (
           <form onSubmit={handleSubmit} className="space-y-5 text-xs">
-            {/* Selector de Activo con Autocomplete */}
             <div>
               <SearchableSelect
                 label="Seleccionar Activo *"
@@ -174,12 +179,11 @@ export const RegistrarMovimientoPage: React.FC = () => {
                 onChange={(val) => {
                   handleChange({
                     target: { name: 'activo_id', value: String(val) },
-                  } as any);
+                  } as unknown as React.ChangeEvent<HTMLSelectElement>);
                 }}
               />
             </div>
 
-            {/* Tarjeta del Activo Seleccionado */}
             {activoSeleccionado && (
               <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 dark:bg-primary/10">
                 <div className="flex items-center gap-3">
@@ -199,13 +203,13 @@ export const RegistrarMovimientoPage: React.FC = () => {
               </div>
             )}
 
-            {/* Origen y Destino */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-xs font-bold text-black dark:text-white mb-1.5">
                   Lugar de Origen <span className="text-red-500">*</span>
                 </label>
                 <select
+                  aria-label="Lugar de Origen"
                   name="lugar_origen_id"
                   value={formData.lugar_origen_id}
                   onChange={handleChange}
@@ -227,6 +231,7 @@ export const RegistrarMovimientoPage: React.FC = () => {
                     Lugar de Destino <span className="text-red-500">*</span>
                   </label>
                   <select
+                    aria-label="Lugar de Destino"
                     name="lugar_destino_id"
                     value={formData.lugar_destino_id}
                     onChange={handleChange}
@@ -244,19 +249,20 @@ export const RegistrarMovimientoPage: React.FC = () => {
               ) : (
                 <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 flex items-center">
                   <p className="text-[11px] text-amber-700 dark:text-amber-400">
-                    ⚠️ El estado seleccionado (<strong>{formData.estado}</strong>) desincorpora el activo del inventario y no requiere lugar de destino.
+                    ⚠️ El estado seleccionado (<strong>{formData.estado}</strong>) desincorpora el activo del inventario
+                    y no requiere lugar de destino.
                   </p>
                 </div>
               )}
             </div>
 
-            {/* Fecha, Estado Resultante y Responsable */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
                 <label className="block text-xs font-bold text-black dark:text-white mb-1.5">
                   Fecha del Movimiento <span className="text-red-500">*</span>
                 </label>
                 <input
+                  aria-label="Fecha del Movimiento"
                   type="date"
                   name="fecha_movimiento"
                   value={formData.fecha_movimiento}
@@ -271,6 +277,7 @@ export const RegistrarMovimientoPage: React.FC = () => {
                   Estado Resultante <span className="text-red-500">*</span>
                 </label>
                 <select
+                  aria-label="Estado Resultante"
                   name="estado"
                   value={formData.estado}
                   onChange={handleChange}
@@ -291,6 +298,7 @@ export const RegistrarMovimientoPage: React.FC = () => {
                   Responsable del Traslado <span className="text-red-500">*</span>
                 </label>
                 <input
+                  aria-label="Responsable del Traslado"
                   type="text"
                   name="responsable"
                   value={formData.responsable}
@@ -302,12 +310,12 @@ export const RegistrarMovimientoPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Observaciones */}
             <div>
               <label className="block text-xs font-bold text-black dark:text-white mb-1.5">
                 Observaciones / Justificación
               </label>
               <textarea
+                aria-label="Observaciones / Justificación"
                 rows={3}
                 name="observaciones"
                 value={formData.observaciones}
@@ -318,18 +326,12 @@ export const RegistrarMovimientoPage: React.FC = () => {
             </div>
 
             <div className="flex justify-end gap-3 border-t border-stroke pt-4 dark:border-stroke-dark">
-              <Boton
-                type="button"
-                onClick={() => navigate('/admin/movimientos')}
-                variante="secondary"
-              >
+              <Boton type="button" onClick={() => navigate('/admin/movimientos')} variante="secondary">
                 Cancelar
               </Boton>
-              <Boton
-                type="submit"
-              >
+              <Boton type="submit">
                 <VscArrowSwap className="w-4 h-4" />
-                <span>Registrar Movimiento</span>
+                <span>Guardar</span>
               </Boton>
             </div>
           </form>

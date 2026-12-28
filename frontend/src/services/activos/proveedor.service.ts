@@ -1,4 +1,4 @@
-import api from '../api';
+import api from '../http/api';
 
 export interface Proveedor {
   id: number;
@@ -35,7 +35,7 @@ export const proveedorService = {
   delete: async (id: number): Promise<void> => {
     const response = await api.delete(`/proveedores/${id}`);
     return response.data;
-  }
+  },
 };
 
 export default proveedorService;

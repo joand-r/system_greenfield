@@ -1,6 +1,8 @@
+import type { ErrorPg } from '@/common/tipos/errores';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { OrganizacionRepository } from '../repositories/organizacion.repository';
 import { CreateCargoDto, CreateDepartamentoDto, UpdateCargoDto, UpdateDepartamentoDto } from '../dto/organizacion.dto';
+import { comoErrorPg } from '@/common/tipos/errores';
 
 @Injectable()
 export class OrganizacionService {
@@ -13,7 +15,8 @@ export class OrganizacionService {
   async crearDepartamento(dto: CreateDepartamentoDto) {
     try {
       return await this.repo.crearDepartamento(dto.nombre);
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorPg(causa);
       throw this.traducir(e, 'Ya existe un departamento con ese nombre');
     }
   }
@@ -23,14 +26,17 @@ export class OrganizacionService {
       const r = await this.repo.actualizarDepartamento(id, dto.nombre, dto.estado);
       if (!r) throw new NotFoundException('Departamento no encontrado');
       return r;
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorPg(causa);
       throw this.traducir(e, 'Ya existe un departamento con ese nombre');
     }
   }
 
   async eliminarDepartamento(id: number) {
     if ((await this.repo.contarCargosDeDepartamento(id)) > 0) {
-      throw new BadRequestException('El departamento tiene cargos. Elimina o mueve sus cargos primero, o márcalo como Inactivo.');
+      throw new BadRequestException(
+        'El departamento tiene cargos. Elimina o mueve sus cargos primero, o márcalo como Inactivo.',
+      );
     }
     if (!(await this.repo.eliminarDepartamento(id))) throw new NotFoundException('Departamento no encontrado');
     return { message: 'Departamento eliminado' };
@@ -39,7 +45,8 @@ export class OrganizacionService {
   async crearCargo(dto: CreateCargoDto) {
     try {
       return await this.repo.crearCargo(dto.departamento_id, dto.nombre);
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorPg(causa);
       throw this.traducir(e, 'Ese departamento ya tiene un cargo con ese nombre');
     }
   }
@@ -49,7 +56,8 @@ export class OrganizacionService {
       const r = await this.repo.actualizarCargo(id, dto.nombre, dto.departamento_id, dto.estado);
       if (!r) throw new NotFoundException('Cargo no encontrado');
       return r;
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorPg(causa);
       throw this.traducir(e, 'Ese departamento ya tiene un cargo con ese nombre');
     }
   }
@@ -62,7 +70,7 @@ export class OrganizacionService {
     return { message: 'Cargo eliminado' };
   }
 
-  private traducir(e: any, duplicado: string) {
+  private traducir(e: ErrorPg, duplicado: string) {
     if (e?.code === '23505') return new BadRequestException(duplicado);
     if (e?.code === '23503') return new BadRequestException('El departamento indicado no existe');
     return e;

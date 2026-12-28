@@ -5,15 +5,22 @@ import { useAuth } from '../../contexts/AuthContext';
 import { VistaPreviaTrials } from '../../components/trials/VistaPreviaTrials';
 import { Pestana } from '../../components/ui/Controles';
 
-// Qué permiso de módulo exige cada segmento del panel
-const PERMISO_SEGMENTO: Record<SegmentoKey, string> = { activos: 'activos', lineas: 'lineas', vehiculos: 'vehiculos', trials: 'trials' };
+const PERMISO_SEGMENTO: Record<SegmentoKey, string> = {
+  activos: 'activos',
+  lineas: 'lineas',
+  vehiculos: 'vehiculos',
+  trials: 'trials',
+};
 
-/** Página 1: el usuario elige un módulo y ve un carrusel animado con sus elementos */
 export const PanelPage: React.FC = () => {
   const navigate = useNavigate();
   const datos = usePanelData();
   const { tienePermiso } = useAuth();
-  const SEGMENTOS = TODOS.filter((s) => (s.key === 'vehiculos' ? tienePermiso('vehiculos') || tienePermiso('vehiculos_info') : tienePermiso(PERMISO_SEGMENTO[s.key])));
+  const SEGMENTOS = TODOS.filter((s) =>
+    s.key === 'vehiculos'
+      ? tienePermiso('vehiculos') || tienePermiso('vehiculos_info')
+      : tienePermiso(PERMISO_SEGMENTO[s.key]),
+  );
   const [segmento, setSegmento] = useState<SegmentoKey>(SEGMENTOS[0]?.key ?? 'activos');
 
   useEffect(() => {
@@ -30,7 +37,11 @@ export const PanelPage: React.FC = () => {
 
   const items = useMemo(() => buildItems(segmento, datos), [segmento, datos]);
   if (!seg) {
-    return <p className="mx-auto max-w-6xl rounded-3xl border border-stroke bg-white p-8 text-center text-sm text-body-color shadow-two dark:border-stroke-dark dark:bg-dark">Tu usuario no tiene módulos del panel habilitados.</p>;
+    return (
+      <p className="mx-auto max-w-6xl rounded-3xl border border-stroke bg-white p-8 text-center text-sm text-body-color shadow-two dark:border-stroke-dark dark:bg-dark">
+        Tu usuario no tiene módulos del panel habilitados.
+      </p>
+    );
   }
   const entrar = () => navigate(segmento === 'trials' ? '/admin/trials' : `/admin/panel/${segmento}`);
 
@@ -38,7 +49,9 @@ export const PanelPage: React.FC = () => {
     <div className="mx-auto w-full max-w-6xl space-y-6 font-fruitela">
       <div>
         <h1 className="font-titulo text-2xl font-bold text-black dark:text-white sm:text-3xl">¿Qué quieres revisar?</h1>
-        <p className="mt-1 text-sm text-body-color dark:text-body-color-dark">Elige un módulo para explorarlo y gestionarlo.</p>
+        <p className="mt-1 text-sm text-body-color dark:text-body-color-dark">
+          Elige un módulo para explorarlo y gestionarlo.
+        </p>
       </div>
 
       {datos.error && (
@@ -48,14 +61,20 @@ export const PanelPage: React.FC = () => {
       )}
 
       <section className="overflow-hidden rounded-3xl border border-stroke bg-white shadow-two dark:border-white/5 dark:bg-[#2C2C2C]">
-        {/* Franja de módulos */}
         <div className="border-b border-dashed border-black/10 dark:border-white/10 px-2 pt-3">
-          <div role="tablist" aria-label="Módulos" className="flex justify-start gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:justify-center">
+          <div
+            role="tablist"
+            aria-label="Módulos"
+            className="flex justify-start gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:justify-center"
+          >
             {SEGMENTOS.map((s) => {
               const sel = s.key === segmento;
               const total = conteo[s.key];
               return (
-                <Pestana activa={sel} contador={total == null ? '·' : total} className="px-5"
+                <Pestana
+                  activa={sel}
+                  contador={total == null ? '·' : total}
+                  className="px-5"
                   key={s.key}
                   type="button"
                   onClick={() => setSegmento(s.key)}

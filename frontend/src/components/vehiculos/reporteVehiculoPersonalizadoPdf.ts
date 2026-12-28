@@ -4,20 +4,20 @@ import { TIPOS_ACTIVIDAD } from './tipos';
 import type { ActividadDetalle, VehiculoControl } from './types';
 import { GRIS_CAJA, SUAVE, TEXTO, VERDE, cargarImagen, cargarImagenConTamano, km } from './reportePdfBase';
 
-/** Una actividad elegida para el reporte y las fotos que se quieren mostrar de ella */
 export interface ItemReportePersonalizado {
   actividad: ActividadDetalle;
   fotosUrl: string[];
 }
 
-/** Rótulo corto de una actividad: "Revisión 11-01-2026, Angel Suarez" */
 export const rotuloActividad = (a: Pick<ActividadDetalle, 'tipo' | 'fecha_inicio' | 'comercial'>): string => {
   const tipo = TIPOS_ACTIVIDAD.find((t) => t.value === a.tipo)?.label || a.tipo;
   return `${tipo} ${a.fecha_inicio.split('-').reverse().join('-')}${a.comercial ? `, ${a.comercial}` : ''}`;
 };
 
-/** PDF con solo las actividades elegidas, cada una con las imágenes que se escogieron */
-export const generarReportePersonalizadoPdf = async (v: VehiculoControl, items: ItemReportePersonalizado[]): Promise<void> => {
+export const generarReportePersonalizadoPdf = async (
+  v: VehiculoControl,
+  items: ItemReportePersonalizado[],
+): Promise<void> => {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const W = doc.internal.pageSize.getWidth();
   const H = doc.internal.pageSize.getHeight();
@@ -38,7 +38,6 @@ export const generarReportePersonalizadoPdf = async (v: VehiculoControl, items: 
     doc.text(t, x, y);
   };
 
-  // Banda superior
   doc.setFillColor(...VERDE);
   doc.rect(0, 0, W, 38, 'F');
   const logo = await cargarImagen('/images/logo/greenfield-blanco.png');
@@ -51,7 +50,11 @@ export const generarReportePersonalizadoPdf = async (v: VehiculoControl, items: 
   doc.setFontSize(10);
   doc.text(`${v.placa} · ${v.nombre}`, 44, 25);
   doc.setFontSize(8.5);
-  doc.text(`Generado el ${new Date().toLocaleDateString('es-BO', { year: 'numeric', month: 'long', day: 'numeric' })}`, 44, 31);
+  doc.text(
+    `Generado el ${new Date().toLocaleDateString('es-BO', { year: 'numeric', month: 'long', day: 'numeric' })}`,
+    44,
+    31,
+  );
   y = 50;
 
   for (const { actividad: a, fotosUrl } of items) {
@@ -69,12 +72,17 @@ export const generarReportePersonalizadoPdf = async (v: VehiculoControl, items: 
     if (a.tipo === 'INCIDENCIA' && a.comercial) filas.push(['Persona', a.comercial]);
     if (a.tipo !== 'INCIDENCIA') filas.push(['Kilometraje', km(a.kilometraje)]);
     if (a.taller) filas.push(['Taller', a.taller]);
-    if (a.detalles?.length) filas.push(['Servicios', a.detalles.map((d) => (d.nota ? `${d.nombre} (${d.nota})` : d.nombre)).join(', ')]);
+    if (a.detalles?.length)
+      filas.push(['Servicios', a.detalles.map((d) => (d.nota ? `${d.nombre} (${d.nota})` : d.nombre)).join(', ')]);
     if (a.motivo) filas.push([a.tipo === 'INCIDENCIA' ? 'Descripción' : 'Motivo', a.motivo]);
     if (a.observacion) filas.push(['Observación', a.observacion]);
     if (a.tipo === 'MANTENIMIENTO') {
       if (a.factura_monto != null) filas.push(['Factura', `Bs ${Number(a.factura_monto).toLocaleString('es-BO')}`]);
-      if (a.validacion) filas.push(['Validación', a.validacion === 'VALIDADO' ? 'Validado' : a.validacion === 'OBSERVADO' ? 'Observado' : 'Pendiente']);
+      if (a.validacion)
+        filas.push([
+          'Validación',
+          a.validacion === 'VALIDADO' ? 'Validado' : a.validacion === 'OBSERVADO' ? 'Observado' : 'Pendiente',
+        ]);
     }
     filas.forEach(([et, val]) => {
       doc.setFontSize(8.5);
@@ -91,8 +99,9 @@ export const generarReportePersonalizadoPdf = async (v: VehiculoControl, items: 
     });
     y += 3;
 
-    // Imágenes elegidas: dos por fila, respetando proporción
-    const imagenes = (await Promise.all(fotosUrl.map((u) => cargarImagenConTamano(u, 1200, 'jpeg')))).filter(Boolean) as NonNullable<Awaited<ReturnType<typeof cargarImagenConTamano>>>[];
+    const imagenes = (await Promise.all(fotosUrl.map((u) => cargarImagenConTamano(u, 1200, 'jpeg')))).filter(
+      Boolean,
+    ) as NonNullable<Awaited<ReturnType<typeof cargarImagenConTamano>>>[];
     if (fotosUrl.length && imagenes.length < fotosUrl.length) {
       asegurar(6);
       linea(`${fotosUrl.length - imagenes.length} imagen(es) no se pudieron cargar.`, M + 3, false, 8, SUAVE);

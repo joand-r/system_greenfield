@@ -5,11 +5,19 @@ import { useToast } from '../../contexts/ToastContext';
 import { lugarService, Lugar, TipoLugar } from '../../services/activos/lugar.service';
 import { lineaService } from '../../services/telefonia/linea.service';
 import InfoModal from '../../components/ui/InfoModal';
-import { ModalCrearEditarLugar, DatosLugar, datosLugarVacios, datosLugarAApi, lugarADatos } from '../../components/activos/modals/ModalCrearEditarLugar';
+import {
+  ModalCrearEditarLugar,
+  DatosLugar,
+  datosLugarVacios,
+  datosLugarAApi,
+  lugarADatos,
+} from '../../components/activos/modals/ModalCrearEditarLugar';
 import { useModalState } from '../../hooks';
-import { TablaDatos, BotonFila, EstadoPill, TonoFila } from '../../components/ui/TablaDatos';
-import { VscLocation, VscAdd, VscEdit, VscTrash } from 'react-icons/vsc';
-import { Boton } from '../../components/ui/Boton';
+import { TablaDatos, EstadoPill, TonoFila, BotonEditar, BotonEliminar } from '../../components/ui/TablaDatos';
+import { VscLocation } from 'react-icons/vsc';
+
+import { BotonNuevo } from '../../components/ui/Boton';
+import { comoErrorApp } from '../../utils/errores';
 
 export const LugaresPage: React.FC = () => {
   const { showLoading, hideLoading } = useLoading();
@@ -19,15 +27,12 @@ export const LugaresPage: React.FC = () => {
   const [filtroTipo, setFiltroTipo] = useState('');
   const [error, setError] = useState('');
 
-  // Modales gestionados con useModalState
   const modalEdicion = useModalState<Lugar>();
   const modalRegistro = useModalState();
   const modalInfo = useModalState();
 
-  // Estados de formulario
   const [datosEdicion, setDatosEdicion] = useState<DatosLugar>(datosLugarVacios);
   const [datosRegistro, setDatosRegistro] = useState<DatosLugar>(datosLugarVacios);
-  // Personal disponible para ser responsable de un center
   const [personal, setPersonal] = useState<{ id: number; nombre: string }[]>([]);
 
   const tiposLugar: { id: TipoLugar; nombre: string }[] = [
@@ -43,8 +48,11 @@ export const LugaresPage: React.FC = () => {
   useEffect(() => {
     document.title = 'Lista de Lugares';
     cargarLugares();
-    lineaService.getPersonal()
-      .then((lista) => setPersonal((lista || []).filter((p) => p.estado === 'ACTIVO').map((p) => ({ id: p.id, nombre: p.nombre }))))
+    lineaService
+      .getPersonal()
+      .then((lista) =>
+        setPersonal((lista || []).filter((p) => p.estado === 'ACTIVO').map((p) => ({ id: p.id, nombre: p.nombre }))),
+      )
       .catch(() => setPersonal([]));
   }, []);
 
@@ -53,7 +61,8 @@ export const LugaresPage: React.FC = () => {
     try {
       const data = await lugarService.getAll();
       setLugares(data || []);
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       console.error('Error al cargar lugares:', err);
       setError(err.message || 'Error al cargar los lugares');
       setLugares([]);
@@ -82,7 +91,8 @@ export const LugaresPage: React.FC = () => {
       modalRegistro.close();
       setDatosRegistro(datosLugarVacios);
       cargarLugares();
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       toast.error('Error al crear', err.message || 'No se pudo crear el lugar');
     } finally {
       hideLoading();
@@ -105,7 +115,8 @@ export const LugaresPage: React.FC = () => {
       toast.success('Lugar actualizado', 'El lugar se ha actualizado correctamente');
       modalEdicion.close();
       cargarLugares();
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       toast.error('Error al actualizar', err.message || 'No se pudo actualizar el lugar');
     } finally {
       hideLoading();
@@ -114,7 +125,12 @@ export const LugaresPage: React.FC = () => {
 
   const lugaresFiltrados = lugares.filter((l) => !filtroTipo || l.tipo === filtroTipo);
   const tonoTipo = (tipo: string): TonoFila =>
-    ({ OFICINA: 'info', ALMACEN: 'aviso', VIVIENDA: 'ok', CENTER: 'primario', PROPIEDAD: 'peligro' } as Record<string, TonoFila>)[tipo] ?? 'neutro';
+    (
+      ({ OFICINA: 'info', ALMACEN: 'aviso', VIVIENDA: 'ok', CENTER: 'primario', PROPIEDAD: 'peligro' }) as Record<
+        string,
+        TonoFila
+      >
+    )[tipo] ?? 'neutro';
 
   return (
     <div className="space-y-6 font-fruitela">
@@ -124,14 +140,7 @@ export const LugaresPage: React.FC = () => {
         descripcion="Gestiona las sedes, almacenes y propiedades donde operan los activos"
         regresarA="/admin/panel"
         meta={<>Total lugares: {lugares.length}</>}
-        acciones={
-            <Boton
-              onClick={() => modalRegistro.open()}
-            >
-              <VscAdd className="h-4 w-4" />
-              <span>Nuevo Lugar</span>
-            </Boton>
-        }
+        acciones={<BotonNuevo onClick={() => modalRegistro.open()}>Nuevo lugar</BotonNuevo>}
       />
 
       {error && (
@@ -151,15 +160,29 @@ export const LugaresPage: React.FC = () => {
         nombre="lugares"
         colorFila={(l) => tonoTipo(l.tipo)}
         barra={
-          <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className="campo campo-sm">
+          <select
+            aria-label="Filtrar por tipo"
+            value={filtroTipo}
+            onChange={(e) => setFiltroTipo(e.target.value)}
+            className="campo campo-sm"
+          >
             <option value="">Todos los tipos</option>
             {tiposLugar.map((t) => (
-              <option key={t.id} value={t.id}>{t.nombre}</option>
+              <option key={t.id} value={t.id}>
+                {t.nombre}
+              </option>
             ))}
           </select>
         }
         columnas={[
-          { titulo: 'Inicial', render: (l) => <span className="rounded-lg bg-primary/10 px-2.5 py-1 font-mono text-xs font-bold text-primary dark:text-white">{l.inicial}</span> },
+          {
+            titulo: 'Inicial',
+            render: (l) => (
+              <span className="rounded-lg bg-primary/10 px-2.5 py-1 font-mono text-xs font-bold text-primary dark:text-white">
+                {l.inicial}
+              </span>
+            ),
+          },
           {
             titulo: 'Nombre de la Ubicación',
             render: (l) => (
@@ -167,7 +190,12 @@ export const LugaresPage: React.FC = () => {
                 <span className="font-semibold">{l.nombre}</span>
                 {l.tipo === 'CENTER' && (
                   <p className="mt-0.5 text-[11px] font-normal text-body-color">
-                    {[l.zona, l.superficie_ha != null ? `${l.superficie_ha} ha` : null, l.suelo, l.responsable_nombre ? `Resp.: ${l.responsable_nombre}` : null]
+                    {[
+                      l.zona,
+                      l.superficie_ha != null ? `${l.superficie_ha} ha` : null,
+                      l.suelo,
+                      l.responsable_nombre ? `Resp.: ${l.responsable_nombre}` : null,
+                    ]
                       .filter(Boolean)
                       .join(' · ') || 'Sin datos del center'}
                   </p>
@@ -179,13 +207,12 @@ export const LugaresPage: React.FC = () => {
         ]}
         acciones={(l) => (
           <>
-            <BotonFila icono={VscEdit} titulo="Editar Lugar" tono="aviso" onClick={() => abrirModalEditar(l)} />
-            <BotonFila icono={VscTrash} titulo="Eliminar Lugar" tono="peligro" onClick={() => modalInfo.open()} />
+            <BotonEditar titulo="Editar Lugar" onClick={() => abrirModalEditar(l)} />
+            <BotonEliminar titulo="Eliminar Lugar" onClick={() => modalInfo.open()} />
           </>
         )}
       />
 
-      {/* Modales */}
       <ModalCrearEditarLugar
         isOpen={modalRegistro.isOpen}
         onClose={modalRegistro.close}

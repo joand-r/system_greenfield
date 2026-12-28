@@ -9,19 +9,17 @@ import ConfirmModal from '../../components/ui/ConfirmModal';
 import { useToast } from '../../contexts/ToastContext';
 import { catalogosService, DefinicionCatalogo, FilaCatalogo } from '../../services/administracion/catalogos.service';
 import { FormularioCatalogo } from '../../components/administracion/catalogos/FormularioCatalogo';
-import { TablaCatalogo } from '../../components/administracion/catalogos/TablaCatalogo';
-import { Boton } from '../../components/ui/Boton';
+import { TablaCatalogo } from '../../components/administracion/catalogos/TablaCatalogo';
 
-const msg = (e: any, d: string) => e?.response?.data?.message || e?.message || d;
+import { Boton, BotonNuevo } from '../../components/ui/Boton';
+import { mensajeError } from '../../utils/errores';
 
 interface Props {
-  /** si no se pasa, sale de la ruta (:clave) */
   clave?: string;
   regresarA: string;
   icono?: IconType;
 }
 
-/** Pantalla ÚNICA de catálogos: tabla, buscador, crear, editar, activar/desactivar y borrar. Si el catálogo tiene hijos (cultivo → variedades) los muestra al lado. */
 export const CatalogoPage: React.FC<Props> = ({ clave: claveProp, regresarA, icono: Icono = VscDatabase }) => {
   const params = useParams();
   const clave = claveProp ?? params.clave ?? '';
@@ -38,7 +36,6 @@ export const CatalogoPage: React.FC<Props> = ({ clave: claveProp, regresarA, ico
   const [form, setForm] = useState<{ en: 'padre' | 'hijo'; fila: FilaCatalogo | null } | null>(null);
   const [borrar, setBorrar] = useState<{ en: 'padre' | 'hijo'; fila: FilaCatalogo } | null>(null);
 
-  // Al cambiar de catálogo se empieza de cero
   useEffect(() => {
     let vivo = true;
     setCargando(true);
@@ -52,7 +49,10 @@ export const CatalogoPage: React.FC<Props> = ({ clave: claveProp, regresarA, ico
     (async () => {
       try {
         const d = await catalogosService.definicion(clave);
-        const [f, dh] = await Promise.all([catalogosService.listar(clave), d.hijo ? catalogosService.definicion(d.hijo) : Promise.resolve(null)]);
+        const [f, dh] = await Promise.all([
+          catalogosService.listar(clave),
+          d.hijo ? catalogosService.definicion(d.hijo) : Promise.resolve(null),
+        ]);
         if (!vivo) return;
         setDef(d);
         setDefHijo(dh);
@@ -60,7 +60,7 @@ export const CatalogoPage: React.FC<Props> = ({ clave: claveProp, regresarA, ico
         setSelId(d.hijo ? (f[0]?.id ?? null) : null);
         document.title = d.titulo;
       } catch (e) {
-        if (vivo) setError(msg(e, 'No se pudo abrir este catálogo'));
+        if (vivo) setError(mensajeError(e, 'No se pudo abrir este catálogo'));
       } finally {
         if (vivo) setCargando(false);
       }
@@ -74,7 +74,6 @@ export const CatalogoPage: React.FC<Props> = ({ clave: claveProp, regresarA, ico
     setFilas(await catalogosService.listar(clave));
   }, [clave]);
 
-  // Hijos del elegido
   const recargarHijas = useCallback(async () => {
     if (!def?.hijo || !selId) return setHijas([]);
     setHijas(await catalogosService.listar(def.hijo, selId));
@@ -86,10 +85,12 @@ export const CatalogoPage: React.FC<Props> = ({ clave: claveProp, regresarA, ico
   const visibles = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
     if (!q) return filas;
-    return filas.filter((f) => Object.entries(f).some(([k, v]) => typeof v === 'string' && !k.endsWith('estado') && v.toLowerCase().includes(q)));
+    return filas.filter((f) =>
+      Object.entries(f).some(([k, v]) => typeof v === 'string' && !k.endsWith('estado') && v.toLowerCase().includes(q)),
+    );
   }, [filas, busqueda]);
 
-  const guardar = async (en: 'padre' | 'hijo', fila: FilaCatalogo | null, cuerpo: Record<string, any>) => {
+  const guardar = async (en: 'padre' | 'hijo', fila: FilaCatalogo | null, cuerpo: Record<string, unknown>) => {
     const k = en === 'padre' ? clave : def!.hijo!;
     const d = en === 'padre' ? def! : defHijo!;
     try {
@@ -100,7 +101,7 @@ export const CatalogoPage: React.FC<Props> = ({ clave: claveProp, regresarA, ico
       await Promise.all([recargar(), recargarHijas()]);
       if (en === 'padre' && !fila && def?.hijo) setSelId(r.id);
     } catch (e) {
-      toast.error('No se pudo guardar', msg(e, 'Revisa los datos'));
+      toast.error('No se pudo guardar', mensajeError(e, 'Revisa los datos'));
     }
   };
 
@@ -110,7 +111,7 @@ export const CatalogoPage: React.FC<Props> = ({ clave: claveProp, regresarA, ico
       await catalogosService.editar(k, f.id, { estado: f.estado === 'INACTIVO' ? 'ACTIVO' : 'INACTIVO' });
       await Promise.all([recargar(), recargarHijas()]);
     } catch (e) {
-      toast.error('No se pudo cambiar el estado', msg(e, ''));
+      toast.error('No se pudo cambiar el estado', mensajeError(e, ''));
     }
   };
 
@@ -125,7 +126,7 @@ export const CatalogoPage: React.FC<Props> = ({ clave: claveProp, regresarA, ico
       if (en === 'padre' && fila.id === selId) setSelId(null);
       await Promise.all([recargar(), recargarHijas()]);
     } catch (e) {
-      toast.error('No se pudo borrar', msg(e, ''));
+      toast.error('No se pudo borrar', mensajeError(e, ''));
     }
   };
 
@@ -133,7 +134,9 @@ export const CatalogoPage: React.FC<Props> = ({ clave: claveProp, regresarA, ico
     return (
       <div className="space-y-6 font-fruitela">
         <EncabezadoPagina titulo="Catálogo" icono={Icono} regresarA={regresarA} />
-        <div className="rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-xs font-semibold text-red-600 dark:text-red-400">{error}</div>
+        <div className="rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-xs font-semibold text-red-600 dark:text-red-400">
+          {error}
+        </div>
       </div>
     );
 
@@ -155,21 +158,28 @@ export const CatalogoPage: React.FC<Props> = ({ clave: claveProp, regresarA, ico
         meta={def ? `${filas.length} ${filas.length === 1 ? 'registro' : 'registros'}` : undefined}
         acciones={
           def && (
-            <Boton type="button" onClick={() => setForm({ en: 'padre', fila: null })}>
-              <VscAdd /> {def.femenino ? 'Nueva' : 'Nuevo'} {def.singular}
-            </Boton>
+            <BotonNuevo onClick={() => setForm({ en: 'padre', fila: null })}>
+              {def.femenino ? 'Nueva' : 'Nuevo'} {def.singular}
+            </BotonNuevo>
           )
         }
       />
 
-      <CampoBusqueda tamano="grande" value={busqueda} onChange={setBusqueda} placeholder={`Buscar ${def?.singular ?? ''}…`} />
+      <CampoBusqueda
+        tamano="grande"
+        value={busqueda}
+        onChange={setBusqueda}
+        placeholder={`Buscar ${def?.singular ?? ''}…`}
+      />
 
       <div className={defHijo ? 'grid items-start gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]' : ''}>
         <div className="overflow-hidden tarjeta">
           {cargando ? (
             <SkeletonTabla sinMarco filas={6} columnas={4} />
           ) : !def || visibles.length === 0 ? (
-            vacio(filas.length ? 'Nada coincide con la búsqueda' : `Aún no hay ${def?.titulo.toLowerCase() ?? 'registros'}`)
+            vacio(
+              filas.length ? 'Nada coincide con la búsqueda' : `Aún no hay ${def?.titulo.toLowerCase() ?? 'registros'}`,
+            )
           ) : (
             <TablaCatalogo
               def={def}
@@ -187,17 +197,27 @@ export const CatalogoPage: React.FC<Props> = ({ clave: claveProp, regresarA, ico
         {defHijo && (
           <div className="overflow-hidden tarjeta">
             <div className="flex items-center justify-between gap-3 border-b border-stroke px-5 py-3.5 dark:border-stroke-dark">
-              <p className="font-titulo text-sm font-bold text-black dark:text-white">{padreSel ? `${defHijo.titulo} de ${padreSel.nombre}` : defHijo.titulo}</p>
+              <p className="font-titulo text-sm font-bold text-black dark:text-white">
+                {padreSel ? `${defHijo.titulo} de ${padreSel.nombre}` : defHijo.titulo}
+              </p>
               {padreSel && (
                 <Boton type="button" variante="soft" tamano="sm" onClick={() => setForm({ en: 'hijo', fila: null })}>
                   <VscAdd /> {defHijo.femenino ? 'Nueva' : 'Nuevo'} {defHijo.singular}
                 </Boton>
               )}
             </div>
-            {!padreSel ? vacio(`Elige un ${def?.singular} para ver sus ${defHijo.titulo.toLowerCase()}`) : hijas.length === 0 ? (
+            {!padreSel ? (
+              vacio(`Elige un ${def?.singular} para ver sus ${defHijo.titulo.toLowerCase()}`)
+            ) : hijas.length === 0 ? (
               vacio(`${cap(padreSel.nombre)} aún no tiene ${defHijo.titulo.toLowerCase()}`)
             ) : (
-              <TablaCatalogo def={defHijo} filas={hijas} onEditar={(f) => setForm({ en: 'hijo', fila: f })} onBorrar={(f) => setBorrar({ en: 'hijo', fila: f })} onEstado={(f) => cambiarEstado('hijo', f)} />
+              <TablaCatalogo
+                def={defHijo}
+                filas={hijas}
+                onEditar={(f) => setForm({ en: 'hijo', fila: f })}
+                onBorrar={(f) => setBorrar({ en: 'hijo', fila: f })}
+                onEstado={(f) => cambiarEstado('hijo', f)}
+              />
             )}
           </div>
         )}
@@ -218,7 +238,7 @@ export const CatalogoPage: React.FC<Props> = ({ clave: claveProp, regresarA, ico
         isOpen={!!borrar}
         title={`Borrar ${borrar ? (borrar.en === 'padre' ? def?.singular : defHijo?.singular) : ''}`}
         message={`Se borra "${borrar?.fila.nombre ?? ''}". Si ya se usa en otros registros, el sistema no lo permite: desactívalo.`}
-        confirmText="Borrar"
+        confirmText="Eliminar"
         onCancel={() => setBorrar(null)}
         onConfirm={confirmarBorrar}
       />
@@ -226,6 +246,6 @@ export const CatalogoPage: React.FC<Props> = ({ clave: claveProp, regresarA, ico
   );
 };
 
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const cap = (s?: string) => (s ?? '').charAt(0).toUpperCase() + (s ?? '').slice(1);
 
 export default CatalogoPage;

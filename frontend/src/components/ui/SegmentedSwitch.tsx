@@ -15,12 +15,22 @@ interface Props<T extends string> {
   className?: string;
 }
 
-/** Interruptor de 2 o más opciones (p. ej. "Línea de tiempo | Tabla") */
 export function SegmentedSwitch<T extends string>({ options, value, onChange, className = '', ...rest }: Props<T>) {
   return (
-    <div role="radiogroup" aria-label={rest['aria-label']} className={`inline-flex rounded-xl border border-stroke bg-gray-light/60 p-0.5 dark:border-stroke-dark dark:bg-white/5 ${className}`}>
+    <div
+      role="radiogroup"
+      aria-label={rest['aria-label']}
+      className={`inline-flex rounded-xl border border-stroke bg-gray-light/60 p-0.5 dark:border-stroke-dark dark:bg-white/5 ${className}`}
+    >
       {options.map((o) => (
-        <Segmento key={o.value} variante="primario" rol="radio" activo={o.value === value} icono={o.icon} onClick={() => onChange(o.value)}>
+        <Segmento
+          key={o.value}
+          variante="primario"
+          rol="radio"
+          activo={o.value === value}
+          icono={o.icon}
+          onClick={() => onChange(o.value)}
+        >
           {o.label}
         </Segmento>
       ))}

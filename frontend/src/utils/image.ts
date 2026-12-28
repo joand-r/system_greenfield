@@ -1,15 +1,12 @@
-/** Lo más pesado que se deja elegir (una foto de celular moderno pesa entre 3 y 12 MB). Se reduce antes de subir. */
 export const MAX_MB_ORIGINAL = 25;
 
-/** Lo más pesado que se envía al servidor: el JSON del backend admite 10 MB y el base64 pesa un tercio más. */
 export const MAX_BYTES_SUBIDA = 4 * 1024 * 1024;
 
-/** Bytes reales de un data URL (base64) */
 const bytesDeDataUrl = (dataUrl: string): number => Math.floor(((dataUrl.length - dataUrl.indexOf(',') - 1) * 3) / 4);
 
 const cargarImagen = (file: File): Promise<HTMLImageElement> =>
   new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file); // sin copiar el archivo a un texto base64 gigante
+    const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
       URL.revokeObjectURL(url);
@@ -22,12 +19,6 @@ const cargarImagen = (file: File): Promise<HTMLImageElement> =>
     img.src = url;
   });
 
-/**
- * Comprime una imagen en el navegador con HTML5 Canvas y la devuelve como data URL JPEG.
- *  - Reduce la resolución proporcionalmente si supera maxWidth × maxHeight.
- *  - Si aun así pesa más de `maxBytes` (4 MB por defecto), baja la calidad (hasta 0.5) y luego el tamaño, hasta que quepa.
- *  - Los PNG con fondo transparente se pintan sobre blanco (en JPEG el transparente saldría negro).
- */
 export const compressImage = async (
   file: File,
   maxWidth = 1200,

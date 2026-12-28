@@ -6,10 +6,8 @@ import { MarcaGreenfield } from '../../components/marca';
 import { Loading } from '../../components/ui/Loading';
 import { Boton } from '../../components/ui/Boton';
 
-// Videos de fondo: se reproducen en orden con fundido. Para agregar otro, copiarlo a public/videos y sumarlo aquí.
 const VIDEOS = ['/videos/campo.mp4', '/videos/campo2.mp4', '/videos/campo3.mp4'];
 
-/** Portada pública: video de fondo, título y accesos a iniciar sesión / enviar comentarios */
 export const HomePage: React.FC = () => {
   const { isAuthenticated } = useAuth();
   const [comentariosAbierto, setComentariosAbierto] = useState(false);
@@ -19,7 +17,6 @@ export const HomePage: React.FC = () => {
     document.title = 'Gestión Administrativa';
   }, []);
 
-  // Si el video tarda demasiado, mostramos la portada igual
   useEffect(() => {
     const t = setTimeout(() => setVideoListo(true), 5000);
     return () => clearTimeout(t);
@@ -32,17 +29,18 @@ export const HomePage: React.FC = () => {
       {!videoListo && <Loading mensaje="Preparando la portada" />}
       <VideoBackground sources={VIDEOS} poster="/videos/campo-poster.jpg" onListo={() => setVideoListo(true)} />
 
-      {/* Sombras para que el texto se lea bien */}
       <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/25 to-transparent" />
       <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/60 to-transparent" />
 
-      {/* Barra superior flotante */}
       <header className="absolute inset-x-0 top-0 z-10 px-4 pt-4 sm:px-8 sm:pt-6">
         <nav className="mx-auto flex max-w-6xl items-center justify-between rounded-2xl border border-white/10 bg-black/70 px-4 py-2.5 shadow-two sm:px-6">
           <Link to="/" className="flex items-center" aria-label="Inicio">
             <img src="/images/logo/greenfield-blanco.png" alt="Logo" className="h-10 w-10 object-contain" />
           </Link>
-          <Link to={destino} className="rounded-xl px-4 py-2 text-sm font-semibold text-white/90 transition-colors hover:bg-white/10">
+          <Link
+            to={destino}
+            className="rounded-xl px-4 py-2 text-sm font-semibold text-white/90 transition-colors hover:bg-white/10"
+          >
             {isAuthenticated ? 'Ir al sistema' : 'Iniciar sesión'}
           </Link>
         </nav>
@@ -52,7 +50,7 @@ export const HomePage: React.FC = () => {
         <div className="max-w-2xl">
           <h1 className="sr-only">Guiados por el conocimiento. Gestión Administrativa</h1>
           <MarcaGreenfield />
-         
+
           <div className="mt-9 flex flex-wrap items-center gap-3">
             <Link
               to={destino}
@@ -60,7 +58,10 @@ export const HomePage: React.FC = () => {
             >
               {isAuthenticated ? 'Ir al sistema' : 'Iniciar Sesión'}
             </Link>
-            <Boton variante="vidrio" tamano="lg" className="bg-black/70 enabled:hover:bg-black/80"
+            <Boton
+              variante="vidrio"
+              tamano="lg"
+              className="bg-black/70 enabled:hover:bg-black/80"
               type="button"
               onClick={() => setComentariosAbierto(true)}
             >
@@ -70,7 +71,9 @@ export const HomePage: React.FC = () => {
         </div>
       </main>
 
-      <footer className="absolute inset-x-0 bottom-4 z-10 px-6 text-xs text-white/40 sm:px-12 lg:px-20">© {new Date().getFullYear()}</footer>
+      <footer className="absolute inset-x-0 bottom-4 z-10 px-6 text-xs text-white/40 sm:px-12 lg:px-20">
+        © {new Date().getFullYear()}
+      </footer>
 
       <ComentarioModal abierto={comentariosAbierto} onClose={() => setComentariosAbierto(false)} />
     </div>

@@ -1,7 +1,6 @@
 import React from 'react';
 import { Skeleton } from '../../ui/Skeleton';
 
-/** Esqueleto gris mientras llega el dashboard */
 export const SkeletonDashboard: React.FC = () => (
   <div className="space-y-4" aria-busy="true">
     <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

@@ -25,3 +25,19 @@ export class CreateLineaDto {
   @IsString()
   observaciones?: string;
 }
+
+export interface DatosLinea {
+  numero?: string;
+  plan_id?: number | string;
+  personal_id?: number | string | null;
+  activo_id?: number | string | null;
+  estado?: string;
+  observaciones?: string;
+  fecha_asignacion?: string;
+}
+
+export interface EstadoCelularDto {
+  estado_operativo: string;
+  accesorios?: string;
+  motivo?: string;
+}

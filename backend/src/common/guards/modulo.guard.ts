@@ -3,7 +3,6 @@ import { Reflector } from '@nestjs/core';
 import { MODULO_KEY } from '../decorators/modulo.decorator';
 import { PermisosService } from '@/modules/administracion/permisos/services/permisos.service';
 
-/** Debe ir después de JwtAuthGuard. Consulta la base en cada petición: un cambio de permisos aplica al instante. */
 @Injectable()
 export class ModuloGuard implements CanActivate {
   constructor(
@@ -22,7 +21,6 @@ export class ModuloGuard implements CanActivate {
     const { user } = context.switchToHttp().getRequest();
     if (!user) throw new ForbiddenException('Usuario no autenticado');
 
-    // Basta con tener uno de los permisos pedidos
     for (const clave of claves) {
       if (await this.permisos.tieneAcceso(user.id, clave)) return true;
     }

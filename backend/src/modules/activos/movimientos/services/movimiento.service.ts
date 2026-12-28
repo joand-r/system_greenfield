@@ -22,7 +22,7 @@ export class MovimientoService {
     return this.movimientoRepository.create(createMovimientoDto, usuarioId, ip);
   }
 
-  async update(id: number, data: any, usuarioId?: number, ip?: string) {
+  async update(id: number, data: Partial<CreateMovimientoDto>, usuarioId?: number, ip?: string) {
     return this.movimientoRepository.update(id, data, usuarioId, ip);
   }
 

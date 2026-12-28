@@ -10,9 +10,6 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 @Module({
   imports: [
     PassportModule.register({ defaultStrategy: 'jwt' }),
-    // registerAsync: el secreto se lee cuando ya se cargó el .env (ConfigModule),
-    // igual que en JwtStrategy. Con register() se leía al importar el archivo y
-    // firmaba con el secreto por defecto => tokens inválidos (401) si JWT_SECRET está en .env.
     JwtModule.registerAsync({
       useFactory: () => ({
         secret: entorno.jwtSecret,

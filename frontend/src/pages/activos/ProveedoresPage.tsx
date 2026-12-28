@@ -6,9 +6,11 @@ import { proveedorService, Proveedor } from '../../services/activos/proveedor.se
 import InfoModal from '../../components/ui/InfoModal';
 import { ModalCrearEditarProveedor, DatosProveedor } from '../../components/activos/modals/ModalCrearEditarProveedor';
 import { useModalState } from '../../hooks';
-import { TablaDatos, BotonFila, EstadoPill } from '../../components/ui/TablaDatos';
-import { VscOrganization, VscAdd, VscEdit, VscTrash } from 'react-icons/vsc';
-import { Boton } from '../../components/ui/Boton';
+import { TablaDatos, EstadoPill, BotonEditar, BotonEliminar } from '../../components/ui/TablaDatos';
+import { VscOrganization } from 'react-icons/vsc';
+
+import { BotonNuevo } from '../../components/ui/Boton';
+import { comoErrorApp } from '../../utils/errores';
 
 export const ProveedoresPage: React.FC = () => {
   const { showLoading, hideLoading } = useLoading();
@@ -17,12 +19,10 @@ export const ProveedoresPage: React.FC = () => {
   const [proveedores, setProveedores] = useState<Proveedor[]>([]);
   const [error, setError] = useState('');
 
-  // Modales gestionados con useModalState
   const modalEdicion = useModalState<Proveedor>();
   const modalRegistro = useModalState();
   const modalInfo = useModalState();
 
-  // Estados de formulario
   const datosVacios: DatosProveedor = { nombre: '', nit: '', es_fabricante: false, es_comercializador: false };
   const [datosEdicion, setDatosEdicion] = useState<DatosProveedor>(datosVacios);
   const [datosRegistro, setDatosRegistro] = useState<DatosProveedor>(datosVacios);
@@ -39,7 +39,8 @@ export const ProveedoresPage: React.FC = () => {
     try {
       const data = await proveedorService.getAll();
       setProveedores(data || []);
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       console.error('Error al cargar proveedores:', err);
       setError(err.message || 'Error al cargar los proveedores');
       setProveedores([]);
@@ -73,7 +74,8 @@ export const ProveedoresPage: React.FC = () => {
       modalRegistro.close();
       setDatosRegistro(datosVacios);
       cargarProveedores();
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       toast.error('Error al crear', err.message || 'No se pudo crear el proveedor');
     } finally {
       hideLoading();
@@ -96,7 +98,8 @@ export const ProveedoresPage: React.FC = () => {
       toast.success('Proveedor actualizado', 'El proveedor se ha actualizado correctamente');
       modalEdicion.close();
       cargarProveedores();
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       toast.error('Error al actualizar', err.message || 'No se pudo actualizar el proveedor');
     } finally {
       hideLoading();
@@ -111,14 +114,7 @@ export const ProveedoresPage: React.FC = () => {
         descripcion="Directorio corporativo de proveedores comerciales y prestadores de servicios"
         regresarA="/admin/panel"
         meta={<>Total proveedores: {proveedores.length}</>}
-        acciones={
-            <Boton
-              onClick={() => modalRegistro.open()}
-            >
-              <VscAdd className="h-4 w-4" />
-              <span>Nuevo Proveedor</span>
-            </Boton>
-        }
+        acciones={<BotonNuevo onClick={() => modalRegistro.open()}>Nuevo proveedor</BotonNuevo>}
       />
 
       {error && (
@@ -139,7 +135,12 @@ export const ProveedoresPage: React.FC = () => {
         colorFila={(pr) => (pr.es_fabricante ? 'ok' : pr.es_comercializador ? 'info' : 'neutro')}
         columnas={[
           { titulo: 'Razón Social / Nombre', render: (pr) => <span className="font-bold">{pr.nombre}</span> },
-          { titulo: 'NIT / Identificación Tributaria', render: (pr) => <span className="font-mono font-semibold text-primary dark:text-white">{pr.nit || 'Sin NIT'}</span> },
+          {
+            titulo: 'NIT / Identificación Tributaria',
+            render: (pr) => (
+              <span className="font-mono font-semibold text-primary dark:text-white">{pr.nit || 'Sin NIT'}</span>
+            ),
+          },
           {
             titulo: 'Tipo',
             render: (pr) => (
@@ -153,13 +154,12 @@ export const ProveedoresPage: React.FC = () => {
         ]}
         acciones={(pr) => (
           <>
-            <BotonFila icono={VscEdit} titulo="Editar Proveedor" tono="aviso" onClick={() => abrirModalEditar(pr)} />
-            <BotonFila icono={VscTrash} titulo="Eliminar Proveedor" tono="peligro" onClick={() => modalInfo.open()} />
+            <BotonEditar titulo="Editar Proveedor" onClick={() => abrirModalEditar(pr)} />
+            <BotonEliminar titulo="Eliminar Proveedor" onClick={() => modalInfo.open()} />
           </>
         )}
       />
 
-      {/* Modales */}
       <ModalCrearEditarProveedor
         isOpen={modalRegistro.isOpen}
         onClose={modalRegistro.close}

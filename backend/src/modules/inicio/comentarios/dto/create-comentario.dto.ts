@@ -17,7 +17,6 @@ export class CreateComentarioDto {
   @MaxLength(1000, { message: 'El comentario no puede superar 1000 caracteres' })
   mensaje: string;
 
-  // Campo trampa anti-spam: las personas no lo ven ni lo llenan
   @IsOptional()
   @IsString()
   sitio?: string;

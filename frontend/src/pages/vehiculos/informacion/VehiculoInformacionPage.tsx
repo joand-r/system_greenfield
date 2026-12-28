@@ -4,11 +4,22 @@ import { VscCloudUpload, VscFilePdf } from 'react-icons/vsc';
 import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
 import ConfirmModal from '../../../components/ui/ConfirmModal';
 import { SkeletonTimeline } from '../../../components/ui/Skeleton';
-import { ListaDocumentos, ModalSubirDocumento, ModalVistaPrevia, tamanoLegible } from '../../../components/vehiculos/informacion';
-import type { DetalleInformacion, DocumentoVehiculo, SubirDocumento, SubirFotos } from '../../../components/vehiculos/informacion';
+import {
+  ListaDocumentos,
+  ModalSubirDocumento,
+  ModalVistaPrevia,
+  tamanoLegible,
+} from '../../../components/vehiculos/informacion';
+import type {
+  DetalleInformacion,
+  DocumentoVehiculo,
+  SubirDocumento,
+  SubirFotos,
+} from '../../../components/vehiculos/informacion';
 import { informacionVehicularService as servicio } from '../../../services/vehiculos/informacionVehicular.service';
 import { useToast } from '../../../contexts/ToastContext';
 import { Boton } from '../../../components/ui/Boton';
+import { comoErrorApp, type ErrorApp } from '../../../utils/errores';
 
 const Dato: React.FC<{ etiqueta: string; valor?: React.ReactNode }> = ({ etiqueta, valor }) => (
   <div>
@@ -17,14 +28,12 @@ const Dato: React.FC<{ etiqueta: string; valor?: React.ReactNode }> = ({ etiquet
   </div>
 );
 
-/** Los documentos de una camioneta: ver, descargar, previsualizar, subir uno nuevo o eliminar */
 export const VehiculoInformacionPage: React.FC = () => {
   const { id = '' } = useParams();
   const toast = useToast();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [datos, setDatos] = useState<DetalleInformacion | null>(null);
-  // El menú de la carpeta ("Subir documento") llega con ?subir=1 y abre el formulario directo
   const [subiendo, setSubiendo] = useState(params.get('subir') === '1');
   const [guardando, setGuardando] = useState(false);
   const [viendo, setViendo] = useState<DocumentoVehiculo | null>(null);
@@ -51,12 +60,18 @@ export const VehiculoInformacionPage: React.FC = () => {
     setGuardando(true);
     try {
       const r = 'fotos' in d ? await servicio.subirFotos(id, d) : await servicio.subir(id, d);
-      const reducido = r.optimizado && r.tamano_original && r.tamano_final ? ` (${tamanoLegible(r.tamano_original)} → ${tamanoLegible(r.tamano_final)}${r.calidad_reducida ? ', con las imágenes un poco más livianas' : ', sin perder calidad'})` : '';
-      const fotos = r.paginas ? ` (${r.paginas} ${r.paginas === 1 ? 'foto' : 'fotos'} en un PDF de ${tamanoLegible(r.tamano_final || 0)})` : '';
+      const reducido =
+        r.optimizado && r.tamano_original && r.tamano_final
+          ? ` (${tamanoLegible(r.tamano_original)} → ${tamanoLegible(r.tamano_final)}${r.calidad_reducida ? ', con las imágenes un poco más livianas' : ', sin perder calidad'})`
+          : '';
+      const fotos = r.paginas
+        ? ` (${r.paginas} ${r.paginas === 1 ? 'foto' : 'fotos'} en un PDF de ${tamanoLegible(r.tamano_final || 0)})`
+        : '';
       toast.success('Listo', `Documento guardado${r.paginas ? fotos : reducido}`);
       setSubiendo(false);
       await cargar();
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorApp(causa);
       toast.error('Error', e.message || 'No se pudo subir el documento');
     } finally {
       setGuardando(false);
@@ -70,12 +85,14 @@ export const VehiculoInformacionPage: React.FC = () => {
       toast.success('Listo', 'Documento eliminado');
       setPorEliminar(null);
       await cargar();
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorApp(causa);
       toast.error('Error', e.message || 'No se pudo eliminar');
     }
   };
 
-  const accion = (fn: () => Promise<void>) => fn().catch((e: any) => toast.error('Error', e.message || 'No se pudo descargar el documento'));
+  const accion = (fn: () => Promise<void>) =>
+    fn().catch((e: ErrorApp) => toast.error('Error', e.message || 'No se pudo descargar el documento'));
   const v = datos?.vehiculo;
 
   return (
@@ -121,7 +138,12 @@ export const VehiculoInformacionPage: React.FC = () => {
         onClose={() => setSubiendo(false)}
         onGuardar={guardar}
       />
-      <ModalVistaPrevia doc={viendo} obtener={(d) => servicio.archivo(d.id)} onDescargar={(d) => accion(() => servicio.descargar(d))} onClose={() => setViendo(null)} />
+      <ModalVistaPrevia
+        doc={viendo}
+        obtener={(d) => servicio.archivo(d.id)}
+        onDescargar={(d) => accion(() => servicio.descargar(d))}
+        onClose={() => setViendo(null)}
+      />
       <ConfirmModal
         isOpen={!!porEliminar}
         title="Eliminar documento"

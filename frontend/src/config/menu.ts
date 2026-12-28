@@ -9,7 +9,6 @@ import {
   VscBroadcast,
   VscChecklist,
   VscFilePdf,
-  VscTable,
   VscBeaker,
   VscMap,
   VscSettingsGear,
@@ -18,7 +17,6 @@ import {
   VscNotebook,
   VscSync,
   VscBell,
-  VscNewFolder,
   VscShield,
   VscAccount,
   VscLock,
@@ -29,7 +27,6 @@ import {
   VscMail,
   VscArrowDown,
   VscArrowUp,
-  VscInbox,
   VscSymbolField,
   VscSymbolMisc,
   VscBriefcase,
@@ -39,52 +36,48 @@ import {
   VscNote,
   VscTag,
   VscGraph,
+  VscSend,
+  VscInbox,
 } from 'react-icons/vsc';
 import { GRUPOS_GESTION } from './gestion';
 
-/** Posición del menú (el menú ya no se arrastra: en pantalla grande va a la izquierda y en celular arriba) */
 export type Dock = 'left' | 'right' | 'top';
 
 export type { IconType };
 
-/** Una pantalla de la lista propia de un módulo (la que aparece pegada al menú principal) */
 export interface SeccionMenu {
   title: string;
   path: string;
   icon: IconType;
   description?: string;
-  /** Clave de la matriz de permisos que da acceso (ver config/accesos.ts → tieneAcceso) */
   clave: string;
-  /** Título que agrupa varias secciones en la lista (solo Gestión lo usa) */
   grupo?: string;
-  /** Atajo a otro módulo (p. ej. "Configuración" lleva a Gestión): se marca con una flecha y no cuenta para saber en qué módulo estás */
   atajo?: boolean;
 }
 
-/** Último elemento de la lista de un módulo: lleva a su grupo en Gestión (catálogos y datos base) */
 const atajoConfiguracion = (grupo: string): SeccionMenu => {
   const g = GRUPOS_GESTION.find((x) => x.clave === grupo)!;
-  return { title: 'Configuración', path: `/admin/gestion/${g.secciones[0].slug}`, icon: VscSettingsGear, clave: `gestion_grupo:${grupo}`, atajo: true, description: `Catálogos y datos base de ${g.titulo}, en Gestión.` };
+  return {
+    title: 'Configuración',
+    path: `/admin/gestion/${g.secciones[0].slug}`,
+    icon: VscSettingsGear,
+    clave: `gestion_grupo:${grupo}`,
+    atajo: true,
+    description: `Catálogos y datos base de ${g.titulo}, en Gestión.`,
+  };
 };
 
 export interface ModuleItem {
   key: string;
   title: string;
-  /** Nombre corto para la barra principal angosta */
   corto: string;
   description: string;
   icon: IconType;
-  /** Otras rutas que también pertenecen a este módulo (para marcarlo como activo) */
   rutas?: string[];
-  /** Solo lo ve el superadministrador */
   soloAdmin?: boolean;
   secciones: SeccionMenu[];
 }
 
-/**
- * Módulos del sistema. Todos funcionan igual que "Gestión": al elegir uno en el menú principal,
- * su lista propia de pantallas aparece pegada a él.
- */
 export const modules: ModuleItem[] = [
   {
     key: 'panel',
@@ -93,7 +86,13 @@ export const modules: ModuleItem[] = [
     description: 'Vista general de Activos, Líneas Telefónicas, Vehículos y Trials.',
     icon: VscHome,
     secciones: [
-      { title: 'Panel general', path: '/admin/panel', icon: VscHome, clave: 'panel', description: 'Elige un módulo y explóralo.' },
+      {
+        title: 'Panel general',
+        path: '/admin/panel',
+        icon: VscHome,
+        clave: 'panel',
+        description: 'Elige un módulo y explóralo.',
+      },
     ],
   },
   {
@@ -130,12 +129,48 @@ export const modules: ModuleItem[] = [
     icon: LiaTruckPickupSolid,
     rutas: ['/admin/panel/vehiculos'],
     secciones: [
-      { title: 'Inicio', path: '/admin/panel/vehiculos', icon: VscHome, clave: 'vehiculos_grupo', description: 'Dashboard de la flota: gasto en mantenimiento, taller y alertas.' },
-      { title: 'Control Vehicular', path: '/admin/panel/vehiculos/control', icon: LiaTruckPickupSolid, clave: 'vehiculos', description: 'Actas de entrega, bajas, préstamos, revisiones, mantenimientos, siniestros y solicitudes.' },
-      { title: 'Control General', path: '/admin/panel/vehiculos/control-general', icon: VscTable, clave: 'vehiculos', description: 'Todas las camionetas y todos sus eventos en una tabla, con filtros y reporte en PDF.' },
-      { title: 'Solicitudes', path: '/admin/panel/vehiculos/control/solicitudes', icon: VscTools, clave: 'vehiculos', description: 'Solicitudes de mantenimiento de la flota.' },
-      { title: 'Información Vehicular', path: '/admin/panel/vehiculos/info', icon: VscFilePdf, clave: 'vehiculos_info', description: 'Documentos de cada vehículo: SOAT, seguro, inspección y más, con sus vencimientos.' },
-      { title: 'Mi Vehículo', path: '/admin/panel/mi-vehiculo', icon: LiaTruckPickupSolid, clave: 'mi_vehiculo', description: 'Tu vehículo asignado y tus solicitudes de mantenimiento.' },
+      {
+        title: 'Inicio',
+        path: '/admin/panel/vehiculos',
+        icon: VscHome,
+        clave: 'vehiculos_grupo',
+        description: 'Dashboard de la flota: gasto en mantenimiento, taller y alertas.',
+      },
+      {
+        title: 'Control Vehicular',
+        path: '/admin/panel/vehiculos/control',
+        icon: LiaTruckPickupSolid,
+        clave: 'vehiculos',
+        description: 'Actas de entrega, bajas, préstamos, revisiones, mantenimientos, siniestros y solicitudes.',
+      },
+      {
+        title: 'Información Vehicular',
+        path: '/admin/panel/vehiculos/info',
+        icon: VscFilePdf,
+        clave: 'vehiculos_info',
+        description: 'Documentos de cada vehículo: SOAT, seguro, inspección y más, con sus vencimientos.',
+      },
+      {
+        title: 'Solicitudes',
+        path: '/admin/panel/vehiculos/control/solicitudes',
+        icon: VscTools,
+        clave: 'vehiculos',
+        description: 'Solicitudes de mantenimiento de la flota.',
+      },
+      {
+        title: 'Reportes',
+        path: '/admin/panel/vehiculos/reportes',
+        icon: VscGraph,
+        clave: 'vehiculos',
+        description: 'Reporte general de la flota y reporte por camioneta, en PDF o Excel.',
+      },
+      {
+        title: 'Mi Vehículo',
+        path: '/admin/panel/mi-vehiculo',
+        icon: LiaTruckPickupSolid,
+        clave: 'mi_vehiculo',
+        description: 'Tu vehículo asignado y tus solicitudes de mantenimiento.',
+      },
       atajoConfiguracion('vehiculos'),
     ],
   },
@@ -161,21 +196,214 @@ export const modules: ModuleItem[] = [
     description: 'Inventario, equipos, combustible y lotes de cada propiedad.',
     icon: LiaTractorSolid,
     secciones: [
-      { title: 'Inicio', path: '/admin/propiedades', icon: VscHome, clave: 'prop_grupo', description: 'Cifras clave y alertas de tus propiedades.' },
-      { title: 'Inventario', path: '/admin/propiedades/inventario', icon: VscPackage, clave: 'prop_inventario', grupo: 'Inventario', description: 'Existencias por depósito y alertas de stock mínimo.' },
-      { title: 'Ítems', path: '/admin/propiedades/items', icon: VscSymbolMisc, clave: 'prop_inventario', grupo: 'Inventario', description: 'Consumibles y herramientas que manejas.' },
-      { title: 'Depósitos', path: '/admin/propiedades/depositos', icon: VscDatabase, clave: 'prop_inventario', grupo: 'Inventario', description: 'Almacenes, talleres y tanques.' },
-      { title: 'Entradas', path: '/admin/propiedades/entradas', icon: VscArrowDown, clave: 'prop_inventario', grupo: 'Inventario', description: 'Compras e ingresos de mercadería.' },
-      { title: 'Salidas', path: '/admin/propiedades/salidas', icon: VscArrowUp, clave: 'prop_inventario', grupo: 'Inventario', description: 'Entregas a personas, equipos y lotes.' },
-      { title: 'Traspasos', path: '/admin/propiedades/traspasos', icon: VscArrowSwap, clave: 'prop_inventario', grupo: 'Inventario', description: 'Mover mercadería entre depósitos.' },
-      { title: 'Control de stock', path: '/admin/propiedades/ajustes', icon: VscChecklist, clave: 'prop_inventario', grupo: 'Inventario', description: 'Contar, ajustar y registrar daños.' },
-      { title: 'Solicitud de insumos', path: '/admin/propiedades/pedidos', icon: VscInbox, clave: 'prop_pedidos', grupo: 'Pedidos', description: 'Pide insumos; se aprueban y el almacén los entrega.' },
-      { title: 'Equipos 1', path: '/admin/propiedades/equipos', icon: LiaTractorSolid, clave: 'prop_equipos', grupo: 'Maquinaria', description: 'Maquinaria y vehículos de campo, con su hoja de vida.' },
-      { title: 'Equipos 2', path: '/admin/propiedades/equipos-2', icon: LiaTruckPickupSolid, clave: 'prop_equipos', grupo: 'Maquinaria', description: 'Tarjetas grandes: foto, tanque y acceso rápido a cada apartado.' },
-      { title: 'Mantenimiento', path: '/admin/propiedades/mantenimiento', icon: VscTools, clave: 'prop_equipos', grupo: 'Maquinaria', description: 'Qué le toca a cada equipo; registrar mantenimientos.' },
-      { title: 'Combustible', path: '/admin/propiedades/combustible', icon: LiaGasPumpSolid, clave: 'prop_combustible', grupo: 'Maquinaria', description: 'Tanques y cargas a los equipos.' },
-      { title: 'Lotes', path: '/admin/propiedades/lotes', icon: VscSymbolField, clave: 'prop_lotes', grupo: 'Campo', description: 'Lotes y sublotes, cultivo por campaña y gasto por lote.' },
+      {
+        title: 'Inicio',
+        path: '/admin/propiedades',
+        icon: VscHome,
+        clave: 'prop_grupo',
+        description: 'Cifras clave y alertas de tus propiedades.',
+      },
+      {
+        title: 'Inventario',
+        path: '/admin/propiedades/inventario',
+        icon: VscPackage,
+        clave: 'prop_inventario',
+        grupo: 'Inventario',
+        description: 'Existencias por depósito y alertas de stock mínimo.',
+      },
+      {
+        title: 'Ítems',
+        path: '/admin/propiedades/items',
+        icon: VscSymbolMisc,
+        clave: 'prop_inventario',
+        grupo: 'Inventario',
+        description: 'Consumibles y herramientas que manejas.',
+      },
+      {
+        title: 'Depósitos',
+        path: '/admin/propiedades/depositos',
+        icon: VscDatabase,
+        clave: 'prop_inventario',
+        grupo: 'Inventario',
+        description: 'Almacenes, talleres y tanques.',
+      },
+      {
+        title: 'Entradas',
+        path: '/admin/propiedades/entradas',
+        icon: VscArrowDown,
+        clave: 'prop_inventario',
+        grupo: 'Inventario',
+        description: 'Compras e ingresos de mercadería.',
+      },
+      {
+        title: 'Salidas',
+        path: '/admin/propiedades/salidas',
+        icon: VscArrowUp,
+        clave: 'prop_inventario',
+        grupo: 'Inventario',
+        description: 'Entregas a personas, equipos y lotes.',
+      },
+      {
+        title: 'Traspasos',
+        path: '/admin/propiedades/traspasos',
+        icon: VscArrowSwap,
+        clave: 'prop_inventario',
+        grupo: 'Inventario',
+        description: 'Mover mercadería entre depósitos.',
+      },
+      {
+        title: 'Control de stock',
+        path: '/admin/propiedades/ajustes',
+        icon: VscChecklist,
+        clave: 'prop_control_stock',
+        grupo: 'Inventario',
+        description: 'Contar, ajustar y registrar daños.',
+      },
+      {
+        title: 'Equipos 1',
+        path: '/admin/propiedades/equipos',
+        icon: LiaTractorSolid,
+        clave: 'prop_equipos',
+        grupo: 'Maquinaria',
+        description: 'Maquinaria y vehículos de campo, con su hoja de vida.',
+      },
+      {
+        title: 'Equipos 2',
+        path: '/admin/propiedades/equipos-2',
+        icon: LiaTruckPickupSolid,
+        clave: 'prop_equipos',
+        grupo: 'Maquinaria',
+        description: 'Tarjetas grandes: foto, tanque y acceso rápido a cada apartado.',
+      },
+      {
+        title: 'Mantenimiento',
+        path: '/admin/propiedades/mantenimiento',
+        icon: VscTools,
+        clave: 'prop_equipos',
+        grupo: 'Maquinaria',
+        description: 'Mantenimientos registrados de los equipos; registrar uno nuevo.',
+      },
+      {
+        title: 'Solicitudes',
+        path: '/admin/propiedades/solicitudes',
+        icon: VscSend,
+        clave: 'prop_solicitudes',
+        grupo: 'Maquinaria',
+        description: 'Pide mantenimientos a Contabilidad y mira cómo van.',
+      },
+      {
+        title: 'Bandeja de solicitudes',
+        path: '/admin/propiedades/solicitudes/bandeja',
+        icon: VscInbox,
+        clave: 'prop_solicitudes_aprobar',
+        grupo: 'Maquinaria',
+        description: 'Aprobar, observar o rechazar las solicitudes de mantenimiento.',
+      },
+      {
+        title: 'Combustible',
+        path: '/admin/propiedades/combustible',
+        icon: LiaGasPumpSolid,
+        clave: 'prop_combustible',
+        grupo: 'Maquinaria',
+        description: 'Tanques y cargas a los equipos.',
+      },
+      {
+        title: 'Lotes',
+        path: '/admin/propiedades/lotes',
+        icon: VscSymbolField,
+        clave: 'prop_lotes',
+        grupo: 'Campo',
+        description: 'Lotes y sublotes, cultivo por campaña y gasto por lote.',
+      },
+      {
+        title: 'Bitácora',
+        path: '/admin/propiedades/bitacora',
+        icon: VscHistory,
+        clave: 'prop_bitacora',
+        grupo: 'Control',
+        description: 'Qué registra, edita y anula cada usuario, con lo que cambió.',
+      },
+      {
+        title: 'Reportes',
+        path: '/admin/propiedades/reportes',
+        icon: VscGraph,
+        clave: 'prop_reportes',
+        grupo: 'Control',
+        description: 'Inventario, equipos, lotes y combustible por fechas, en Excel o PDF.',
+      },
       atajoConfiguracion('propiedades'),
+    ],
+  },
+  {
+    key: 'recepcion',
+    title: 'Recepción',
+    corto: 'Recepción',
+    description: 'Documentos que entran y salen, ítems de oficina, contactos y la ficha del personal.',
+    icon: VscInbox,
+    secciones: [
+      {
+        title: 'Inicio',
+        path: '/admin/recepcion',
+        icon: VscHome,
+        clave: 'rec_grupo',
+        description: 'Lo de hoy: documentos, stock bajo, cumpleaños y licencias.',
+      },
+      {
+        title: 'Documentos',
+        path: '/admin/recepcion/documentos',
+        icon: VscMail,
+        clave: 'rec_documentos',
+        grupo: 'Documentación',
+        description: 'Documentos que recibimos y enviamos, con su foto o PDF.',
+      },
+      {
+        title: 'Ítems',
+        path: '/admin/recepcion/inventario',
+        icon: VscPackage,
+        clave: 'rec_inventario',
+        grupo: 'Inventario',
+        description: 'Ítems de oficina y su existencia.',
+      },
+      {
+        title: 'Entradas',
+        path: '/admin/recepcion/inventario/entradas',
+        icon: VscArrowDown,
+        clave: 'rec_inventario',
+        grupo: 'Inventario',
+        description: 'Compras e ingresos de ítems.',
+      },
+      {
+        title: 'Salidas',
+        path: '/admin/recepcion/inventario/salidas',
+        icon: VscArrowUp,
+        clave: 'rec_inventario',
+        grupo: 'Inventario',
+        description: 'Ítems entregados a las personas.',
+      },
+      {
+        title: 'Personal',
+        path: '/admin/recepcion/personal',
+        icon: VscOrganization,
+        clave: 'rec_personal',
+        grupo: 'Directorio',
+        description: 'Ficha completa: celulares, emergencia, cumpleaños, licencia y PDF.',
+      },
+      {
+        title: 'Contactos',
+        path: '/admin/recepcion/contactos',
+        icon: VscBook,
+        clave: 'rec_contactos',
+        grupo: 'Directorio',
+        description: 'Proveedores, clientes e instituciones con quienes trabajamos.',
+      },
+      {
+        title: 'Reportes',
+        path: '/admin/recepcion/reportes',
+        icon: VscGraph,
+        clave: 'rec_reportes',
+        grupo: 'Control',
+        description: 'Documentos, inventario, personal y contactos por fechas, en Excel o PDF.',
+      },
     ],
   },
   {
@@ -185,26 +413,85 @@ export const modules: ModuleItem[] = [
     description: 'Mapa del center, lotes, parcelas y campañas.',
     icon: VscBeaker,
     secciones: [
-      { title: 'Mapa del center', path: '/admin/trials', icon: VscMap, clave: 'trials', description: 'El center con sus lotes y parcelas; toca un lote para ver sus datos.' },
-      { title: 'Configuración', path: '/admin/trials/configuracion', icon: VscSettingsGear, clave: 'trials_config', description: 'Campañas, imagen del center, lotes, franjas y fases.' },
+      {
+        title: 'Mapa del center',
+        path: '/admin/trials',
+        icon: VscMap,
+        clave: 'trials',
+        description: 'El center con sus lotes y parcelas; toca un lote para ver sus datos.',
+      },
+      {
+        title: 'Configuración',
+        path: '/admin/trials/configuracion',
+        icon: VscSettingsGear,
+        clave: 'trials_config',
+        description: 'Campañas, imagen del center, lotes, franjas y fases.',
+      },
     ],
   },
   {
     key: 'patrimonio',
     title: 'Patrimonio',
     corto: 'Patrimonio',
-    description: 'Inmuebles, avalúos, padrones, licencias, contratos de alquiler y marcas registradas, con sus vencimientos.',
+    description:
+      'Inmuebles, avalúos, padrones, licencias, contratos de alquiler y marcas registradas, con sus vencimientos.',
     icon: VscBriefcase,
-    // Por ahora es solo diseño con datos de ejemplo: lo ve únicamente el administrador
     soloAdmin: true,
     secciones: [
-      { title: 'Inicio', path: '/admin/patrimonio', icon: VscHome, clave: '', description: 'Qué vence, qué falta y cómo está cada documentación.' },
-      { title: 'Todos los documentos', path: '/admin/patrimonio/documentos', icon: VscFile, clave: '', description: 'La lista completa, con filtros por estado.' },
-      { title: 'Padrones', path: '/admin/patrimonio/padrones', icon: VscBook, clave: '', grupo: 'Documentación', description: 'Registros del SENASAG.' },
-      { title: 'Licencias', path: '/admin/patrimonio/licencias', icon: VscVerified, clave: '', grupo: 'Documentación', description: 'Funcionamiento, ambientales y sanitarias.' },
-      { title: 'Contratos de alquiler', path: '/admin/patrimonio/contratos', icon: VscNote, clave: '', grupo: 'Documentación', description: 'Oficinas, terrenos y depósitos.' },
-      { title: 'Avalúos', path: '/admin/patrimonio/avaluos', icon: VscGraph, clave: '', grupo: 'Documentación', description: 'Por inmueble, con su historial.' },
-      { title: 'Marcas registradas', path: '/admin/patrimonio/marcas', icon: VscTag, clave: '', grupo: 'Documentación', description: 'Marcas, logotipos y etiquetas.' },
+      {
+        title: 'Inicio',
+        path: '/admin/patrimonio',
+        icon: VscHome,
+        clave: '',
+        description: 'Qué vence, qué falta y cómo está cada documentación.',
+      },
+      {
+        title: 'Todos los documentos',
+        path: '/admin/patrimonio/documentos',
+        icon: VscFile,
+        clave: '',
+        description: 'La lista completa, con filtros por estado.',
+      },
+      {
+        title: 'Padrones',
+        path: '/admin/patrimonio/padrones',
+        icon: VscBook,
+        clave: '',
+        grupo: 'Documentación',
+        description: 'Registros del SENASAG.',
+      },
+      {
+        title: 'Licencias',
+        path: '/admin/patrimonio/licencias',
+        icon: VscVerified,
+        clave: '',
+        grupo: 'Documentación',
+        description: 'Funcionamiento, ambientales y sanitarias.',
+      },
+      {
+        title: 'Contratos de alquiler',
+        path: '/admin/patrimonio/contratos',
+        icon: VscNote,
+        clave: '',
+        grupo: 'Documentación',
+        description: 'Oficinas, terrenos y depósitos.',
+      },
+      {
+        title: 'Avalúos',
+        path: '/admin/patrimonio/avaluos',
+        icon: VscGraph,
+        clave: '',
+        grupo: 'Documentación',
+        description: 'Por inmueble, con su historial.',
+      },
+      {
+        title: 'Marcas registradas',
+        path: '/admin/patrimonio/marcas',
+        icon: VscTag,
+        clave: '',
+        grupo: 'Documentación',
+        description: 'Marcas, logotipos y etiquetas.',
+      },
     ],
   },
   {
@@ -213,9 +500,14 @@ export const modules: ModuleItem[] = [
     corto: 'Gestión',
     description: 'Catálogos y datos base de cada módulo: marcas, proveedores, personal, talleres, planes y más.',
     icon: VscSettingsGear,
-    // Una sección por cada CRUD, agrupadas por el módulo al que pertenecen (ver config/gestion.ts)
     secciones: GRUPOS_GESTION.flatMap((g) =>
-      g.secciones.map((s) => ({ title: s.titulo, path: `/admin/gestion/${s.slug}`, icon: s.icono, clave: s.permiso, grupo: g.titulo })),
+      g.secciones.map((s) => ({
+        title: s.titulo,
+        path: `/admin/gestion/${s.slug}`,
+        icon: s.icono,
+        clave: s.permiso,
+        grupo: g.titulo,
+      })),
     ),
   },
   {
@@ -226,11 +518,46 @@ export const modules: ModuleItem[] = [
     icon: VscShield,
     soloAdmin: true,
     secciones: [
-      { title: 'Usuarios', path: '/admin/superadmin/usuarios', icon: VscAccount, clave: '', grupo: 'Usuarios y permisos', description: 'Credenciales y roles.' },
-      { title: 'Permisos por rol', path: '/admin/superadmin/permisos-roles', icon: VscLock, clave: '', grupo: 'Usuarios y permisos', description: 'Qué módulos ve cada rol.' },
-      { title: 'Permisos por usuario', path: '/admin/superadmin/permisos-usuarios', icon: VscKey, clave: '', grupo: 'Usuarios y permisos', description: 'Excepciones de una persona sobre lo que dice su rol.' },
-      { title: 'Bitácora de auditoría', path: '/admin/superadmin/bitacora', icon: VscHistory, clave: '', grupo: 'Sistema', description: 'Quién hizo qué y cuándo.' },
-      { title: 'Copias de seguridad', path: '/admin/superadmin/backups', icon: VscDatabase, clave: '', grupo: 'Sistema', description: 'Esquema y tamaño de la base de datos.' },
+      {
+        title: 'Usuarios',
+        path: '/admin/superadmin/usuarios',
+        icon: VscAccount,
+        clave: '',
+        grupo: 'Usuarios y permisos',
+        description: 'Credenciales y roles.',
+      },
+      {
+        title: 'Permisos por rol',
+        path: '/admin/superadmin/permisos-roles',
+        icon: VscLock,
+        clave: '',
+        grupo: 'Usuarios y permisos',
+        description: 'Qué módulos ve cada rol.',
+      },
+      {
+        title: 'Permisos por usuario',
+        path: '/admin/superadmin/permisos-usuarios',
+        icon: VscKey,
+        clave: '',
+        grupo: 'Usuarios y permisos',
+        description: 'Excepciones de una persona sobre lo que dice su rol.',
+      },
+      {
+        title: 'Bitácora de auditoría',
+        path: '/admin/superadmin/bitacora',
+        icon: VscHistory,
+        clave: '',
+        grupo: 'Sistema',
+        description: 'Quién hizo qué y cuándo.',
+      },
+      {
+        title: 'Copias de seguridad',
+        path: '/admin/superadmin/backups',
+        icon: VscDatabase,
+        clave: '',
+        grupo: 'Sistema',
+        description: 'Esquema y tamaño de la base de datos.',
+      },
     ],
   },
 ];

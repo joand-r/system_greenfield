@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { VscAccount, VscCalendar, VscCheck, VscReport } from 'react-icons/vsc';
+import { VscAccount, VscCalendar, VscReport } from 'react-icons/vsc';
 import { BotonRegresar } from '@/components/ui/BotonRegresar';
 import { CampoFormulario } from '../../../components/ui/CampoFormulario';
 import { useLoading } from '../../../contexts/LoadingContext';
@@ -11,6 +11,7 @@ import type { VehiculoControl } from '../../../components/vehiculos/types';
 import { FotosActividad, SelectorVehiculo } from '../../../components/vehiculos/registro';
 import type { FotoItem } from '../../../components/vehiculos/registro';
 import { Boton } from '../../../components/ui/Boton';
+import { comoErrorApp } from '../../../utils/errores';
 
 const MAX_DESCRIPCION = 500;
 
@@ -21,7 +22,6 @@ const Chip: React.FC<{ icono: React.ElementType; texto: string }> = ({ icono: Ic
   </span>
 );
 
-/** Incidencia: lo que la encargada ve de una camioneta (mal uso, llaves, etc.). Solo placa, descripción breve y fotos opcionales. */
 export const RegistrarIncidenciaPage: React.FC = () => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -33,12 +33,18 @@ export const RegistrarIncidenciaPage: React.FC = () => {
   const [fotos, setFotos] = useState<FotoItem[]>([]);
   const [errores, setErrores] = useState<Record<string, string>>({});
 
-  const volver = params.get('vehiculo') ? `/admin/panel/vehiculos/control/${params.get('vehiculo')}` : '/admin/panel/vehiculos/control';
+  const volver = params.get('vehiculo')
+    ? `/admin/panel/vehiculos/control/${params.get('vehiculo')}`
+    : '/admin/panel/vehiculos/control';
 
   useEffect(() => {
     document.title = 'Registrar incidencia | Control Vehicular';
     const id = params.get('vehiculo');
-    if (id) vehiculoService.obtenerVehiculo(id).then(setVehiculo).catch(() => undefined);
+    if (id)
+      vehiculoService
+        .obtenerVehiculo(id)
+        .then(setVehiculo)
+        .catch(() => undefined);
   }, []);
 
   const guardar = async () => {
@@ -59,7 +65,8 @@ export const RegistrarIncidenciaPage: React.FC = () => {
       });
       toast.success('Incidencia registrada', `${vehiculo!.placa} · ${creada.codigo}`);
       navigate(`/admin/panel/vehiculos/control/actividad/${creada.id}`, { replace: true });
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       toast.error('No se pudo registrar', err.message || 'Revisa los datos e intenta de nuevo');
     } finally {
       hideLoading();
@@ -79,7 +86,13 @@ export const RegistrarIncidenciaPage: React.FC = () => {
 
       <div className="space-y-6 rounded-3xl border border-stroke bg-gray-light/50 p-5 dark:border-stroke-dark dark:bg-white/[0.02] sm:p-6">
         <CampoFormulario etiqueta="Vehículo (placa)" requerido error={errores.vehiculo}>
-          <SelectorVehiculo value={vehiculo} onChange={(v) => { setVehiculo(v); setErrores({}); }} />
+          <SelectorVehiculo
+            value={vehiculo}
+            onChange={(v) => {
+              setVehiculo(v);
+              setErrores({});
+            }}
+          />
         </CampoFormulario>
 
         {vehiculo && (
@@ -95,19 +108,25 @@ export const RegistrarIncidenciaPage: React.FC = () => {
             maxLength={MAX_DESCRIPCION}
             className="campo resize-none"
             value={descripcion}
-            onChange={(e) => { setDescripcion(e.target.value); setErrores({}); }}
+            onChange={(e) => {
+              setDescripcion(e.target.value);
+              setErrores({});
+            }}
           />
-          <p className="mt-1 text-right text-[11px] text-body-color dark:text-body-color-dark">{descripcion.length}/{MAX_DESCRIPCION}</p>
+          <p className="mt-1 text-right text-[11px] text-body-color dark:text-body-color-dark">
+            {descripcion.length}/{MAX_DESCRIPCION}
+          </p>
         </CampoFormulario>
 
         <FotosActividad fotos={fotos} onChange={setFotos} etiqueta="Fotos (opcional)" />
       </div>
 
       <div className="flex items-center justify-between">
-        <Boton type="button" onClick={() => navigate(volver)} variante="secondary">Cancelar</Boton>
+        <Boton type="button" onClick={() => navigate(volver)} variante="secondary">
+          Cancelar
+        </Boton>
         <Boton type="button" onClick={guardar}>
-          <VscCheck className="h-4 w-4" />
-          Registrar incidencia
+          Guardar
         </Boton>
       </div>
     </div>

@@ -7,7 +7,6 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { tieneAcceso } from '../../../config/accesos';
 import { modules } from '../../../config/menu';
 
-/** "Vehículos": elige entre sus submódulos (solo los que el usuario puede ver) */
 export const VehiculosHubPage: React.FC = () => {
   const { tienePermiso } = useAuth();
   const modulo = modules.find((m) => m.key === 'vehiculos')!;
@@ -19,11 +18,19 @@ export const VehiculosHubPage: React.FC = () => {
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 font-fruitela">
-      <EncabezadoPagina titulo={modulo.title} descripcion={modulo.description} icono={LiaTruckPickupSolid} regresarA="/admin/panel" />
+      <EncabezadoPagina
+        titulo={modulo.title}
+        descripcion={modulo.description}
+        icono={LiaTruckPickupSolid}
+        regresarA="/admin/panel"
+      />
       <ul className="grid gap-4 sm:grid-cols-2">
         {submodulos.map((s) => (
           <li key={s.path}>
-            <Link to={s.path} className="tarjeta group flex h-full flex-col gap-4 p-6 transition-all hover:-translate-y-0.5 hover:shadow-lg">
+            <Link
+              to={s.path}
+              className="tarjeta group flex h-full flex-col gap-4 p-6 transition-all hover:-translate-y-0.5 hover:shadow-lg"
+            >
               <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-white">
                 <s.icon className="h-6 w-6" />
               </span>

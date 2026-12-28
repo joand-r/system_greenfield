@@ -1,13 +1,37 @@
 import {
-  Controller, Get, Post, Delete, Body, Param, Query, Req, Res, ParseIntPipe, UseGuards, UseInterceptors, UploadedFile, UploadedFiles, HttpCode, HttpStatus, StreamableFile,
+  Controller,
+  Get,
+  Post,
+  Delete,
+  Body,
+  Param,
+  Query,
+  Req,
+  Res,
+  ParseIntPipe,
+  UseGuards,
+  UseInterceptors,
+  UploadedFile,
+  UploadedFiles,
+  HttpCode,
+  HttpStatus,
+  StreamableFile,
 } from '@nestjs/common';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
-import { InformacionVehicularService, MAX_BYTES_SUBIDA, MAX_BYTES_FOTO, MAX_FOTOS, ArchivoSubido } from '../services/informacion-vehicular.service';
+import {
+  InformacionVehicularService,
+  MAX_BYTES_SUBIDA,
+  MAX_BYTES_FOTO,
+  MAX_FOTOS,
+  ArchivoSubido,
+} from '../services/informacion-vehicular.service';
 import { SubirDocumentoDto } from '../dto/documento.dto';
 import { JwtAuthGuard } from '@/common/guards/jwt-auth.guard';
 import { ModuloGuard } from '@/common/guards/modulo.guard';
 import { Modulo } from '@/common/decorators/modulo.decorator';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
+import { UsuarioActual } from '@/common/tipos/usuario';
+import type { Request, Response } from 'express';
 
 @Controller('informacion-vehicular')
 @UseGuards(JwtAuthGuard, ModuloGuard)
@@ -20,13 +44,11 @@ export class InformacionVehicularController {
     return this.servicio.vehiculos(q);
   }
 
-  /** Actas de entrega guardadas (PDF), con la persona y la camioneta */
   @Get('actas')
   actas() {
     return this.servicio.actas();
   }
 
-  /** Vehículo con sus documentos */
   @Get('vehiculos/:id')
   detalle(@Param('id', ParseIntPipe) id: number) {
     return this.servicio.detalle(id);
@@ -39,13 +61,12 @@ export class InformacionVehicularController {
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: SubirDocumentoDto,
     @UploadedFile() archivo: ArchivoSubido,
-    @CurrentUser() u: any,
-    @Req() req: any,
+    @CurrentUser() u: UsuarioActual,
+    @Req() req: Request,
   ) {
     return this.servicio.subir(id, dto, archivo, u?.id, req.ip);
   }
 
-  /** Varias fotos → un solo PDF (una por página, en el orden en que llegan) */
   @Post('vehiculos/:id/documentos/fotos')
   @HttpCode(HttpStatus.CREATED)
   @UseInterceptors(FilesInterceptor('fotos', MAX_FOTOS, { limits: { fileSize: MAX_BYTES_FOTO, files: MAX_FOTOS } }))
@@ -53,15 +74,18 @@ export class InformacionVehicularController {
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: SubirDocumentoDto,
     @UploadedFiles() fotos: ArchivoSubido[],
-    @CurrentUser() u: any,
-    @Req() req: any,
+    @CurrentUser() u: UsuarioActual,
+    @Req() req: Request,
   ) {
     return this.servicio.subirFotos(id, dto, fotos, u?.id, req.ip);
   }
 
-  /** Entrega el PDF (con la sesión del usuario; los archivos no son públicos). `?descargar=1` lo baja en vez de mostrarlo. */
   @Get('documentos/:id/archivo')
-  async archivo(@Param('id', ParseIntPipe) id: number, @Query('descargar') descargar: string | undefined, @Res({ passthrough: true }) res: any) {
+  async archivo(
+    @Param('id', ParseIntPipe) id: number,
+    @Query('descargar') descargar: string | undefined,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     const { contenido, nombre } = await this.servicio.archivo(id);
     res.set({
       'Content-Type': 'application/pdf',
@@ -71,7 +95,7 @@ export class InformacionVehicularController {
   }
 
   @Delete('documentos/:id')
-  eliminar(@Param('id', ParseIntPipe) id: number, @CurrentUser() u: any, @Req() req: any) {
+  eliminar(@Param('id', ParseIntPipe) id: number, @CurrentUser() u: UsuarioActual, @Req() req: Request) {
     return this.servicio.eliminar(id, u?.id, req.ip);
   }
 }

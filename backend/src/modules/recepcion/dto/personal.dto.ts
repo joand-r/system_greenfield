@@ -1,0 +1,12 @@
+export interface GuardarFichaDto {
+  fechaNacimiento?: unknown;
+  celularPersonal?: unknown;
+  celularCorporativo?: unknown;
+  emergenciaNombre?: unknown;
+  emergenciaTelefono?: unknown;
+  licenciaVence?: unknown;
+}
+
+export interface SubirDocumentoDto {
+  file?: unknown;
+}

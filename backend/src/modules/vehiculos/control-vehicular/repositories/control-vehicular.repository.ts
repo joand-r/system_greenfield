@@ -1,9 +1,22 @@
+import type { Fila } from '@/database/fila';
+import type {
+  ActividadBaseDto,
+  DatosIncidencia,
+  CrearPrestamoDto,
+  CrearRevisionDto,
+  CrearSiniestroDto,
+  CrearMantenimientoDto,
+  CrearEntregaDto,
+  CrearBajaDto,
+  ValidarMantenimientoDto,
+} from '../dto/actividad.dto';
 import { Injectable } from '@nestjs/common';
 import { PoolClient } from 'pg';
 import { DatabaseService } from '@/database/database.service';
 import { AuditoriaService } from '@/database/auditoria.service';
 
-export type TipoActividad = 'PRESTAMO' | 'TRASPASO' | 'REVISION' | 'MANTENIMIENTO' | 'SINIESTRO' | 'ENTREGA' | 'BAJA' | 'INCIDENCIA';
+export type TipoActividad =
+  'PRESTAMO' | 'TRASPASO' | 'REVISION' | 'MANTENIMIENTO' | 'SINIESTRO' | 'ENTREGA' | 'BAJA' | 'INCIDENCIA';
 
 @Injectable()
 export class ControlVehicularRepository {
@@ -11,8 +24,6 @@ export class ControlVehicularRepository {
     private readonly db: DatabaseService,
     private readonly auditoria: AuditoriaService,
   ) {}
-
-  // ───────────── Consultas ─────────────
 
   async buscarVehiculos(q?: string) {
     const t = (q || '').trim();
@@ -25,10 +36,12 @@ export class ControlVehicularRepository {
     return r.rows;
   }
 
-  /** Alertas vigentes (por kilometraje y por servicio repetido) de los vehículos indicados */
   async alertas(activoIds: number[]) {
     if (!activoIds.length) return [];
-    const r = await this.db.query('SELECT * FROM v_alertas_vehiculo WHERE activo_id = ANY($1::BIGINT[]) ORDER BY activo_id, tipo, servicio', [activoIds]);
+    const r = await this.db.query(
+      'SELECT * FROM v_alertas_vehiculo WHERE activo_id = ANY($1::BIGINT[]) ORDER BY activo_id, tipo, servicio',
+      [activoIds],
+    );
     return r.rows;
   }
 
@@ -37,9 +50,9 @@ export class ControlVehicularRepository {
     return r.rows[0] || null;
   }
 
-  /** `limite`: por defecto 300 (pantallas de un vehículo); Control General pide hasta 5000 para ver todo el historial */
   async listarActividades(f: { activo_id?: number; tipo?: string; estado?: string; limite?: number }) {
-    const limite = Number.isFinite(f.limite) && (f.limite as number) > 0 ? Math.min(Math.floor(f.limite as number), 5000) : 300;
+    const limite =
+      Number.isFinite(f.limite) && (f.limite as number) > 0 ? Math.min(Math.floor(f.limite as number), 5000) : 300;
     const r = await this.db.query(
       `SELECT * FROM v_actividades_vehiculares
         WHERE ($1::BIGINT IS NULL OR activo_id = $1)
@@ -51,7 +64,6 @@ export class ControlVehicularRepository {
     return r.rows;
   }
 
-  /** Actividad completa: cabecera + detalle del tipo + fotos + accesorios / trabajos */
   async obtenerActividad(id: number) {
     const base = (await this.db.query('SELECT * FROM v_actividades_vehiculares WHERE id = $1', [id])).rows[0];
     if (!base) return null;
@@ -75,7 +87,10 @@ export class ControlVehicularRepository {
           WHERE ra.revision_id = $1 ORDER BY a.nombre`,
         [id],
       );
-      const rev = await this.db.query('SELECT detalle AS detalle_revision FROM actividad_revision WHERE actividad_id = $1', [id]);
+      const rev = await this.db.query(
+        'SELECT detalle AS detalle_revision FROM actividad_revision WHERE actividad_id = $1',
+        [id],
+      );
       return { accesorios: r.rows, detalle_revision: rev.rows[0]?.detalle_revision ?? null };
     }
     if (tipo === 'ENTREGA') {
@@ -158,19 +173,19 @@ export class ControlVehicularRepository {
     return r.rows[0]?.nombre ?? '';
   }
 
-  /** Ficha de Personal (para armar el acta) */
   async personal(id: number) {
-    const r = await this.db.query('SELECT id, nombre, cargo, departamento, ci, zona, estado FROM v_personal WHERE id = $1', [id]);
+    const r = await this.db.query(
+      'SELECT id, nombre, cargo, departamento, ci, zona, estado FROM v_personal WHERE id = $1',
+      [id],
+    );
     return r.rows[0] || null;
   }
 
-  /** Persona a la que está asignado hoy el vehículo (acta vigente) */
   async personaAsignada(activoId: number): Promise<number | null> {
     const r = await this.db.query('SELECT asignado_personal_id FROM v_vehiculos_control WHERE id = $1', [activoId]);
     return r.rows[0]?.asignado_personal_id ?? null;
   }
 
-  /** Acta vigente del vehículo */
   async entregaVigente(activoId: number) {
     const r = await this.db.query(
       `SELECT av.id, av.personal_id, e.receptor_nombre, e.fecha::TEXT AS fecha
@@ -182,9 +197,10 @@ export class ControlVehicularRepository {
     return r.rows[0] || null;
   }
 
-  /** Accesorios del acta (en el orden del formato) */
   async accesoriosActa(): Promise<{ id: number; nombre: string }[]> {
-    const r = await this.db.query(`SELECT id, nombre FROM accesorio WHERE en_acta AND estado = 'ACTIVO' ORDER BY orden_acta, nombre`);
+    const r = await this.db.query(
+      `SELECT id, nombre FROM accesorio WHERE en_acta AND estado = 'ACTIVO' ORDER BY orden_acta, nombre`,
+    );
     return r.rows;
   }
 
@@ -193,13 +209,13 @@ export class ControlVehicularRepository {
     return r.rows[0]?.actividad_id ?? null;
   }
 
-  /** Opciones para los formularios: lo que el usuario puede elegir (solo activos) */
   async opciones() {
     const [accesorios, tipos, talleres, personal] = await Promise.all([
-      this.db.query(`SELECT id, nombre, tipo_vehiculo, detalle, en_acta, orden_acta FROM accesorio WHERE estado = 'ACTIVO' ORDER BY orden_acta NULLS LAST, nombre`),
+      this.db.query(
+        `SELECT id, nombre, tipo_vehiculo, detalle, en_acta, orden_acta FROM accesorio WHERE estado = 'ACTIVO' ORDER BY orden_acta NULLS LAST, nombre`,
+      ),
       this.db.query(`SELECT id, nombre, detalle FROM tipo_mantenimiento WHERE estado = 'ACTIVO' ORDER BY nombre`),
       this.db.query(`SELECT id, nombre, direccion FROM taller WHERE estado = 'ACTIVO' ORDER BY nombre`),
-      // Personal activo, con el vehículo que tiene asignado hoy (una persona solo puede tener uno)
       this.db.query(
         `SELECT p.id, p.nombre, p.cargo, p.departamento, p.ci, p.zona,
                 v.id AS vehiculo_asignado_id, v.placa AS vehiculo_asignado
@@ -208,12 +224,14 @@ export class ControlVehicularRepository {
           WHERE p.estado = 'ACTIVO' ORDER BY p.nombre`,
       ),
     ]);
-    return { accesorios: accesorios.rows, tipos_mantenimiento: tipos.rows, talleres: talleres.rows, personal: personal.rows };
+    return {
+      accesorios: accesorios.rows,
+      tipos_mantenimiento: tipos.rows,
+      talleres: talleres.rows,
+      personal: personal.rows,
+    };
   }
 
-  // ───────────── Escrituras (cada una en una transacción) ─────────────
-
-  /** Ejecuta `fn` dentro de una transacción; si algo falla se deshace todo. */
   private async transaccion<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
     const client = await this.db.getPool().connect();
     try {
@@ -229,7 +247,12 @@ export class ControlVehicularRepository {
     }
   }
 
-  private async crearBase(c: PoolClient, tipo: TipoActividad, d: any, usuarioId?: number): Promise<number> {
+  private async crearBase(
+    c: PoolClient,
+    tipo: TipoActividad,
+    d: ActividadBaseDto,
+    usuarioId?: number,
+  ): Promise<number> {
     const r = await c.query(
       `INSERT INTO actividad_vehicular (tipo, activo_id, personal_id, kilometraje, motivo, usuario_id)
        VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
@@ -242,13 +265,18 @@ export class ControlVehicularRepository {
     return Number(id);
   }
 
-  private async auditar(c: PoolClient, id: number, accion: string, datos: any, usuarioId?: number, ip?: string) {
+  private async auditar(c: PoolClient, id: number, accion: string, datos: unknown, usuarioId?: number, ip?: string) {
     await this.auditoria.registrar(c, {
-      usuario_id: usuarioId, accion, tabla_afectada: 'actividad_vehicular', registro_id: id, datos_nuevos: datos, ip_usuario: ip,
+      usuario_id: usuarioId,
+      accion,
+      tabla_afectada: 'actividad_vehicular',
+      registro_id: id,
+      datos_nuevos: datos,
+      ip_usuario: ip,
     });
   }
 
-  crearPrestamo(d: any, usuarioId?: number, ip?: string) {
+  crearPrestamo(d: CrearPrestamoDto, usuarioId?: number, ip?: string) {
     return this.transaccion(async (c) => {
       const id = await this.crearBase(c, 'PRESTAMO', d, usuarioId);
       await c.query(
@@ -261,20 +289,27 @@ export class ControlVehicularRepository {
     });
   }
 
-  crearRevision(d: any, usuarioId?: number, ip?: string) {
+  crearRevision(d: CrearRevisionDto, usuarioId?: number, ip?: string) {
     return this.transaccion(async (c) => {
       const id = await this.crearBase(c, 'REVISION', d, usuarioId);
-      await c.query('INSERT INTO actividad_revision (actividad_id, fecha, detalle) VALUES ($1, $2, $3)', [id, d.fecha, d.detalle?.trim() || null]);
+      await c.query('INSERT INTO actividad_revision (actividad_id, fecha, detalle) VALUES ($1, $2, $3)', [
+        id,
+        d.fecha,
+        d.detalle?.trim() || null,
+      ]);
       for (const a of d.accesorios || []) {
-        await c.query('INSERT INTO revision_accesorio (revision_id, accesorio_id, tiene) VALUES ($1, $2, $3)', [id, a.accesorio_id, a.tiene]);
+        await c.query('INSERT INTO revision_accesorio (revision_id, accesorio_id, tiene) VALUES ($1, $2, $3)', [
+          id,
+          a.accesorio_id,
+          a.tiene,
+        ]);
       }
       await this.auditar(c, id, 'INSERT', { tipo: 'REVISION', ...d }, usuarioId, ip);
       return id;
     });
   }
 
-  /** Incidencia: queda finalizada al registrarla; sin fecha ni hora usa las del día (hora de Bolivia) */
-  crearIncidencia(d: any, usuarioId?: number, ip?: string) {
+  crearIncidencia(d: DatosIncidencia, usuarioId?: number, ip?: string) {
     return this.transaccion(async (c) => {
       const id = await this.crearBase(c, 'INCIDENCIA', d, usuarioId);
       await c.query(
@@ -288,7 +323,7 @@ export class ControlVehicularRepository {
     });
   }
 
-  crearSiniestro(d: any, usuarioId?: number, ip?: string) {
+  crearSiniestro(d: CrearSiniestroDto, usuarioId?: number, ip?: string) {
     return this.transaccion(async (c) => {
       const id = await this.crearBase(c, 'SINIESTRO', d, usuarioId);
       await c.query(
@@ -297,8 +332,17 @@ export class ControlVehicularRepository {
             danio_tercero, danio_tipo, danio_descripcion)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
         [
-          id, d.fecha, d.hora, d.lugar.trim(), d.conductor_es_comercial, d.conductor_nombre.trim(), d.conductor_licencia.trim(),
-          d.licencia_foto_url ?? null, d.danio_tercero, d.danio_tipo ?? null, d.danio_descripcion?.trim() || null,
+          id,
+          d.fecha,
+          d.hora,
+          d.lugar.trim(),
+          d.conductor_es_comercial,
+          d.conductor_nombre!.trim(),
+          d.conductor_licencia.trim(),
+          d.licencia_foto_url ?? null,
+          d.danio_tercero,
+          d.danio_tipo ?? null,
+          d.danio_descripcion?.trim() || null,
         ],
       );
       for (const t of d.terceros || []) {
@@ -312,13 +356,21 @@ export class ControlVehicularRepository {
     });
   }
 
-  crearMantenimiento(d: any, usuarioId?: number, ip?: string) {
+  crearMantenimiento(d: CrearMantenimientoDto, usuarioId?: number, ip?: string) {
     return this.transaccion(async (c) => {
       const id = await this.crearBase(c, 'MANTENIMIENTO', d, usuarioId);
       await c.query(
         `INSERT INTO actividad_mantenimiento (actividad_id, fecha_inicio, hora_inicio, fecha_fin, hora_fin, observacion, taller_id)
          VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [id, d.fecha_inicio, d.hora_inicio, d.fecha_fin ?? null, d.hora_fin ?? null, d.observacion?.trim() || null, d.taller_id],
+        [
+          id,
+          d.fecha_inicio,
+          d.hora_inicio,
+          d.fecha_fin ?? null,
+          d.hora_fin ?? null,
+          d.observacion?.trim() || null,
+          d.taller_id,
+        ],
       );
       for (const x of d.detalles || []) {
         await c.query(
@@ -331,8 +383,7 @@ export class ControlVehicularRepository {
     });
   }
 
-  /** Acta de entrega: asigna el vehículo, guarda la copia de los datos del acta y actualiza la ficha de Personal */
-  crearEntrega(d: any, vehiculo: any, usuarioId?: number, ip?: string) {
+  crearEntrega(d: CrearEntregaDto, vehiculo: Fila, usuarioId?: number, ip?: string) {
     return this.transaccion(async (c) => {
       const id = await this.crearBase(c, 'ENTREGA', { ...d, motivo: 'Entrega de vehículo' }, usuarioId);
       const per = (await c.query('SELECT nombre FROM v_personal WHERE id = $1', [d.personal_id])).rows[0];
@@ -343,7 +394,8 @@ export class ControlVehicularRepository {
                 OR cargo_id IS DISTINCT FROM fn_cargo_id((SELECT departamento FROM v_personal WHERE id = $1), $3))`,
         [d.personal_id, d.ci.trim(), d.cargo.trim(), d.zona.trim()],
       );
-      const chasis = (await c.query('SELECT chasis FROM motorizados WHERE activo_id = $1', [d.activo_id])).rows[0]?.chasis ?? null;
+      const chasis =
+        (await c.query('SELECT chasis FROM motorizados WHERE activo_id = $1', [d.activo_id])).rows[0]?.chasis ?? null;
       await c.query(
         `INSERT INTO actividad_entrega
            (actividad_id, fecha, hora, receptor_nombre, receptor_ci, receptor_cargo, receptor_zona,
@@ -351,21 +403,38 @@ export class ControlVehicularRepository {
             cond_funcionamiento, cond_sin_danos, cond_fotos, observaciones)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
         [
-          id, d.fecha, d.hora, per.nombre, d.ci.trim(), d.cargo.trim(), d.zona.trim(),
-          vehiculo.placa, vehiculo.modelo ?? null, vehiculo.tipo_vehiculo ?? null, vehiculo.anho ?? null, chasis, d.capacidad_carga_kg,
-          d.cond_funcionamiento, d.cond_sin_danos, (d.fotos || []).length > 0, d.observaciones?.trim() || null,
+          id,
+          d.fecha,
+          d.hora,
+          per.nombre,
+          d.ci.trim(),
+          d.cargo.trim(),
+          d.zona.trim(),
+          vehiculo.placa,
+          vehiculo.modelo ?? null,
+          vehiculo.tipo_vehiculo ?? null,
+          vehiculo.anho ?? null,
+          chasis,
+          d.capacidad_carga_kg,
+          d.cond_funcionamiento,
+          d.cond_sin_danos,
+          (d.fotos || []).length > 0,
+          d.observaciones?.trim() || null,
         ],
       );
       for (const a of d.accesorios || []) {
-        await c.query('INSERT INTO entrega_accesorio (entrega_id, accesorio_id, tiene) VALUES ($1, $2, $3)', [id, a.accesorio_id, a.tiene]);
+        await c.query('INSERT INTO entrega_accesorio (entrega_id, accesorio_id, tiene) VALUES ($1, $2, $3)', [
+          id,
+          a.accesorio_id,
+          a.tiene,
+        ]);
       }
       await this.auditar(c, id, 'ENTREGA', { tipo: 'ENTREGA', ...d, fotos: (d.fotos || []).length }, usuarioId, ip);
       return id;
     });
   }
 
-  /** Baja: devuelve el vehículo y cierra la entrega vigente */
-  crearBaja(d: any, entregaId: number, personalId: number, usuarioId?: number, ip?: string) {
+  crearBaja(d: CrearBajaDto, entregaId: number, personalId: number, usuarioId?: number, ip?: string) {
     return this.transaccion(async (c) => {
       const id = await this.crearBase(c, 'BAJA', { ...d, personal_id: personalId }, usuarioId);
       await c.query(
@@ -373,15 +442,24 @@ export class ControlVehicularRepository {
         [id, entregaId, d.fecha, d.hora, d.observaciones?.trim() || null],
       );
       for (const a of d.accesorios || []) {
-        await c.query('INSERT INTO baja_accesorio (baja_id, accesorio_id, tiene) VALUES ($1, $2, $3)', [id, a.accesorio_id, a.tiene]);
+        await c.query('INSERT INTO baja_accesorio (baja_id, accesorio_id, tiene) VALUES ($1, $2, $3)', [
+          id,
+          a.accesorio_id,
+          a.tiene,
+        ]);
       }
       await this.auditar(c, id, 'BAJA', { tipo: 'BAJA', ...d, fotos: (d.fotos || []).length }, usuarioId, ip);
       return id;
     });
   }
 
-  /** Devolución / cierre: pone la fecha y hora de fin (el trigger pasa la actividad a FINALIZADA) */
-  cerrar(tipo: TipoActividad, id: number, d: { fecha_fin: string; hora_fin: string; km_devolucion?: number }, usuarioId?: number, ip?: string) {
+  cerrar(
+    tipo: TipoActividad,
+    id: number,
+    d: { fecha_fin: string; hora_fin: string; km_devolucion?: number },
+    usuarioId?: number,
+    ip?: string,
+  ) {
     return this.transaccion(async (c) => {
       const tabla = { PRESTAMO: 'actividad_prestamo', MANTENIMIENTO: 'actividad_mantenimiento' }[tipo as string];
       if (tipo === 'PRESTAMO') {
@@ -390,18 +468,25 @@ export class ControlVehicularRepository {
           [id, d.fecha_fin, d.hora_fin, d.km_devolucion ?? null],
         );
       } else {
-        await c.query(`UPDATE ${tabla} SET fecha_fin = $2, hora_fin = $3 WHERE actividad_id = $1`, [id, d.fecha_fin, d.hora_fin]);
+        await c.query(`UPDATE ${tabla} SET fecha_fin = $2, hora_fin = $3 WHERE actividad_id = $1`, [
+          id,
+          d.fecha_fin,
+          d.hora_fin,
+        ]);
       }
       await this.auditar(c, id, 'CIERRE', { tipo, ...d }, usuarioId, ip);
     });
   }
 
-  validarMantenimiento(id: number, d: any, usuarioId?: number, ip?: string) {
+  validarMantenimiento(id: number, d: ValidarMantenimientoDto, usuarioId?: number, ip?: string) {
     return this.transaccion(async (c) => {
       for (const x of d.detalles || []) {
-        await c.query('UPDATE mantenimiento_detalle SET realizado = $3 WHERE id = $2 AND mantenimiento_id = $1', [id, x.id, x.realizado]);
+        await c.query('UPDATE mantenimiento_detalle SET realizado = $3 WHERE id = $2 AND mantenimiento_id = $1', [
+          id,
+          x.id,
+          x.realizado,
+        ]);
       }
-      // Trabajos que se hicieron en el taller sin estar planificados: quedan como realizados y cuentan para las alertas
       for (const x of d.extras || []) {
         await c.query(
           `INSERT INTO mantenimiento_detalle (mantenimiento_id, tipo_mantenimiento_id, nota, realizado, es_extra)
@@ -416,13 +501,32 @@ export class ControlVehicularRepository {
                 factura_monto = COALESCE($5, factura_monto), validado_por = $6, validado_at = CURRENT_TIMESTAMP,
                 detalle_url = COALESCE($7, detalle_url)
           WHERE actividad_id = $1`,
-        [id, d.resultado, d.nota?.trim() || null, d.factura_url ?? null, d.factura_monto ?? null, usuarioId ?? null, d.detalle_url ?? null],
+        [
+          id,
+          d.resultado,
+          d.nota?.trim() || null,
+          d.factura_url ?? null,
+          d.factura_monto ?? null,
+          usuarioId ?? null,
+          d.detalle_url ?? null,
+        ],
       );
-      await this.auditar(c, id, 'VALIDACION', { resultado: d.resultado, nota: d.nota, factura_monto: d.factura_monto, extras: (d.extras || []).map((x: any) => x.tipo_mantenimiento_id) }, usuarioId, ip);
+      await this.auditar(
+        c,
+        id,
+        'VALIDACION',
+        {
+          resultado: d.resultado,
+          nota: d.nota,
+          factura_monto: d.factura_monto,
+          extras: (d.extras || []).map((x) => x.tipo_mantenimiento_id),
+        },
+        usuarioId,
+        ip,
+      );
     });
   }
 
-  /** Guarda (o reemplaza) la foto o PDF del acta de entrega firmada */
   guardarActaFirmada(id: number, url: string, usuarioId?: number, ip?: string) {
     return this.transaccion(async (c) => {
       await c.query('UPDATE actividad_entrega SET acta_firmada_url = $2 WHERE actividad_id = $1', [id, url]);

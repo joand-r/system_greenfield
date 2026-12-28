@@ -23,7 +23,6 @@ const PLACEHOLDERS: Record<string, string> = {
   vehiculos: 'Buscar vehículo por placa o nombre...',
 };
 
-/** Página 2: buscador + Gestionar, franja de lugares/planes y listado agrupado */
 export const PanelModuloPage: React.FC = () => {
   const { modulo } = useParams();
   const navigate = useNavigate();
@@ -42,9 +41,7 @@ export const PanelModuloPage: React.FC = () => {
     setDetalle(a);
     try {
       setDetalle(await activoService.getById(a.id));
-    } catch {
-      /* se queda con los datos parciales */
-    }
+    } catch {}
   };
 
   const key = seg?.key ?? 'activos';
@@ -66,7 +63,6 @@ export const PanelModuloPage: React.FC = () => {
   const Icono = seg.icono;
   const compactoSeg = seg.key === 'lineas';
 
-  // secciones: una por lugar/plan (o solo la elegida)
   const secciones = [
     ...grupos.map((g) => ({ key: g.key, titulo: g.label, extra: g.extra })),
     { key: SIN_GRUPO, titulo: 'Sin asignar', extra: undefined as string | undefined },
@@ -91,10 +87,7 @@ export const PanelModuloPage: React.FC = () => {
         </div>
 
         {seg.rutaGestion ? (
-          <Link
-            to={seg.rutaGestion}
-            className="btn btn-md btn-primary"
-          >
+          <Link to={seg.rutaGestion} className="btn btn-md btn-primary">
             <VscSettingsGear className="h-4 w-4" />
             Gestionar
             <VscArrowRight className="h-4 w-4" />
@@ -128,33 +121,42 @@ export const PanelModuloPage: React.FC = () => {
       )}
 
       <section className="overflow-hidden rounded-3xl border border-stroke bg-white shadow-two dark:border-white/5 dark:bg-[#2C2C2C]">
-            <div className="pt-4">
-              <TabsBar tabs={tabs} activa={tab} onChange={setTab} etiqueta={seg.agrupaPor} />
-            </div>
+        <div className="pt-4">
+          <TabsBar tabs={tabs} activa={tab} onChange={setTab} etiqueta={seg.agrupaPor} />
+        </div>
 
-            <div className="space-y-8 p-4 sm:p-6">
-              {datos.cargando ? (
-                <SkeletonTarjetas cantidad={8} conImagen={!compactoSeg} />
-              ) : secciones.length === 0 ? (
-                <TarjetasGrid items={[]} icono={Icono} vacio={busqueda.trim() ? 'No hay resultados para tu búsqueda' : 'Aún no hay registros en esta sección'} />
-              ) : (
-                secciones.map((s) => (
-                  <div key={s.key}>
-                    <div className="mb-3 flex items-baseline gap-3">
-                      <h3 className="font-titulo text-base font-bold text-black dark:text-white">{s.titulo}</h3>
-                      {s.extra && <span className="text-xs text-black/45 dark:text-white/40">{s.extra}</span>}
-                      <span className="ml-auto text-xs font-semibold text-black/45 dark:text-white/40">
-                        {s.items.length} {s.items.length === 1 ? 'registro' : 'registros'}
-                      </span>
-                    </div>
-                    <TarjetasGrid items={s.items} icono={Icono} compacto={seg.key === 'lineas'} vacio="" />
-                  </div>
-                ))
-              )}
-            </div>
+        <div className="space-y-8 p-4 sm:p-6">
+          {datos.cargando ? (
+            <SkeletonTarjetas cantidad={8} conImagen={!compactoSeg} />
+          ) : secciones.length === 0 ? (
+            <TarjetasGrid
+              items={[]}
+              icono={Icono}
+              vacio={busqueda.trim() ? 'No hay resultados para tu búsqueda' : 'Aún no hay registros en esta sección'}
+            />
+          ) : (
+            secciones.map((s) => (
+              <div key={s.key}>
+                <div className="mb-3 flex items-baseline gap-3">
+                  <h3 className="font-titulo text-base font-bold text-black dark:text-white">{s.titulo}</h3>
+                  {s.extra && <span className="text-xs text-black/45 dark:text-white/40">{s.extra}</span>}
+                  <span className="ml-auto text-xs font-semibold text-black/45 dark:text-white/40">
+                    {s.items.length} {s.items.length === 1 ? 'registro' : 'registros'}
+                  </span>
+                </div>
+                <TarjetasGrid items={s.items} icono={Icono} compacto={seg.key === 'lineas'} vacio="" />
+              </div>
+            ))
+          )}
+        </div>
       </section>
 
-      <ModalDetalleActivo isOpen={!!detalle} onClose={() => setDetalle(null)} activo={detalle} onEditar={() => navigate('/admin/activos')} />
+      <ModalDetalleActivo
+        isOpen={!!detalle}
+        onClose={() => setDetalle(null)}
+        activo={detalle}
+        onEditar={() => navigate('/admin/activos')}
+      />
     </div>
   );
 };

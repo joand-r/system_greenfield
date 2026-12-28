@@ -8,6 +8,7 @@ import { ACEPTA_FOTO_O_PDF, esImagenPermitida, esPdfArchivo, esPdfUrl } from '..
 import { BotonIcono } from '../../ui/Boton';
 import { BotonLibre } from '../../ui/Controles';
 import { VisorArchivo } from '../../ui/VisorArchivo';
+import { comoErrorApp } from '../../../utils/errores';
 
 export interface FotoItem {
   id: string;
@@ -17,15 +18,18 @@ export interface FotoItem {
 interface Props {
   fotos: FotoItem[];
   onChange: (fotos: FotoItem[]) => void;
-  /** Máximo de fotos (10 por actividad) */
   max?: number;
   etiqueta?: string;
-  /** Carpeta de Cloudinary donde se suben (por defecto, fotos de actividad vehicular) */
   carpeta?: string;
 }
 
-/** Fotos y documentos: hasta 10 archivos (JPG, PNG o PDF) que se suben al elegirlos */
-export const FotosActividad: React.FC<Props> = ({ fotos, onChange, max = MAX_FOTOS, etiqueta = 'Fotos de partes', carpeta = CARPETAS_IMAGEN.ACTIVIDAD_VEHICULAR }) => {
+export const FotosActividad: React.FC<Props> = ({
+  fotos,
+  onChange,
+  max = MAX_FOTOS,
+  etiqueta = 'Fotos de partes',
+  carpeta = CARPETAS_IMAGEN.ACTIVIDAD_VEHICULAR,
+}) => {
   const input = useRef<HTMLInputElement>(null);
   const toast = useToast();
   const [subiendo, setSubiendo] = useState(0);
@@ -34,15 +38,21 @@ export const FotosActividad: React.FC<Props> = ({ fotos, onChange, max = MAX_FOT
 
   const agregar = async (archivos: File[]) => {
     const validos = archivos.filter((f) => esPdfArchivo(f) || esImagenPermitida(f));
-    if (validos.length < archivos.length) toast.warning('Archivo no permitido', 'Solo se aceptan archivos JPG, PNG o PDF');
+    if (validos.length < archivos.length)
+      toast.warning('Archivo no permitido', 'Solo se aceptan archivos JPG, PNG o PDF');
     const permitidos = validos.slice(0, max - fotos.length);
-    if (validos.length > permitidos.length) toast.warning('Límite de archivos', `Solo se admiten ${max} archivos por actividad`);
+    if (validos.length > permitidos.length)
+      toast.warning('Límite de archivos', `Solo se admiten ${max} archivos por actividad`);
     setSubiendo(permitidos.length);
     const nuevas: FotoItem[] = [];
     for (const f of permitidos) {
       try {
-        nuevas.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, url: await vehiculoService.subirFoto(f, carpeta) });
-      } catch (e: any) {
+        nuevas.push({
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          url: await vehiculoService.subirFoto(f, carpeta),
+        });
+      } catch (causa) {
+        const e = comoErrorApp(causa);
         toast.error('No se pudo subir el archivo', e.message || f.name);
       }
     }
@@ -60,18 +70,36 @@ export const FotosActividad: React.FC<Props> = ({ fotos, onChange, max = MAX_FOT
       </div>
       <div className="flex flex-wrap gap-2.5">
         {fotos.map((f, idx) => (
-          <div key={f.id} className="group relative h-24 w-24 overflow-hidden rounded-xl border border-stroke dark:border-stroke-dark">
+          <div
+            key={f.id}
+            className="group relative h-24 w-24 overflow-hidden rounded-xl border border-stroke dark:border-stroke-dark"
+          >
             {esPdfUrl(f.url) ? (
-              <button type="button" onClick={() => setVisor(idx)} title="Ver el PDF" className="flex h-full w-full cursor-zoom-in flex-col items-center justify-center gap-1 bg-red-50 text-red-600 dark:bg-red-950/30 dark:text-red-400">
+              <button
+                type="button"
+                onClick={() => setVisor(idx)}
+                title="Ver el PDF"
+                className="flex h-full w-full cursor-pointer flex-col items-center justify-center gap-1 bg-red-50 text-red-600 dark:bg-red-950/30 dark:text-red-400"
+              >
                 <VscFilePdf className="h-8 w-8" />
                 <span className="text-[10px] font-bold">PDF</span>
               </button>
             ) : (
-              <button type="button" onClick={() => setVisor(idx)} title="Ver en grande" className="block h-full w-full cursor-zoom-in">
+              <button
+                type="button"
+                onClick={() => setVisor(idx)}
+                title="Ver en grande"
+                className="block h-full w-full cursor-pointer"
+              >
                 <img src={f.url} alt="Foto de la actividad" className="h-full w-full object-cover" />
               </button>
             )}
-            <BotonIcono etiqueta="Quitar archivo" tono="oscuro" redondo tamano="sm" className="absolute right-1 top-1 h-6 w-6 p-0 opacity-0 focus:opacity-100 group-hover:opacity-100"
+            <BotonIcono
+              etiqueta="Quitar archivo"
+              tono="oscuro"
+              redondo
+              tamano="sm"
+              className="absolute right-1 top-1 h-6 w-6 p-0 opacity-0 focus:opacity-100 group-hover:opacity-100"
               type="button"
               onClick={() => onChange(fotos.filter((x) => x.id !== f.id))}
             >
@@ -94,7 +122,13 @@ export const FotosActividad: React.FC<Props> = ({ fotos, onChange, max = MAX_FOT
         )}
       </div>
       <p className="mt-1.5 text-[10px] text-body-color dark:text-body-color-dark">Formatos: JPG, PNG o PDF.</p>
-      {visor !== null && <VisorArchivo archivos={fotos.map((f, n) => ({ url: f.url, titulo: `Archivo ${n + 1} de ${fotos.length}` }))} inicial={visor} onClose={() => setVisor(null)} />}
+      {visor !== null && (
+        <VisorArchivo
+          archivos={fotos.map((f, n) => ({ url: f.url, titulo: `Archivo ${n + 1} de ${fotos.length}` }))}
+          inicial={visor}
+          onClose={() => setVisor(null)}
+        />
+      )}
       <input
         ref={input}
         type="file"

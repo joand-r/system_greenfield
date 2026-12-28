@@ -4189,6 +4189,6 @@ export async function up(client) {
   await client.query(DATOS_BASE);
 }
 
-export async function down(client) {
-  await client.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+export async function down() {
+  throw new Error('La migración 001 no se puede revertir: borraría todo el schema public. Para volver atrás restaura un respaldo con pg_restore.');
 }

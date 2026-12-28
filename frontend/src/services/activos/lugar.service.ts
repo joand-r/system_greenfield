@@ -1,4 +1,4 @@
-import api from '../api';
+import api from '../http/api';
 
 export type TipoLugar = 'VIVIENDA' | 'OFICINA' | 'ALMACEN' | 'CENTER' | 'PROPIEDAD';
 
@@ -8,7 +8,6 @@ export interface Lugar {
   inicial: string;
   tipo: TipoLugar | string;
   total_activos?: number;
-  // Datos del center (solo si tipo = CENTER)
   zona?: string | null;
   superficie_ha?: number | null;
   suelo?: string | null;
@@ -62,7 +61,7 @@ export const lugarService = {
   delete: async (id: number): Promise<void> => {
     const response = await api.delete(`/lugares/${id}`);
     return response.data;
-  }
+  },
 };
 
 export default lugarService;

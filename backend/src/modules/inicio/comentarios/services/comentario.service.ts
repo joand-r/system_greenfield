@@ -2,12 +2,11 @@ import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
 import { ComentarioRepository } from '../repositories/comentario.repository';
 import { CreateComentarioDto } from '../dto/create-comentario.dto';
 
-const VENTANA_MS = 10 * 60 * 1000; // 10 minutos
+const VENTANA_MS = 10 * 60 * 1000;
 const MAX_POR_VENTANA = 5;
 
 @Injectable()
 export class ComentarioService {
-  // Límite simple por IP en memoria (suficiente para un servidor único)
   private readonly intentos = new Map<string, number[]>();
 
   constructor(private readonly comentarioRepository: ComentarioRepository) {}
@@ -25,8 +24,7 @@ export class ComentarioService {
     this.intentos.set(ip, recientes);
   }
 
-  async crear(dto: CreateComentarioDto, ip: string) {
-    // Si el campo trampa viene lleno es un bot: respondemos "ok" sin guardar
+  async crear(dto: CreateComentarioDto, ip?: string) {
     if (dto.sitio && dto.sitio.trim() !== '') {
       return { ok: true };
     }

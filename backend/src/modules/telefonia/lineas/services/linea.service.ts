@@ -1,12 +1,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { LineaRepository } from '../repositories/linea.repository';
-import { CreateLineaDto } from '../dto/create-linea.dto';
+import { CreateLineaDto, DatosLinea, EstadoCelularDto } from '../dto/create-linea.dto';
 
 @Injectable()
 export class LineaService {
   constructor(private readonly lineaRepository: LineaRepository) {}
 
-  async findAll(params: any) {
+  async findAll(params: Record<string, string>) {
     return this.lineaRepository.findAll(params);
   }
 
@@ -22,7 +22,7 @@ export class LineaService {
     return this.lineaRepository.create(createLineaDto, usuarioId, ip);
   }
 
-  async update(id: number, updateLineaDto: any, usuarioId?: number, ip?: string) {
+  async update(id: number, updateLineaDto: DatosLinea, usuarioId?: number, ip?: string) {
     return this.lineaRepository.update(id, updateLineaDto, usuarioId, ip);
   }
 
@@ -50,7 +50,7 @@ export class LineaService {
     return this.lineaRepository.darDeBaja(id, motivoBaja, fechaBaja, usuarioId, ip);
   }
 
-  async getCelulares(filters: any) {
+  async getCelulares(filters: Record<string, string>) {
     return this.lineaRepository.getCelularesLineas(filters);
   }
 
@@ -62,7 +62,7 @@ export class LineaService {
     return cel;
   }
 
-  async actualizarEstadoCelular(id: number, dto: any, usuarioId?: number, ip?: string) {
+  async actualizarEstadoCelular(id: number, dto: EstadoCelularDto, usuarioId?: number, ip?: string) {
     return this.lineaRepository.actualizarEstadoCelular(id, dto, usuarioId, ip);
   }
 

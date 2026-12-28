@@ -1,5 +1,6 @@
 import React from 'react';
-import { VscInfo, VscWarning, VscShield } from 'react-icons/vsc';
+import { VscInfo, VscWarning, VscShield } from 'react-icons/vsc';
+
 import { Boton } from '../Boton';
 
 interface InfoModalProps {
@@ -45,19 +46,12 @@ const InfoModal: React.FC<InfoModalProps> = ({
         <div className="px-6 py-8">
           {icons[icon]}
           <div className="mt-5 text-center">
-            <h3 className="text-2xl font-bold text-black dark:text-white mb-3">
-              {title}
-            </h3>
-            <p className="text-base text-gray-500 dark:text-gray-400 leading-relaxed">
-              {message}
-            </p>
+            <h3 className="text-2xl font-bold text-black dark:text-white mb-3">{title}</h3>
+            <p className="text-base text-gray-500 dark:text-gray-400 leading-relaxed">{message}</p>
           </div>
         </div>
         <div className="flex gap-3 border-t border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50 px-6 py-4 rounded-b-2xl">
-          <Boton
-            onClick={onClose}
-            tamano="lg" className="flex-1"
-          >
+          <Boton onClick={onClose} tamano="lg" className="flex-1">
             {confirmText}
           </Boton>
         </div>

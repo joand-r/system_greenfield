@@ -1,6 +1,6 @@
-import api from '../api';
+import api from '../http/api';
 
-export type TipoActivo = 
+export type TipoActivo =
   | 'EDIFICACION'
   | 'ELECTRODOMESTICO'
   | 'EQUIPO_CAMPO'
@@ -17,7 +17,7 @@ export type TipoActivo =
   | 'EQUIPAMIENTO_ESTACION_SERVICIO'
   | 'EQUIPAMIENTO_VEHICULO';
 
-export type EstadoActivo = 
+export type EstadoActivo =
   | 'NUEVO'
   | 'USADO'
   | 'DISPONIBLE'
@@ -29,17 +29,10 @@ export type EstadoActivo =
   | 'DESUSO'
   | 'REPARADO';
 
-export type TipoConstancia = 
-  | 'FACTURA'
-  | 'PROFORMA'
-  | 'RECIBO';
+export type TipoConstancia = 'FACTURA' | 'PROFORMA' | 'RECIBO';
 
-export type ClasificacionActivo = 
-  | 'FIJO'
-  | 'MENOR'
-  | 'DIVERSO';
+export type ClasificacionActivo = 'FIJO' | 'MENOR' | 'DIVERSO';
 
-/** Opciones de clasificación, en el orden en que se muestran */
 export const CLASIFICACIONES: { valor: ClasificacionActivo; nombre: string }[] = [
   { valor: 'FIJO', nombre: 'Activo Fijo' },
   { valor: 'MENOR', nombre: 'Activo Menor' },
@@ -67,9 +60,16 @@ export interface Activo {
   lugar_inicial?: string;
   marca_nombre?: string;
   proveedor_nombre?: string;
-  /** Solo vehículos y maquinaria */
   placa?: string | null;
-  datos_especificos?: EquipoTecnologico | Celular | Motorizado | Terreno | Contenedor | EquipamientoEstacionServicio | EquipamientoVehiculo | null;
+  datos_especificos?:
+    | EquipoTecnologico
+    | Celular
+    | Motorizado
+    | Terreno
+    | Contenedor
+    | EquipamientoEstacionServicio
+    | EquipamientoVehiculo
+    | null;
 }
 
 export interface EquipoTecnologico {
@@ -134,7 +134,6 @@ export interface CrearActivoDTO {
   nombre: string;
   tipo_activo: TipoActivo;
   clasificacion?: ClasificacionActivo;
-  codigo?: string;
   serie?: string;
   imagen?: string;
   estado?: EstadoActivo;
@@ -146,8 +145,12 @@ export interface CrearActivoDTO {
   lugar_id: number;
   marca_id?: number;
   proveedor_id?: number;
-  datos_especificos?: Partial<EquipoTecnologico | Celular | Motorizado | Terreno | Contenedor | EquipamientoEstacionServicio | EquipamientoVehiculo>;
+  datos_especificos?: DatosEspecificosEntrada;
 }
+
+export type DatosEspecificosEntrada = Partial<
+  EquipoTecnologico | Celular | Motorizado | Terreno | Contenedor | EquipamientoEstacionServicio | EquipamientoVehiculo
+> | null;
 
 export const getNombreClasificacion = (clasificacion?: ClasificacionActivo | string): string => {
   if (clasificacion === 'MENOR') return 'Activo Menor';
@@ -229,7 +232,12 @@ export const getNombreTipoConstancia = (tipo: TipoConstancia | string): string =
 };
 
 export const activoService = {
-  getAll: async (params?: { tipo_activo?: TipoActivo; lugar_id?: number; vista?: 'servicio' | 'bajas' | 'transferidos' | 'todos'; clasificacion?: ClasificacionActivo | "" }): Promise<Activo[]> => {
+  getAll: async (params?: {
+    tipo_activo?: TipoActivo;
+    lugar_id?: number;
+    vista?: 'servicio' | 'bajas' | 'transferidos' | 'todos';
+    clasificacion?: ClasificacionActivo | '';
+  }): Promise<Activo[]> => {
     let endpoint = '/activos';
     if (params) {
       const queryParams = new URLSearchParams();
@@ -265,5 +273,5 @@ export const activoService = {
   getProximoCodigo: async (lugar_id: number): Promise<string> => {
     const response = await api.get(`/activos/proximo-codigo/${lugar_id}`);
     return response.data.codigo;
-  }
+  },
 };

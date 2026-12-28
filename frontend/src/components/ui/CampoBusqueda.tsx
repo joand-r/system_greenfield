@@ -5,17 +5,17 @@ interface Props {
   value: string;
   onChange: (valor: string) => void;
   placeholder: string;
-  /** "normal": barras de filtros. "grande": buscador principal de una página (forma de píldora). */
   tamano?: 'normal' | 'grande';
   className?: string;
 }
 
-/** ÚNICO buscador del sistema (en tablas, listados y paneles). */
 export const CampoBusqueda: React.FC<Props> = ({ value, onChange, placeholder, tamano = 'normal', className = '' }) => {
   const grande = tamano === 'grande';
   return (
     <div className={`relative ${className}`}>
-      <VscSearch className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-body-color dark:text-body-color-dark ${grande ? 'left-5 text-lg' : 'left-3.5'}`} />
+      <VscSearch
+        className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-body-color dark:text-body-color-dark ${grande ? 'left-5 text-lg' : 'left-3.5'}`}
+      />
       <input
         type="text"
         role="searchbox"

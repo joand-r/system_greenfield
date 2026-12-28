@@ -1,10 +1,9 @@
-import api from '../api';
+import api from '../http/api';
 
 export interface ComentarioPayload {
   nombre?: string;
   email?: string;
   mensaje: string;
-  /** campo trampa anti-spam: debe ir vacío */
   sitio?: string;
 }
 

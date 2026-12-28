@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { VscArrowRight, VscCheck } from 'react-icons/vsc';
+import { VscArrowRight } from 'react-icons/vsc';
 import { BotonRegresar } from '@/components/ui/BotonRegresar';
 import { StepperProgress } from '../../../components/ui/Stepper';
 import { CampoFormulario } from '../../../components/ui/CampoFormulario';
@@ -13,10 +13,18 @@ import { hoyISO, horaAhora } from '../../../utils/fecha';
 import { MAX_FOTOS_REVISION, TIPOS_REGISTRABLES, getTipoActividad } from '../../../components/vehiculos/tipos';
 import type { OpcionesFormulario, TipoActividad, VehiculoControl } from '../../../components/vehiculos/types';
 import {
-  CamposPeriodo, ChecklistAccesorios, DanioTercero, FotosActividad, ResumenActividad, SelectorTipoActividad, SelectorVehiculo, SeccionConductor,
+  CamposPeriodo,
+  ChecklistAccesorios,
+  DanioTercero,
+  FotosActividad,
+  ResumenActividad,
+  SelectorTipoActividad,
+  SelectorVehiculo,
+  SeccionConductor,
 } from '../../../components/vehiculos/registro';
 import type { DatosConductor, DatosDanio, FotoItem, Periodo } from '../../../components/vehiculos/registro';
 import { Boton } from '../../../components/ui/Boton';
+import { comoErrorApp } from '../../../utils/errores';
 
 const PASOS = [
   { id: 1, title: 'Datos' },
@@ -26,7 +34,6 @@ const PASOS = [
 
 const TIPOS_VALIDOS: TipoActividad[] = TIPOS_REGISTRABLES.map((t) => t.value);
 
-/** Registrar una actividad vehicular (préstamo, revisión o siniestro) en 3 pasos. La entrega, la baja, la incidencia y el mantenimiento tienen su propia pantalla. */
 export const RegistrarActividadVehicularPage: React.FC = () => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -36,40 +43,53 @@ export const RegistrarActividadVehicularPage: React.FC = () => {
   const [opciones, setOpciones] = useState<OpcionesFormulario | null>(null);
   const [paso, setPaso] = useState(0);
 
-  // Datos comunes
   const tipoInicial = params.get('tipo') as TipoActividad | null;
-  const [tipo, setTipo] = useState<TipoActividad | ''>(tipoInicial && TIPOS_VALIDOS.includes(tipoInicial) ? tipoInicial : '');
+  const [tipo, setTipo] = useState<TipoActividad | ''>(
+    tipoInicial && TIPOS_VALIDOS.includes(tipoInicial) ? tipoInicial : '',
+  );
   const [vehiculo, setVehiculo] = useState<VehiculoControl | null>(null);
-  /** Persona que recibe el préstamo (de Personal). En las demás actividades se usa a quien está asignado el vehículo */
   const [persona, setPersona] = useState('');
   const [km, setKm] = useState('');
   const [motivo, setMotivo] = useState('');
-  const [periodo, setPeriodo] = useState<Periodo>({ fecha_inicio: hoyISO(), hora_inicio: horaAhora(), fecha_fin: '', hora_fin: '' });
+  const [periodo, setPeriodo] = useState<Periodo>({
+    fecha_inicio: hoyISO(),
+    hora_inicio: horaAhora(),
+    fecha_fin: '',
+    hora_fin: '',
+  });
 
-  // Detalle por tipo
   const [fotos, setFotos] = useState<FotoItem[]>([]);
   const [accesorios, setAccesorios] = useState<Record<string, boolean | undefined>>({});
-  /** Revisión: la conclusión a la que se llegó */
   const [detalleRevision, setDetalleRevision] = useState('');
 
-  // Siniestro
   const [lugar, setLugar] = useState('');
-  const [conductor, setConductor] = useState<DatosConductor>({ esComercial: true, nombre: '', licencia: '', licenciaFoto: [] });
+  const [conductor, setConductor] = useState<DatosConductor>({
+    esComercial: true,
+    nombre: '',
+    licencia: '',
+    licenciaFoto: [],
+  });
   const [danio, setDanio] = useState<DatosDanio>({ abierto: false, tipo: '', descripcion: '', terceros: [] });
 
   const [errores, setErrores] = useState<Record<string, string>>({});
 
   useEffect(() => {
     document.title = 'Registrar actividad | Control Vehicular';
-    // El mantenimiento ya no se llena aquí: sigue el camino de la solicitud (hoja, firma, agenda, taller y factura)
     if (params.get('tipo') === 'MANTENIMIENTO') {
       const v = params.get('vehiculo');
       navigate(`/admin/panel/vehiculos/control/mantenimiento/nuevo${v ? `?vehiculo=${v}` : ''}`, { replace: true });
       return;
     }
-    vehiculoService.opciones().then(setOpciones).catch((e) => toast.error('Error', e.message || 'No se pudieron cargar las opciones'));
+    vehiculoService
+      .opciones()
+      .then(setOpciones)
+      .catch((e) => toast.error('Error', e.message || 'No se pudieron cargar las opciones'));
     const id = params.get('vehiculo');
-    if (id) vehiculoService.obtenerVehiculo(id).then(setVehiculo).catch(() => undefined);
+    if (id)
+      vehiculoService
+        .obtenerVehiculo(id)
+        .then(setVehiculo)
+        .catch(() => undefined);
   }, []);
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -77,11 +97,15 @@ export const RegistrarActividadVehicularPage: React.FC = () => {
 
   const info = tipo ? getTipoActividad(tipo) : null;
   const personas = useMemo(
-    () => (opciones?.personal || []).map((p) => ({ id: p.id, label: p.nombre, sublabel: [p.cargo, p.vehiculo_asignado && `con ${p.vehiculo_asignado}`].filter(Boolean).join(' · ') })),
+    () =>
+      (opciones?.personal || []).map((p) => ({
+        id: p.id,
+        label: p.nombre,
+        sublabel: [p.cargo, p.vehiculo_asignado && `con ${p.vehiculo_asignado}`].filter(Boolean).join(' · '),
+      })),
     [opciones],
   );
 
-  // Los accesorios que aplican: a todos los vehículos (sin tipo) o al tipo de este vehículo
   const accesoriosAplican = useMemo(
     () =>
       (opciones?.accesorios || []).filter(
@@ -99,8 +123,14 @@ export const RegistrarActividadVehicularPage: React.FC = () => {
     if (!tipo) err('tipo', 'Elige el tipo de actividad.', e);
     if (!vehiculo) err('vehiculo', 'Busca y selecciona el vehículo.', e);
     if (tipo === 'PRESTAMO' && !persona) err('persona', 'Selecciona a quién se presta el vehículo.', e);
-    if (km === '' || Number(km) < 0 || !Number.isInteger(Number(km))) err('km', 'Indica el kilometraje (número entero).', e);
-    else if (vehiculo && Number(km) < vehiculo.kilometraje_actual) err('km', `No puede ser menor al último registrado (${vehiculo.kilometraje_actual.toLocaleString('es-BO')} km).`, e);
+    if (km === '' || Number(km) < 0 || !Number.isInteger(Number(km)))
+      err('km', 'Indica el kilometraje (número entero).', e);
+    else if (vehiculo && Number(km) < vehiculo.kilometraje_actual)
+      err(
+        'km',
+        `No puede ser menor al último registrado (${vehiculo.kilometraje_actual.toLocaleString('es-BO')} km).`,
+        e,
+      );
     if (!periodo.fecha_inicio) err('fecha_inicio', 'Indica la fecha.', e);
     if (tipo === 'SINIESTRO') {
       if (!periodo.hora_inicio) err('hora_inicio', 'Indica la hora.', e);
@@ -108,7 +138,8 @@ export const RegistrarActividadVehicularPage: React.FC = () => {
       if (!lugar.trim()) err('lugar', 'Indica el lugar del siniestro.', e);
     } else if (tipo !== 'REVISION') {
       if (!periodo.hora_inicio) err('hora_inicio', 'Indica la hora.', e);
-      if (periodo.fecha_fin && periodo.fecha_fin < periodo.fecha_inicio) err('fecha_fin', 'No puede ser anterior al inicio.', e);
+      if (periodo.fecha_fin && periodo.fecha_fin < periodo.fecha_inicio)
+        err('fecha_fin', 'No puede ser anterior al inicio.', e);
       if (periodo.fecha_fin && !periodo.hora_fin) err('hora_fin', 'Indica la hora de fin.', e);
     }
     setErrores(e);
@@ -120,10 +151,12 @@ export const RegistrarActividadVehicularPage: React.FC = () => {
     if (tipo === 'REVISION') {
       const faltan = accesoriosAplican.filter((a) => accesorios[String(a.id)] === undefined).length;
       if (faltan) err('accesorios', `Faltan ${faltan} accesorios por marcar (Tiene / No tiene).`, e);
-      if (!detalleRevision.trim()) err('detalle_revision', 'Escribe el detalle de la revisión: la conclusión a la que llegaste.', e);
+      if (!detalleRevision.trim())
+        err('detalle_revision', 'Escribe el detalle de la revisión: la conclusión a la que llegaste.', e);
     }
     if (tipo === 'SINIESTRO') {
-      if (conductor.esComercial && !vehiculo?.comercial_actual) err('conductor', 'Este vehículo no tiene responsable asignado: indica quién conducía.', e);
+      if (conductor.esComercial && !vehiculo?.comercial_actual)
+        err('conductor', 'Este vehículo no tiene responsable asignado: indica quién conducía.', e);
       if (!conductor.esComercial && !conductor.nombre.trim()) err('conductor', 'Indica el nombre del conductor.', e);
       if (!conductor.licencia.trim()) err('licencia', 'Indica el número de licencia.', e);
       if (danio.abierto) {
@@ -168,20 +201,20 @@ export const RegistrarActividadVehicularPage: React.FC = () => {
         tipo === 'PRESTAMO'
           ? await vehiculoService.crearPrestamo({ ...base, ...inicio, ...fin })
           : tipo === 'SINIESTRO'
-              ? await vehiculoService.crearSiniestro({
-                  ...base,
-                  fecha: periodo.fecha_inicio,
-                  hora: periodo.hora_inicio,
-                  lugar: lugar.trim(),
-                  conductor_es_comercial: conductor.esComercial,
-                  conductor_nombre: conductor.esComercial ? undefined : conductor.nombre.trim(),
-                  conductor_licencia: conductor.licencia.trim(),
-                  licencia_foto_url: conductor.licenciaFoto[0]?.url,
-                  danio_tercero: danio.abierto,
-                  danio_tipo: danio.abierto && danio.tipo ? danio.tipo : undefined,
-                  danio_descripcion: danio.abierto ? danio.descripcion.trim() : undefined,
-                  terceros: danio.abierto ? danio.terceros : [],
-                })
+            ? await vehiculoService.crearSiniestro({
+                ...base,
+                fecha: periodo.fecha_inicio,
+                hora: periodo.hora_inicio,
+                lugar: lugar.trim(),
+                conductor_es_comercial: conductor.esComercial,
+                conductor_nombre: conductor.esComercial ? undefined : conductor.nombre.trim(),
+                conductor_licencia: conductor.licencia.trim(),
+                licencia_foto_url: conductor.licenciaFoto[0]?.url,
+                danio_tercero: danio.abierto,
+                danio_tipo: danio.abierto && danio.tipo ? danio.tipo : undefined,
+                danio_descripcion: danio.abierto ? danio.descripcion.trim() : undefined,
+                terceros: danio.abierto ? danio.terceros : [],
+              })
             : await vehiculoService.crearRevision({
                 ...base,
                 fecha: periodo.fecha_inicio,
@@ -190,7 +223,8 @@ export const RegistrarActividadVehicularPage: React.FC = () => {
               });
       toast.success('Actividad registrada', `${creada.codigo} · ${info?.label}`);
       navigate(`/admin/panel/vehiculos/control/actividad/${creada.id}`, { replace: true });
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorApp(causa);
       toast.error('No se pudo registrar', e.message || 'Revisa los datos e intenta de nuevo');
     } finally {
       hideLoading();
@@ -200,7 +234,10 @@ export const RegistrarActividadVehicularPage: React.FC = () => {
   const resumen = () => ({
     tipo: tipo as TipoActividad,
     vehiculo: vehiculo!,
-    comercial: tipo === 'PRESTAMO' ? personas.find((c) => String(c.id) === persona)?.label : vehiculo?.comercial_actual ?? undefined,
+    comercial:
+      tipo === 'PRESTAMO'
+        ? personas.find((c) => String(c.id) === persona)?.label
+        : (vehiculo?.comercial_actual ?? undefined),
     kilometraje: Number(km),
     motivo,
     fechaInicio: periodo.fecha_inicio,
@@ -212,17 +249,28 @@ export const RegistrarActividadVehicularPage: React.FC = () => {
     detalleRevision,
     fotos: fotos.length,
     lugar,
-    conductor: conductor.esComercial ? vehiculo?.comercial_actual ?? undefined : conductor.nombre,
+    conductor: conductor.esComercial ? (vehiculo?.comercial_actual ?? undefined) : conductor.nombre,
     licencia: conductor.licencia,
-    danio: danio.abierto ? { tipo: danio.tipo || undefined, descripcion: danio.descripcion, terceros: danio.terceros.length } : undefined,
+    danio: danio.abierto
+      ? { tipo: danio.tipo || undefined, descripcion: danio.descripcion, terceros: danio.terceros.length }
+      : undefined,
   });
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6 font-fruitela">
-      <BotonRegresar a={params.get('vehiculo') ? `/admin/panel/vehiculos/control/${params.get('vehiculo')}` : '/admin/panel/vehiculos/control'} destino="Control Vehicular" />
+      <BotonRegresar
+        a={
+          params.get('vehiculo')
+            ? `/admin/panel/vehiculos/control/${params.get('vehiculo')}`
+            : '/admin/panel/vehiculos/control'
+        }
+        destino="Control Vehicular"
+      />
 
       <div>
-        <h1 className="font-titulo text-2xl font-bold text-black dark:text-white">{info ? info.accion : 'Registrar actividad vehicular'}</h1>
+        <h1 className="font-titulo text-2xl font-bold text-black dark:text-white">
+          {info ? info.accion : 'Registrar actividad vehicular'}
+        </h1>
       </div>
 
       <div className="tarjeta px-5 py-3">
@@ -236,28 +284,62 @@ export const RegistrarActividadVehicularPage: React.FC = () => {
           <>
             {paso === 0 && (
               <div className="space-y-6">
-                <SelectorTipoActividad value={tipo} onChange={(t) => { setTipo(t); setErrores({}); }} error={errores.tipo} />
+                <SelectorTipoActividad
+                  value={tipo}
+                  onChange={(t) => {
+                    setTipo(t);
+                    setErrores({});
+                  }}
+                  error={errores.tipo}
+                />
 
                 {tipo && (
                   <>
                     <CampoFormulario etiqueta="Vehículo (placa)" requerido error={errores.vehiculo}>
-                      <SelectorVehiculo value={vehiculo} onChange={(v) => { setVehiculo(v); setKm(v ? String(v.kilometraje_actual) : ''); setAccesorios({}); }} />
+                      <SelectorVehiculo
+                        value={vehiculo}
+                        onChange={(v) => {
+                          setVehiculo(v);
+                          setKm(v ? String(v.kilometraje_actual) : '');
+                          setAccesorios({});
+                        }}
+                      />
                     </CampoFormulario>
 
                     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                       {tipo === 'PRESTAMO' ? (
                         <CampoFormulario etiqueta={info!.comercialLabel} requerido error={errores.persona}>
-                          <SearchableSelect placeholder="Selecciona una persona..." value={persona} options={personas} onChange={(v) => { setPersona(v); setErrores({}); }} />
+                          <SearchableSelect
+                            placeholder="Selecciona una persona..."
+                            value={persona}
+                            options={personas}
+                            onChange={(v) => {
+                              setPersona(v);
+                              setErrores({});
+                            }}
+                          />
                         </CampoFormulario>
                       ) : (
                         <CampoFormulario etiqueta="Responsable del vehículo">
                           <p className="campo flex items-center bg-gray-light text-body-color dark:bg-white/5 dark:text-body-color-dark">
-                            {vehiculo ? vehiculo.comercial_actual || 'Sin responsable asignado' : 'Primero elige el vehículo'}
+                            {vehiculo
+                              ? vehiculo.comercial_actual || 'Sin responsable asignado'
+                              : 'Primero elige el vehículo'}
                           </p>
                         </CampoFormulario>
                       )}
                       <CampoFormulario etiqueta="Kilometraje" requerido error={errores.km}>
-                        <input type="number" min={0} className="campo" value={km} onChange={(e) => { setKm(e.target.value); setErrores({}); }} placeholder="Ej: 41250" />
+                        <input
+                          type="number"
+                          min={0}
+                          className="campo"
+                          value={km}
+                          onChange={(e) => {
+                            setKm(e.target.value);
+                            setErrores({});
+                          }}
+                          placeholder="Ej: 41250"
+                        />
                       </CampoFormulario>
                     </div>
 
@@ -265,33 +347,58 @@ export const RegistrarActividadVehicularPage: React.FC = () => {
                       <>
                         <div className="grid grid-cols-2 gap-5">
                           <CampoFormulario etiqueta="Fecha del siniestro" requerido error={errores.fecha_inicio}>
-                            <input type="date" className="campo" max={hoyISO()} value={periodo.fecha_inicio} onChange={(e) => cambiarPeriodo({ fecha_inicio: e.target.value })} />
+                            <input
+                              type="date"
+                              className="campo"
+                              max={hoyISO()}
+                              value={periodo.fecha_inicio}
+                              onChange={(e) => cambiarPeriodo({ fecha_inicio: e.target.value })}
+                            />
                           </CampoFormulario>
                           <CampoFormulario etiqueta="Hora" requerido error={errores.hora_inicio}>
-                            <input type="time" className="campo" value={periodo.hora_inicio} onChange={(e) => cambiarPeriodo({ hora_inicio: e.target.value })} />
+                            <input
+                              type="time"
+                              className="campo"
+                              value={periodo.hora_inicio}
+                              onChange={(e) => cambiarPeriodo({ hora_inicio: e.target.value })}
+                            />
                           </CampoFormulario>
                         </div>
                         <CampoFormulario etiqueta="Lugar" requerido error={errores.lugar}>
-                          <input className="campo" value={lugar} onChange={(e) => { setLugar(e.target.value); setErrores({}); }} placeholder="" />
+                          <input
+                            className="campo"
+                            value={lugar}
+                            onChange={(e) => {
+                              setLugar(e.target.value);
+                              setErrores({});
+                            }}
+                            placeholder=""
+                          />
                         </CampoFormulario>
                       </>
                     ) : tipo === 'REVISION' ? (
                       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                         <CampoFormulario etiqueta="Fecha de la revisión" requerido error={errores.fecha_inicio}>
-                          <input type="date" className="campo" value={periodo.fecha_inicio} onChange={(e) => cambiarPeriodo({ fecha_inicio: e.target.value })} />
+                          <input
+                            type="date"
+                            className="campo"
+                            value={periodo.fecha_inicio}
+                            onChange={(e) => cambiarPeriodo({ fecha_inicio: e.target.value })}
+                          />
                         </CampoFormulario>
                       </div>
                     ) : (
-                      <CamposPeriodo
-                        value={periodo}
-                        onChange={cambiarPeriodo}
-                        errores={errores}
-                        ayudaFin=""
-                      />
+                      <CamposPeriodo value={periodo} onChange={cambiarPeriodo} errores={errores} ayudaFin="" />
                     )}
 
                     <CampoFormulario etiqueta={tipo === 'SINIESTRO' ? 'Qué ocurrió' : 'Motivo'}>
-                      <textarea rows={3} className="campo resize-none" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="" />
+                      <textarea
+                        rows={3}
+                        className="campo resize-none"
+                        value={motivo}
+                        onChange={(e) => setMotivo(e.target.value)}
+                        placeholder=""
+                      />
                     </CampoFormulario>
                   </>
                 )}
@@ -311,25 +418,57 @@ export const RegistrarActividadVehicularPage: React.FC = () => {
                   <>
                     <SeccionConductor
                       value={conductor}
-                      onChange={(c) => { setConductor((x) => ({ ...x, ...c })); setErrores({}); }}
+                      onChange={(c) => {
+                        setConductor((x) => ({ ...x, ...c }));
+                        setErrores({});
+                      }}
                       comercial={vehiculo?.comercial_actual ?? undefined}
                       errores={errores}
                     />
                     <FotosActividad fotos={fotos} onChange={setFotos} etiqueta="Fotos del siniestro" />
-                    <DanioTercero value={danio} onChange={(c) => { setDanio((x) => ({ ...x, ...c })); setErrores({}); }} errores={errores} />
+                    <DanioTercero
+                      value={danio}
+                      onChange={(c) => {
+                        setDanio((x) => ({ ...x, ...c }));
+                        setErrores({});
+                      }}
+                      errores={errores}
+                    />
                   </>
                 )}
 
                 {tipo === 'REVISION' && (
                   <>
-                    <ChecklistAccesorios accesorios={accesoriosAplican} valores={accesorios} onChange={(id, v) => { setAccesorios((a) => ({ ...a, [id]: v })); setErrores({}); }} error={errores.accesorios} />
+                    <ChecklistAccesorios
+                      accesorios={accesoriosAplican}
+                      valores={accesorios}
+                      onChange={(id, v) => {
+                        setAccesorios((a) => ({ ...a, [id]: v }));
+                        setErrores({});
+                      }}
+                      error={errores.accesorios}
+                    />
                     <FotosActividad fotos={fotos} onChange={setFotos} max={MAX_FOTOS_REVISION} />
-                    <CampoFormulario etiqueta="Detalle de la revisión" requerido error={errores.detalle_revision} ayuda="Es la conclusión: qué encontraste y en qué estado quedó el vehículo.">
-                      <textarea rows={4} maxLength={2000} className="campo resize-none" value={detalleRevision} onChange={(e) => { setDetalleRevision(e.target.value); setErrores({}); }} placeholder="Ej: El vehículo está en buen estado general; se sugiere cambiar las llantas traseras en el próximo mantenimiento." />
+                    <CampoFormulario
+                      etiqueta="Detalle de la revisión"
+                      requerido
+                      error={errores.detalle_revision}
+                      ayuda="Es la conclusión: qué encontraste y en qué estado quedó el vehículo."
+                    >
+                      <textarea
+                        rows={4}
+                        maxLength={2000}
+                        className="campo resize-none"
+                        value={detalleRevision}
+                        onChange={(e) => {
+                          setDetalleRevision(e.target.value);
+                          setErrores({});
+                        }}
+                        placeholder="Ej: El vehículo está en buen estado general; se sugiere cambiar las llantas traseras en el próximo mantenimiento."
+                      />
                     </CampoFormulario>
                   </>
                 )}
-
               </div>
             )}
 
@@ -339,7 +478,19 @@ export const RegistrarActividadVehicularPage: React.FC = () => {
       </div>
 
       <div className="flex items-center justify-between">
-        <Boton type="button" onClick={() => (paso === 0 ? navigate(params.get('vehiculo') ? `/admin/panel/vehiculos/control/${params.get('vehiculo')}` : '/admin/panel/vehiculos/control') : setPaso((p) => p - 1))} variante="secondary">
+        <Boton
+          type="button"
+          onClick={() =>
+            paso === 0
+              ? navigate(
+                  params.get('vehiculo')
+                    ? `/admin/panel/vehiculos/control/${params.get('vehiculo')}`
+                    : '/admin/panel/vehiculos/control',
+                )
+              : setPaso((p) => p - 1)
+          }
+          variante="secondary"
+        >
           {paso === 0 ? 'Cancelar' : 'Regresar'}
         </Boton>
         {paso < PASOS.length - 1 ? (
@@ -349,8 +500,7 @@ export const RegistrarActividadVehicularPage: React.FC = () => {
           </Boton>
         ) : (
           <Boton type="button" onClick={guardar}>
-            <VscCheck className="h-4 w-4" />
-            Registrar actividad
+            Guardar
           </Boton>
         )}
       </div>

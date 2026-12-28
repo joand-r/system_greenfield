@@ -41,9 +41,9 @@ try {
   }
   if (reiniciar) {
     await client.query(`
-      TRUNCATE prop_carga_combustible, prop_mantenimiento_tarea, prop_mantenimiento, prop_plan_tarea_kit, prop_plan_tarea,
+      TRUNCATE prop_carga_combustible, prop_mantenimiento_tarea, prop_mantenimiento, prop_plan_tarea,
         prop_bitacora_equipo, prop_incidente, prop_ajuste, prop_conteo_item, prop_conteo, prop_traspaso_item, prop_traspaso,
-        prop_salida_item, prop_salida, prop_entrada_item, prop_entrada, prop_pedido_item, prop_pedido,
+        prop_salida_item, prop_salida, prop_entrada_item, prop_entrada,
         prop_item_compat_equipo, prop_item_compat_clase, prop_equipo, prop_item_envase, prop_item, prop_deposito,
         lote_campana, campana, lote, lugar_personal RESTART IDENTITY CASCADE;
       DELETE FROM listas_valores_unicos WHERE NOT sistema;
@@ -238,17 +238,6 @@ try {
   await ajuste(D.almN, I.urea, '2026-11-28', -20, 'Merma', 'Saco roto');
   await ajuste(D.almS, I.guantes, '2026-11-28', 2, 'Error de conteo', 'Diferencia del conteo', conteo);
 
-  // ── Solicitudes de insumos ──
-  const pedido = async (lugar_id, solicitante_id, fecha, fecha_necesaria, estado, labor, equipo_id, lote_id, nota, motivo_rechazo, items) => {
-    const id = await ins('prop_pedido', { lugar_id, solicitante_id, fecha, fecha_necesaria, estado, labor, equipo_id, lote_id, nota, motivo_rechazo, registrado_por: uid });
-    for (const [item_id, cantidad, detalle = null] of items) await client.query(`INSERT INTO prop_pedido_item (pedido_id, item_id, cantidad, detalle) VALUES ($1,$2,$3,$4)`, [id, item_id, cantidad, detalle]);
-  };
-  await pedido(N, P.op1, '2026-12-05', '2026-12-12', 'pendiente', 'Fumigación', Q.tractor, LT.n1, 'Para la segunda aplicación', null, [[I.glifo, 40, 'Para la segunda aplicación'], [I.urea, 200]]);
-  await pedido(N, P.op2, '2026-12-03', '2026-12-10', 'aprobada', 'Siembra', null, LT.n2, null, null, [[I.soja, 300]]);
-  await pedido(N, P.op1, '2026-11-28', '2026-11-30', 'atendida', 'Mantenimiento', null, null, null, null, [[I.fAceite, 2]]);
-  await pedido(S, P.opS, '2026-12-07', '2026-12-15', 'pendiente', null, null, null, 'Reponer guantes', null, [[I.guantes, 10]]);
-  await pedido(N, P.op2, '2026-11-20', '2026-11-25', 'rechazada', 'Cosecha', null, null, null, 'Todavía hay stock suficiente', [[I.fComb, 8]]);
-
   // ── Hoja de vida ──
   const bit = (equipo_id, fecha, operador_id, origen, destino, lote_id, labor, li, lf, nota) =>
     ins('prop_bitacora_equipo', { equipo_id, fecha, operador_id, origen, destino, lote_id, labor, lectura_inicial: li, lectura_final: lf, nota, registrado_por: uid });
@@ -257,28 +246,24 @@ try {
   await bit(Q.camio, '2026-11-20', P.op2, 'Almacén Norte', 'Lote Norte 2', LT.n2, null, 45175, 45230, 'Traslado de insumos');
   await bit(Q.cosech, '2026-11-26', P.opS, 'Galpón', 'Lote Sur 1', LT.s1, 'Cosecha', 860, 880, null);
 
-  const tarea = async (equipo_id, nombre, cada_valor, cada_dias, kit) => {
-    const id = await ins('prop_plan_tarea', { equipo_id, nombre, cada_valor, cada_dias });
-    for (const [item_id, cantidad] of kit) await client.query(`INSERT INTO prop_plan_tarea_kit (tarea_id, item_id, cantidad) VALUES ($1,$2,$3)`, [id, item_id, cantidad]);
-    return id;
-  };
+  const tarea = (equipo_id, nombre, cada_valor, cada_dias) => ins('prop_plan_tarea', { equipo_id, nombre, cada_valor, cada_dias });
   const TA = {
-    aceite: await tarea(Q.tractor, 'Cambio de aceite de motor', 250, null, [[I.aceite, 12], [I.fAceite, 1]]),
-    filtros: await tarea(Q.tractor, 'Cambio de filtros', 500, null, [[I.fAceite, 1], [I.fComb, 1]]),
-    engrase: await tarea(Q.tractor, 'Engrase general', 50, null, [[I.grasa, 1]]),
-    aceiteC: await tarea(Q.camio, 'Cambio de aceite', 5000, 180, [[I.aceite, 8], [I.fAceite, 1]]),
+    aceite: await tarea(Q.tractor, 'Cambio de aceite de motor', 250, null),
+    filtros: await tarea(Q.tractor, 'Cambio de filtros', 500, null),
+    engrase: await tarea(Q.tractor, 'Engrase general', 50, null),
+    aceiteC: await tarea(Q.camio, 'Cambio de aceite', 5000, 180),
   };
-  await tarea(Q.camio, 'Rotación de neumáticos', 10000, null, []);
-  await tarea(Q.cosech, 'Revisión general', 200, null, []);
-  await tarea(Q.pulve, 'Calibración de picos', null, 30, []);
+  await tarea(Q.camio, 'Rotación de neumáticos', 10000, null);
+  await tarea(Q.cosech, 'Revisión general', 200, null);
+  await tarea(Q.pulve, 'Calibración de picos', null, 30);
 
-  const mant = async (equipo_id, fecha, tipo, lectura, taller_id, descripcion, costo, tareas) => {
-    const id = await ins('prop_mantenimiento', { equipo_id, fecha, tipo, lectura, taller_id, descripcion, costo_mano_obra: costo, registrado_por: uid });
+  const mant = async (equipo_id, fecha, tipo, lectura, taller_id, descripcion, tareas) => {
+    const id = await ins('prop_mantenimiento', { equipo_id, fecha, tipo, lectura, taller_id, descripcion, registrado_por: uid });
     for (const t of tareas) await client.query(`INSERT INTO prop_mantenimiento_tarea (mantenimiento_id, tarea_id) VALUES ($1,$2)`, [id, t]);
   };
-  await mant(Q.tractor, '2026-10-20', 'preventivo', 1450, T1, 'Cambio de aceite y engrase', 350, [TA.aceite, TA.engrase]);
-  await mant(Q.camio, '2026-09-15', 'preventivo', 41200, T1, 'Cambio de aceite', 200, [TA.aceiteC]);
-  await mant(Q.pulve, '2026-12-01', 'correctivo', 320, null, 'Reparación de la bomba', 1200, []);
+  await mant(Q.tractor, '2026-10-20', 'preventivo', 1450, T1, 'Cambio de aceite y engrase', [TA.aceite, TA.engrase]);
+  await mant(Q.camio, '2026-09-15', 'preventivo', 41200, T1, 'Cambio de aceite', [TA.aceiteC]);
+  await mant(Q.pulve, '2026-12-01', 'correctivo', 320, null, 'Reparación de la bomba', []);
 
   // ── Combustible ──
   const carga = (equipo_id, deposito_id, fecha, litros, lectura, operador_id, lote_id, labor) =>

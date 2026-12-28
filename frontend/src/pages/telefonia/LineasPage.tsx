@@ -15,6 +15,7 @@ import {
   LineasStats,
   CelularLinea,
   HistorialLineaResponse,
+  type EstadoLinea,
 } from '../../services/telefonia/linea.service';
 import { activoService } from '../../services/activos/activo.service';
 import { lugarService, Lugar } from '../../services/activos/lugar.service';
@@ -32,23 +33,17 @@ import {
   ModalCrearEditarPlan,
   ModalCrearCelular,
 } from '../../components/telefonia/modals';
-import {
-  ModalCrearEditarPersonal,
-} from '../../components/organizacion/modals';
+import { ModalCrearEditarPersonal } from '../../components/organizacion/modals';
 import {
   LineasStatsCards,
   LineasFilterBar,
   LineasTable,
   generarReporteLineas,
 } from '../../components/telefonia/lineas';
-import {
-  VscAdd,
-  VscCloudDownload,
-  VscDeviceMobile,
-  VscTag,
-  VscRadioTower,
-  VscOrganization } from 'react-icons/vsc';
+import { VscAdd, VscCloudDownload, VscDeviceMobile, VscTag, VscRadioTower, VscOrganization } from 'react-icons/vsc';
+
 import { Boton } from '../../components/ui/Boton';
+import { comoErrorApp } from '../../utils/errores';
 
 export const LineasPage: React.FC = () => {
   const { showLoading, hideLoading } = useLoading();
@@ -56,7 +51,6 @@ export const LineasPage: React.FC = () => {
   const { tienePermiso } = useAuth();
   const puedeRegistrar = tienePermiso('lineas_registrar');
 
-  // Estados de datos principales
   const [lineas, setLineas] = useState<Linea[]>([]);
   const [telefonias, setTelefonias] = useState<Telefonia[]>([]);
   const [planes, setPlanes] = useState<PlanTelefonia[]>([]);
@@ -74,7 +68,6 @@ export const LineasPage: React.FC = () => {
     total_personal_con_lineas: 0,
   });
 
-  // Filtros
   const [busqueda, setBusqueda] = useState('');
   const debouncedBusqueda = useDebounce(busqueda, 250);
   const [filtroTelefonia, setFiltroTelefonia] = useState<number | ''>('');
@@ -82,7 +75,6 @@ export const LineasPage: React.FC = () => {
   const [vistaTab, setVistaTab] = useState<'todas' | 'activas' | 'disponibles' | 'bajas'>('todas');
   const [error, setError] = useState('');
 
-  // Modales
   const [modalDetalle, setModalDetalle] = useState(false);
   const [modalTransferir, setModalTransferir] = useState(false);
   const [modalCambiarPlan, setModalCambiarPlan] = useState(false);
@@ -100,7 +92,6 @@ export const LineasPage: React.FC = () => {
   const [tabHistorial, setTabHistorial] = useState<'linea' | 'celular'>('linea');
   const [cargandoHistorial, setCargandoHistorial] = useState(false);
 
-  // Estados de formularios modales
   const [transferirData, setTransferirData] = useState({ personal_nuevo_id: '', motivo: '' });
   const [cambiarPlanData, setCambiarPlanData] = useState({ plan_nuevo_id: '', motivo: '' });
   const [cambiarEquipoData, setCambiarEquipoData] = useState({ activo_nuevo_id: '', motivo: '' });
@@ -184,20 +175,19 @@ export const LineasPage: React.FC = () => {
         .catch((err) => {
           console.warn('Carga complementaria de selects:', err);
         });
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       console.error('Error al cargar datos:', err);
       setError(err.message || 'Error al cargar las líneas telefónicas');
       setCargando(false);
     }
   };
 
-  // Ver Detalle
   const abrirModalDetalle = (l: Linea) => {
     setLineaSeleccionada(l);
     setModalDetalle(true);
   };
 
-  // Transferir
   const abrirModalTransferir = (l: Linea) => {
     setLineaSeleccionada(l);
     setTransferirData({
@@ -224,14 +214,14 @@ export const LineasPage: React.FC = () => {
       toast.success('Línea transferida', 'La línea ha sido reasignada al nuevo colaborador');
       setModalTransferir(false);
       cargarDatos();
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       toast.error('Error al transferir', err.message || 'No se pudo transferir la línea');
     } finally {
       hideLoading();
     }
   };
 
-  // Cambiar Plan
   const abrirModalCambiarPlan = (l: Linea) => {
     setLineaSeleccionada(l);
     setCambiarPlanData({
@@ -258,14 +248,14 @@ export const LineasPage: React.FC = () => {
       toast.success('Plan actualizado', 'El plan de la línea ha sido modificado exitosamente');
       setModalCambiarPlan(false);
       cargarDatos();
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       toast.error('Error al cambiar plan', err.message || 'No se pudo cambiar el plan');
     } finally {
       hideLoading();
     }
   };
 
-  // Cambiar Equipo Celular
   const abrirModalCambiarEquipo = (l: Linea) => {
     setLineaSeleccionada(l);
     setCambiarEquipoData({
@@ -294,14 +284,14 @@ export const LineasPage: React.FC = () => {
       toast.success('Equipo actualizado', 'El equipo celular de la línea ha sido cambiado exitosamente');
       setModalCambiarEquipo(false);
       cargarDatos();
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       toast.error('Error al cambiar equipo', err.message || 'No se pudo cambiar el equipo celular');
     } finally {
       hideLoading();
     }
   };
 
-  // Dar de Baja
   const abrirModalBaja = (l: Linea) => {
     setLineaSeleccionada(l);
     setBajaData({
@@ -328,14 +318,14 @@ export const LineasPage: React.FC = () => {
       toast.success('Línea dada de baja', 'La línea ha sido marcada como de baja');
       setModalBaja(false);
       cargarDatos();
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       toast.error('Error al dar de baja', err.message || 'No se pudo dar de baja la línea');
     } finally {
       hideLoading();
     }
   };
 
-  // Historial
   const abrirModalHistorial = async (l: Linea) => {
     setLineaSeleccionada(l);
     setModalHistorial(true);
@@ -345,7 +335,8 @@ export const LineasPage: React.FC = () => {
       const data = await lineaService.getHistorial(l.id);
       setHistorialDetalle(data);
       setHistorialList(data.eventos_linea || []);
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       toast.error('Error al cargar historial', err.message || 'No se pudo cargar el historial');
       setHistorialDetalle(null);
       setHistorialList([]);
@@ -354,7 +345,6 @@ export const LineasPage: React.FC = () => {
     }
   };
 
-  // Edición General
   const abrirModalEdicion = (l: Linea) => {
     setLineaSeleccionada(l);
     setEdicionData({
@@ -382,14 +372,15 @@ export const LineasPage: React.FC = () => {
         activo_id: edicionData.activo_id ? parseInt(edicionData.activo_id) : null,
         personal_id: edicionData.personal_id ? parseInt(edicionData.personal_id) : null,
         plan_id: edicionData.plan_id ? parseInt(edicionData.plan_id) : undefined,
-        estado: (edicionData.estado as any) || undefined,
+        estado: (edicionData.estado as EstadoLinea) || undefined,
         observaciones: edicionData.observaciones.trim() || undefined,
       });
 
       toast.success('Línea actualizada', 'Los datos de la línea han sido actualizados');
       setModalEdicion(false);
       cargarDatos();
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       toast.error('Error al actualizar', err.message || 'No se pudo actualizar la línea');
     } finally {
       hideLoading();
@@ -421,7 +412,8 @@ export const LineasPage: React.FC = () => {
       if (nuevoPlan?.id) {
         setCambiarPlanData((prev) => ({ ...prev, plan_nuevo_id: String(nuevoPlan.id) }));
       }
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       toast.error('Error al crear plan', err.message || 'No se pudo registrar el plan');
     } finally {
       hideLoading();
@@ -430,7 +422,11 @@ export const LineasPage: React.FC = () => {
 
   const handleCrearPersonalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!datosNuevoPersonal.nombre.trim() || !datosNuevoPersonal.departamento.trim() || !datosNuevoPersonal.cargo.trim()) {
+    if (
+      !datosNuevoPersonal.nombre.trim() ||
+      !datosNuevoPersonal.departamento.trim() ||
+      !datosNuevoPersonal.cargo.trim()
+    ) {
       toast.error('Campos requeridos', 'Por favor completa el nombre, departamento y cargo');
       return;
     }
@@ -453,7 +449,8 @@ export const LineasPage: React.FC = () => {
         setTransferirData((prev) => ({ ...prev, personal_nuevo_id: String(nuevoPersonal.id) }));
         setEdicionData((prev) => ({ ...prev, personal_id: String(nuevoPersonal.id) }));
       }
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       toast.error('Error al registrar personal', err.message || 'No se pudo registrar el colaborador');
     } finally {
       hideLoading();
@@ -516,7 +513,8 @@ export const LineasPage: React.FC = () => {
         setCambiarEquipoData((prev) => ({ ...prev, activo_nuevo_id: String(nuevoActivo.id) }));
         setEdicionData((prev) => ({ ...prev, activo_id: String(nuevoActivo.id) }));
       }
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       toast.error('Error al registrar celular', err.message || 'No se pudo crear el celular');
     } finally {
       hideLoading();
@@ -557,7 +555,20 @@ export const LineasPage: React.FC = () => {
 
   return (
     <div className="space-y-6 font-fruitela">
-      <EncabezadoPagina icono={VscDeviceMobile} titulo="Líneas y Telefonía Móvil" descripcion="Gestión integral de líneas celulares, planes corporativos y asignación de colaboradores" regresarA="/admin/panel" acciones={puedeRegistrar ? <Link to="/admin/lineas/registrar" className="btn btn-md btn-primary"><VscAdd className="h-4 w-4" /><span>Nueva Línea</span></Link> : undefined} />
+      <EncabezadoPagina
+        icono={VscDeviceMobile}
+        titulo="Líneas y Telefonía Móvil"
+        descripcion="Gestión integral de líneas celulares, planes corporativos y asignación de colaboradores"
+        regresarA="/admin/panel"
+        acciones={
+          puedeRegistrar ? (
+            <Link to="/admin/lineas/registrar" className="btn btn-md btn-primary">
+              <VscAdd className="h-4 w-4" />
+              <span>Nueva línea</span>
+            </Link>
+          ) : undefined
+        }
+      />
 
       {error && (
         <div className="rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-xs text-red-600 dark:text-red-400">
@@ -565,54 +576,36 @@ export const LineasPage: React.FC = () => {
         </div>
       )}
 
-      {/* Tarjetas de Estadísticas */}
       {cargando ? <SkeletonStats /> : <LineasStatsCards stats={stats} />}
 
-      {/* Accesos rápidos */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           {tienePermiso('celulares') && (
-          <Link
-            to="/admin/lineas/celulares"
-            className="btn btn-sm btn-secondary"
-          >
-            <VscDeviceMobile className="w-4 h-4 text-primary" />
-            <span>Celulares</span>
-          </Link>
+            <Link to="/admin/lineas/celulares" className="btn btn-sm btn-secondary">
+              <VscDeviceMobile className="w-4 h-4 text-primary" />
+              <span>Celulares</span>
+            </Link>
           )}
-          <Link
-            to="/admin/lineas/planes"
-            className="btn btn-sm btn-secondary"
-          >
+          <Link to="/admin/lineas/planes" className="btn btn-sm btn-secondary">
             <VscTag className="w-4 h-4 text-emerald-600" />
             <span>Planes</span>
           </Link>
-          <Link
-            to="/admin/lineas/telefonias"
-            className="btn btn-sm btn-secondary"
-          >
+          <Link to="/admin/lineas/telefonias" className="btn btn-sm btn-secondary">
             <VscRadioTower className="w-4 h-4 text-amber-500" />
             <span>Telefonías</span>
           </Link>
-          <Link
-            to="/admin/personal"
-            className="btn btn-sm btn-secondary"
-          >
+          <Link to="/admin/personal" className="btn btn-sm btn-secondary">
             <VscOrganization className="w-4 h-4 text-indigo-500" />
             <span>Personal</span>
           </Link>
         </div>
 
-        <Boton
-          onClick={descargarReporte}
-          variante="soft" tamano="sm"
-        >
+        <Boton onClick={descargarReporte} variante="soft" tamano="sm">
           <VscCloudDownload className="w-4 h-4" />
           <span>Exportar CSV</span>
         </Boton>
       </div>
 
-      {/* Barra de Filtros */}
       <LineasFilterBar
         vistaTab={vistaTab}
         onTabChange={setVistaTab}
@@ -631,7 +624,6 @@ export const LineasPage: React.FC = () => {
         onEstadoChange={setFiltroEstado}
       />
 
-      {/* Tabla de Líneas */}
       {cargando ? (
         <SkeletonTabla filas={8} columnas={7} />
       ) : (
@@ -647,13 +639,7 @@ export const LineasPage: React.FC = () => {
         />
       )}
 
-
-      {/* Modales de Línea */}
-      <ModalDetalleLinea
-        isOpen={modalDetalle}
-        linea={lineaSeleccionada}
-        onClose={() => setModalDetalle(false)}
-      />
+      <ModalDetalleLinea isOpen={modalDetalle} linea={lineaSeleccionada} onClose={() => setModalDetalle(false)} />
 
       <ModalTransferirLinea
         isOpen={modalTransferir}
@@ -718,7 +704,6 @@ export const LineasPage: React.FC = () => {
         onClose={() => setModalEdicion(false)}
       />
 
-      {/* Modales de Creación Rápida */}
       <ModalCrearEditarPlan
         isOpen={modalNuevoPlan}
         telefonias={telefonias}

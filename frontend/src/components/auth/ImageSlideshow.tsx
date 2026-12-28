@@ -7,19 +7,16 @@ const FUNDIDO_MS = 1800;
 interface Props {
   imagenes: string[];
   intervaloMs?: number;
-  /** Contenido que se dibuja encima (textos, etc.) */
   children?: React.ReactNode;
   className?: string;
 }
 
-/** Fotos que se funden entre sí, con puntos para elegir una. Sin fotos muestra un fondo verde liso. */
 export const ImageSlideshow: React.FC<Props> = ({ imagenes, intervaloMs = 5500, children, className = '' }) => {
   const [actual, setActual] = useState(0);
   const [anterior, setAnterior] = useState<number | null>(null);
   const reducido = usePrefersReducedMotion();
   const limpiar = useRef<number>();
 
-  // La foto nueva aparece (fundido) ENCIMA de la anterior, que se queda opaca debajo: así no hay parpadeo oscuro a mitad de camino.
   const ir = useCallback(
     (destino: number) => {
       if (destino === actual) return;
@@ -28,7 +25,7 @@ export const ImageSlideshow: React.FC<Props> = ({ imagenes, intervaloMs = 5500, 
       window.clearTimeout(limpiar.current);
       limpiar.current = window.setTimeout(() => setAnterior(null), FUNDIDO_MS + 100);
     },
-    [actual]
+    [actual],
   );
 
   useEffect(() => {
@@ -51,7 +48,11 @@ export const ImageSlideshow: React.FC<Props> = ({ imagenes, intervaloMs = 5500, 
             alt=""
             aria-hidden="true"
             className={`absolute inset-0 h-full w-full object-cover ${esActual ? 'z-20 scale-105 opacity-100' : esAnterior ? 'z-10 scale-105 opacity-100' : 'z-0 scale-100 opacity-0'}`}
-            style={esActual && !reducido ? { transition: `opacity ${FUNDIDO_MS}ms ease-in-out, transform 6000ms ease-out` } : undefined}
+            style={
+              esActual && !reducido
+                ? { transition: `opacity ${FUNDIDO_MS}ms ease-in-out, transform 6000ms ease-out` }
+                : undefined
+            }
           />
         );
       })}

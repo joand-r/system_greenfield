@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { ModalBase } from '../../ui/ModalBase';
 import { CampoFormulario } from '../../ui/CampoFormulario';
 import type { ConfigCatalogo } from './config';
-import type { ItemCatalogo } from '../types';
+import type { ItemCatalogo } from '../types';
+
 import { Boton } from '../../ui/Boton';
 
 interface Props {
@@ -13,7 +14,6 @@ interface Props {
   onGuardar: (d: Partial<ItemCatalogo>) => void;
 }
 
-/** Modal único para crear o editar un elemento de cualquier catálogo */
 export const ModalCatalogo: React.FC<Props> = ({ isOpen, config, item, onClose, onGuardar }) => {
   const [form, setForm] = useState<Record<string, string>>({});
   const [estado, setEstado] = useState<'ACTIVO' | 'INACTIVO'>('ACTIVO');
@@ -47,17 +47,30 @@ export const ModalCatalogo: React.FC<Props> = ({ isOpen, config, item, onClose, 
       onSubmit={enviar}
       pie={
         <>
-          <Boton type="button" onClick={onClose} variante="secondary">Cancelar</Boton>
-          <Boton type="submit">{item ? 'Guardar cambios' : 'Registrar'}</Boton>
+          <Boton type="button" onClick={onClose} variante="secondary">
+            Cancelar
+          </Boton>
+          <Boton type="submit">Guardar</Boton>
         </>
       }
     >
       {config.campos.map((c) => (
         <CampoFormulario key={c.clave} etiqueta={c.etiqueta} requerido={c.requerido} error={errores[c.clave]}>
           {c.larga ? (
-            <textarea rows={3} className="campo resize-none" placeholder={c.placeholder} value={form[c.clave] || ''} onChange={(e) => setForm({ ...form, [c.clave]: e.target.value })} />
+            <textarea
+              rows={3}
+              className="campo resize-none"
+              placeholder={c.placeholder}
+              value={form[c.clave] || ''}
+              onChange={(e) => setForm({ ...form, [c.clave]: e.target.value })}
+            />
           ) : (
-            <input className="campo" placeholder={c.placeholder} value={form[c.clave] || ''} onChange={(e) => setForm({ ...form, [c.clave]: e.target.value })} />
+            <input
+              className="campo"
+              placeholder={c.placeholder}
+              value={form[c.clave] || ''}
+              onChange={(e) => setForm({ ...form, [c.clave]: e.target.value })}
+            />
           )}
         </CampoFormulario>
       ))}

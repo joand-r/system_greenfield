@@ -1,21 +1,19 @@
 import { jsPDF } from 'jspdf';
 import { pintarRecibo, RECIBO_ALTO_MM, RECIBO_ANCHO_MM, type DatosRecibo } from './reciboCanvas';
 
-/** Resolución de impresión: ~300 ppp a lo ancho del recibo */
 const ANCHO_IMPRESION_PX = 2480;
 
-/**
- * Impresión fija en MEDIA CARTA: hoja carta vertical (215,9 × 279,4 mm) con el recibo en la mitad de arriba,
- * reducido para caber con un pequeño margen y centrado en esa mitad.
- */
 const HOJA_MM: [number, number] = [215.9, 279.4];
 const ZONA_ALTO_MM = HOJA_MM[1] / 2;
 const MARGEN_MM = 5;
 export const FORMATO_IMPRESION_TEXTO = 'Media carta · hoja carta, mitad de arriba';
 
-/** Dónde queda el recibo en la hoja (mm) */
 const colocacion = () => {
-  const k = Math.min((HOJA_MM[0] - MARGEN_MM * 2) / RECIBO_ANCHO_MM, (ZONA_ALTO_MM - MARGEN_MM * 2) / RECIBO_ALTO_MM, 1);
+  const k = Math.min(
+    (HOJA_MM[0] - MARGEN_MM * 2) / RECIBO_ANCHO_MM,
+    (ZONA_ALTO_MM - MARGEN_MM * 2) / RECIBO_ALTO_MM,
+    1,
+  );
   const w = RECIBO_ANCHO_MM * k;
   const h = RECIBO_ALTO_MM * k;
   return { w, h, x: (HOJA_MM[0] - w) / 2, y: (ZONA_ALTO_MM - h) / 2 };
@@ -29,7 +27,6 @@ const lienzoDeImpresion = async (datos: DatosRecibo): Promise<HTMLCanvasElement>
 
 export const nombreArchivoRecibo = (datos: DatosRecibo): string => `Recibo Nº ${datos.numero ?? 'sin número'}.pdf`;
 
-/** Descarga el recibo en PDF con la misma colocación que tiene al imprimirlo (media carta) */
 export const descargarReciboPdf = async (datos: DatosRecibo): Promise<void> => {
   const c = colocacion();
   const canvas = await lienzoDeImpresion(datos);
@@ -38,7 +35,6 @@ export const descargarReciboPdf = async (datos: DatosRecibo): Promise<void> => {
   doc.save(nombreArchivoRecibo(datos));
 };
 
-/** Abre el cuadro de impresión con el recibo en la mitad de arriba de una hoja carta */
 export const imprimirRecibo = async (datos: DatosRecibo): Promise<void> => {
   const c = colocacion();
   const canvas = await lienzoDeImpresion(datos);

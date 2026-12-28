@@ -5,7 +5,7 @@ import { SuperadminRepository } from '../repositories/superadmin.repository';
 export class SuperadminService {
   constructor(private readonly superadminRepository: SuperadminRepository) {}
 
-  async obtenerBitacora(params: any) {
+  async obtenerBitacora(params: Parameters<SuperadminRepository['getBitacora']>[0]) {
     return this.superadminRepository.getBitacora(params);
   }
 
@@ -25,17 +25,13 @@ export class SuperadminService {
     return this.superadminRepository.getRoles();
   }
 
-  /** Personal que se puede vincular a un usuario (con el usuario que ya lo tiene, si hay) */
   obtenerPersonal() {
     return this.superadminRepository.getPersonal();
   }
 
-  /**
-   * Toda cuenta se une a una persona de Personal: de ahí sale el nombre del usuario (no se escribe aparte).
-   * Una ficha de Personal solo se vincula a un usuario.
-   */
   private async personaElegida(personalId: number | null | undefined, usuarioId?: number) {
-    if (!personalId) throw new BadRequestException('Elige a la persona (Personal): de ahí se toma el nombre del usuario');
+    if (!personalId)
+      throw new BadRequestException('Elige a la persona (Personal): de ahí se toma el nombre del usuario');
     const persona = await this.superadminRepository.personalPorId(Number(personalId));
     if (!persona) throw new BadRequestException('La persona elegida no existe');
     const otro = await this.superadminRepository.usuarioDePersonal(Number(personalId));
@@ -45,15 +41,19 @@ export class SuperadminService {
     return { id: Number(personalId), nombre: persona.nombre as string };
   }
 
-  /** Acceso del usuario: correo Y usuario son obligatorios; cualquiera de los dos sirve para entrar con la misma contraseña */
-  private normalizarAcceso(data: { email?: string | null; usuario?: string | null; password?: string }, exigirClave: boolean) {
+  private normalizarAcceso(
+    data: { email?: string | null; usuario?: string | null; password?: string },
+    exigirClave: boolean,
+  ) {
     const email = data.email?.trim().toLowerCase() || '';
     const usuario = data.usuario?.trim().toLowerCase() || '';
     if (!email) throw new BadRequestException('Escribe el correo del usuario');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new BadRequestException('El correo no es válido');
     if (!usuario) throw new BadRequestException('Escribe el nombre de usuario');
     if (!/^[a-z0-9._-]{3,40}$/.test(usuario)) {
-      throw new BadRequestException('El usuario debe tener de 3 a 40 caracteres: letras, números, punto, guion o guion bajo');
+      throw new BadRequestException(
+        'El usuario debe tener de 3 a 40 caracteres: letras, números, punto, guion o guion bajo',
+      );
     }
     const clave = data.password?.trim() || '';
     if (exigirClave && !clave) throw new BadRequestException('La contraseña es obligatoria');
@@ -61,7 +61,11 @@ export class SuperadminService {
     return { email, usuario };
   }
 
-  async crearUsuario(data: { email: string; usuario: string; password: string; rol_id: number; personal_id: number }, usuarioId?: number, ip?: string) {
+  async crearUsuario(
+    data: { email: string; usuario: string; password: string; rol_id: number; personal_id: number },
+    _usuarioId?: number,
+    _ip?: string,
+  ) {
     if (!data.rol_id) throw new BadRequestException('El rol es requerido');
     const { email, usuario } = this.normalizarAcceso(data, true);
 
@@ -73,10 +77,21 @@ export class SuperadminService {
     }
 
     const persona = await this.personaElegida(data.personal_id);
-    return this.superadminRepository.crearUsuario({ ...data, nombre: persona.nombre, email, usuario, personal_id: persona.id });
+    return this.superadminRepository.crearUsuario({
+      ...data,
+      nombre: persona.nombre,
+      email,
+      usuario,
+      personal_id: persona.id,
+    });
   }
 
-  async actualizarUsuario(id: number, data: { email: string; usuario: string; password?: string; rol_id: number; personal_id: number }, usuarioId?: number, ip?: string) {
+  async actualizarUsuario(
+    id: number,
+    data: { email: string; usuario: string; password?: string; rol_id: number; personal_id: number },
+    _usuarioId?: number,
+    _ip?: string,
+  ) {
     if (!data.rol_id) throw new BadRequestException('El rol es requerido');
     const { email, usuario } = this.normalizarAcceso(data, false);
 
@@ -88,7 +103,13 @@ export class SuperadminService {
     }
 
     const persona = await this.personaElegida(data.personal_id, id);
-    const updated = await this.superadminRepository.actualizarUsuario(id, { ...data, nombre: persona.nombre, email, usuario, personal_id: persona.id });
+    const updated = await this.superadminRepository.actualizarUsuario(id, {
+      ...data,
+      nombre: persona.nombre,
+      email,
+      usuario,
+      personal_id: persona.id,
+    });
     if (!updated) {
       throw new NotFoundException('Usuario no encontrado');
     }

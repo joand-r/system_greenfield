@@ -1,9 +1,20 @@
-import { IsBoolean, IsDateString, IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Matches, MaxLength, Min } from 'class-validator';
+import {
+  IsBoolean,
+  IsDateString,
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 const PERIODO = /^[0-9]{4}-(0[1-9]|1[0-2])$/;
 const MSG_PERIODO = 'El mes debe tener el formato AAAA-MM';
 
-/** Lo que llena el responsable al registrar un gasto */
 export class CrearGastoDto {
   @IsInt({ message: 'Elige la caja' })
   caja_id: number;
@@ -14,7 +25,6 @@ export class CrearGastoDto {
   @IsInt({ message: 'Elige el tipo de gasto' })
   tipo_gasto_id: number;
 
-  /** Solo se piden en los tipos de gasto que lo indican */
   @IsOptional()
   @IsString()
   @MaxLength(120)
@@ -34,29 +44,24 @@ export class CrearGastoDto {
   @Min(0.01, { message: 'El monto debe ser mayor a cero' })
   monto: number;
 
-  /** Qué constancia respalda el gasto: una factura, o un recibo (del proveedor o generado por la empresa) */
   @IsIn(['FACTURA', 'RECIBO'], { message: 'Elige el tipo de constancia: factura o recibo' })
   tipo_constancia: 'FACTURA' | 'RECIBO';
 
-  /** Obligatorio cuando la constancia es FACTURA */
   @IsOptional()
   @IsString()
   @MaxLength(40)
   factura_numero?: string;
 
-  /** Con RECIBO: el número del recibo que dio el proveedor. Si no lo trae, la empresa genera uno para que lo lleve impreso */
   @IsOptional()
   @IsString()
   @MaxLength(40)
   recibo_numero?: string;
 
-  /** Solo para el recibo generado: lo que va en "Por concepto de" (si no se escribe, se usa el detalle del gasto) */
   @IsOptional()
   @IsString()
   @MaxLength(200)
   recibo_concepto?: string;
 
-  /** Solo para el recibo generado: forma de pago (se pueden combinar efectivo, cheque y banco; deben sumar el monto) */
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
@@ -82,7 +87,6 @@ export class CrearGastoDto {
   @MaxLength(60)
   pago_banco_nombre?: string;
 
-  /** Id de la fila de `caja_aprobador` (quién de los designados aprobó). Obligatorio si el monto supera el límite */
   @IsOptional()
   @IsInt()
   aprobador_id?: number;
@@ -95,7 +99,6 @@ export class AnularGastoDto {
   motivo: string;
 }
 
-/** Reposición mensual (Caja) */
 export class CrearReposicionDto {
   @IsInt({ message: 'Elige la caja' })
   caja_id: number;
@@ -103,7 +106,6 @@ export class CrearReposicionDto {
   @Matches(PERIODO, { message: MSG_PERIODO })
   periodo: string;
 
-  /** Si no se envía, se repone la suma de los gastos pendientes */
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0.01, { message: 'El monto debe ser mayor a cero' })
@@ -115,7 +117,6 @@ export class CrearReposicionDto {
   nota?: string;
 }
 
-/** Gestión: cajas, aprobadores y tipos de gasto */
 export class CajaDto {
   @IsString()
   @IsNotEmpty({ message: 'El nombre es obligatorio' })

@@ -1,11 +1,26 @@
-import { Controller, Get, Put, Post, Delete, Body, Param, Query, ParseIntPipe, UseGuards, Req, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Put,
+  Post,
+  Delete,
+  Body,
+  Param,
+  Query,
+  ParseIntPipe,
+  UseGuards,
+  Req,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
 import { PermisosService } from '../services/permisos.service';
 import { JwtAuthGuard } from '@/common/guards/jwt-auth.guard';
 import { RolesGuard } from '@/common/guards/roles.guard';
 import { Roles } from '@/common/decorators/roles.decorator';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
+import { UsuarioActual } from '@/common/tipos/usuario';
+import type { Request } from 'express';
 
-/** Matriz de permisos: solo el Administrador (superadmin) puede verla y cambiarla. */
 @Controller('superadmin/permisos')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles('Administrador')
@@ -17,7 +32,6 @@ export class PermisosController {
     return this.permisos.matrizRoles();
   }
 
-  /** ?q=texto → hasta 8 usuarios que coinciden por nombre o correo */
   @Get('usuarios')
   buscarUsuarios(@Query('q') q: string) {
     return this.permisos.buscarUsuarios(q);
@@ -33,20 +47,19 @@ export class PermisosController {
     @Param('rolId', ParseIntPipe) rolId: number,
     @Param('clave') clave: string,
     @Body() body: { acceso: boolean },
-    @CurrentUser() user: any,
-    @Req() req: any,
+    @CurrentUser() user: UsuarioActual,
+    @Req() req: Request,
   ) {
     return this.permisos.fijarPermisoRol(rolId, clave, body.acceso === true, user.id, req.ip);
   }
 
-  /** acceso: true | false = excepción del usuario; null = volver a heredar del rol */
   @Put('usuarios/:usuarioId/:clave')
   fijarUsuario(
     @Param('usuarioId', ParseIntPipe) usuarioId: number,
     @Param('clave') clave: string,
     @Body() body: { acceso: boolean | null },
-    @CurrentUser() user: any,
-    @Req() req: any,
+    @CurrentUser() user: UsuarioActual,
+    @Req() req: Request,
   ) {
     const acceso = body.acceso === null || body.acceso === undefined ? null : body.acceso === true;
     return this.permisos.fijarPermisoUsuario(usuarioId, clave, acceso, user.id, req.ip);
@@ -56,14 +69,14 @@ export class PermisosController {
   @HttpCode(HttpStatus.CREATED)
   crearRol(
     @Body() body: { nombre: string; descripcion?: string; copiar_de?: number },
-    @CurrentUser() user: any,
-    @Req() req: any,
+    @CurrentUser() user: UsuarioActual,
+    @Req() req: Request,
   ) {
     return this.permisos.crearRol(body.nombre, body.descripcion, body.copiar_de, user.id, req.ip);
   }
 
   @Delete('roles/:rolId')
-  eliminarRol(@Param('rolId', ParseIntPipe) rolId: number, @CurrentUser() user: any, @Req() req: any) {
+  eliminarRol(@Param('rolId', ParseIntPipe) rolId: number, @CurrentUser() user: UsuarioActual, @Req() req: Request) {
     return this.permisos.eliminarRol(rolId, user.id, req.ip);
   }
 }

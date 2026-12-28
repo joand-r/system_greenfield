@@ -1,7 +1,6 @@
 import React from 'react';
 import { Skeleton } from './Skeleton';
 
-/** Contenedor accesible: anuncia "cargando" a lectores de pantalla */
 const Carga: React.FC<{ className?: string; children: React.ReactNode }> = ({ className = '', children }) => (
   <div role="status" aria-busy="true" aria-label="Cargando" className={className}>
     {children}
@@ -10,16 +9,25 @@ const Carga: React.FC<{ className?: string; children: React.ReactNode }> = ({ cl
 
 const ANCHOS = ['w-3/4', 'w-1/2', 'w-2/3', 'w-5/6', 'w-1/3', 'w-3/5'];
 
-/** Tabla de datos: encabezado + filas (para todos los listados) */
-export const SkeletonTabla: React.FC<{ filas?: number; columnas?: number; className?: string; /** true si ya va dentro de un contenedor con borde */ sinMarco?: boolean }> = ({ filas = 8, columnas = 5, className = '', sinMarco = false }) => (
-  <Carga className={`overflow-hidden ${sinMarco ? '' : 'rounded-xl border border-stroke bg-white dark:border-stroke-dark dark:bg-dark'} ${className}`}>
+export const SkeletonTabla: React.FC<{ filas?: number; columnas?: number; className?: string; sinMarco?: boolean }> = ({
+  filas = 8,
+  columnas = 5,
+  className = '',
+  sinMarco = false,
+}) => (
+  <Carga
+    className={`overflow-hidden ${sinMarco ? '' : 'rounded-xl border border-stroke bg-white dark:border-stroke-dark dark:bg-dark'} ${className}`}
+  >
     <div className="flex gap-4 border-b border-stroke bg-gray-light/60 px-4 py-3 dark:border-stroke-dark dark:bg-white/[0.03]">
       {Array.from({ length: columnas }, (_, c) => (
         <Skeleton key={c} className="h-3 flex-1" />
       ))}
     </div>
     {Array.from({ length: filas }, (_, f) => (
-      <div key={f} className="flex items-center gap-4 border-b border-stroke px-4 py-3.5 last:border-b-0 dark:border-stroke-dark">
+      <div
+        key={f}
+        className="flex items-center gap-4 border-b border-stroke px-4 py-3.5 last:border-b-0 dark:border-stroke-dark"
+      >
         {Array.from({ length: columnas }, (_, c) => (
           <div key={c} className="flex-1">
             <Skeleton className={`h-3.5 ${c === 0 ? 'w-3/4' : ANCHOS[(f + c) % ANCHOS.length]}`} />
@@ -30,8 +38,10 @@ export const SkeletonTabla: React.FC<{ filas?: number; columnas?: number; classN
   </Carga>
 );
 
-/** Tarjetas de resumen / estadísticas */
-export const SkeletonStats: React.FC<{ cantidad?: number; className?: string }> = ({ cantidad = 4, className = '' }) => (
+export const SkeletonStats: React.FC<{ cantidad?: number; className?: string }> = ({
+  cantidad = 4,
+  className = '',
+}) => (
   <Carga className={`grid grid-cols-2 gap-4 lg:grid-cols-4 ${className}`}>
     {Array.from({ length: cantidad }, (_, i) => (
       <div key={i} className="rounded-xl border border-stroke bg-white p-4 dark:border-stroke-dark dark:bg-dark">
@@ -42,8 +52,11 @@ export const SkeletonStats: React.FC<{ cantidad?: number; className?: string }> 
   </Carga>
 );
 
-/** Cuadrícula de tarjetas con foto (activos, vehículos, lugares) */
-export const SkeletonTarjetas: React.FC<{ cantidad?: number; conImagen?: boolean; className?: string }> = ({ cantidad = 6, conImagen = true, className = '' }) => (
+export const SkeletonTarjetas: React.FC<{ cantidad?: number; conImagen?: boolean; className?: string }> = ({
+  cantidad = 6,
+  conImagen = true,
+  className = '',
+}) => (
   <Carga className={`grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 ${className}`}>
     {Array.from({ length: cantidad }, (_, i) => (
       <div key={i} className="rounded-2xl border border-stroke bg-white p-3 dark:border-stroke-dark dark:bg-dark">
@@ -55,8 +68,11 @@ export const SkeletonTarjetas: React.FC<{ cantidad?: number; conImagen?: boolean
   </Carga>
 );
 
-/** Formulario: etiquetas y campos */
-export const SkeletonFormulario: React.FC<{ campos?: number; columnas?: 1 | 2; className?: string }> = ({ campos = 6, columnas = 2, className = '' }) => (
+export const SkeletonFormulario: React.FC<{ campos?: number; columnas?: 1 | 2; className?: string }> = ({
+  campos = 6,
+  columnas = 2,
+  className = '',
+}) => (
   <Carga className={`grid gap-5 ${columnas === 2 ? 'sm:grid-cols-2' : ''} ${className}`}>
     {Array.from({ length: campos }, (_, i) => (
       <div key={i}>
@@ -67,8 +83,11 @@ export const SkeletonFormulario: React.FC<{ campos?: number; columnas?: 1 | 2; c
   </Carga>
 );
 
-/** Línea de tiempo (historiales) */
-export const SkeletonTimeline: React.FC<{ items?: number; className?: string; tono?: 'auto' | 'oscuro' }> = ({ items = 4, className = '', tono = 'auto' }) => (
+export const SkeletonTimeline: React.FC<{ items?: number; className?: string; tono?: 'auto' | 'oscuro' }> = ({
+  items = 4,
+  className = '',
+  tono = 'auto',
+}) => (
   <Carga className={`space-y-6 ${className}`}>
     {Array.from({ length: items }, (_, i) => (
       <div key={i} className="flex gap-4">
@@ -86,8 +105,11 @@ export const SkeletonTimeline: React.FC<{ items?: number; className?: string; to
   </Carga>
 );
 
-/** Listado típico: barra de búsqueda + tabla (lo más usado en el sistema) */
-export const SkeletonListado: React.FC<{ filas?: number; columnas?: number; conStats?: boolean }> = ({ filas = 8, columnas = 5, conStats = false }) => (
+export const SkeletonListado: React.FC<{ filas?: number; columnas?: number; conStats?: boolean }> = ({
+  filas = 8,
+  columnas = 5,
+  conStats = false,
+}) => (
   <div className="space-y-5">
     {conStats && <SkeletonStats />}
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -98,7 +120,6 @@ export const SkeletonListado: React.FC<{ filas?: number; columnas?: number; conS
   </div>
 );
 
-/** Página completa (título + contenido): para rutas que cargan de golpe */
 export const SkeletonPagina: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
   <div className="mx-auto w-full max-w-7xl space-y-6">
     <div className="space-y-2">
@@ -109,7 +130,6 @@ export const SkeletonPagina: React.FC<{ children?: React.ReactNode }> = ({ child
   </div>
 );
 
-/** Estructura completa de la app (menú lateral + barra superior + página): mientras se verifica la sesión */
 export const SkeletonAplicacion: React.FC = () => (
   <div role="status" aria-busy="true" aria-label="Cargando" className="flex min-h-screen bg-gray-light dark:bg-black">
     <aside className="m-4 hidden w-52 shrink-0 flex-col gap-4 rounded-3xl bg-white p-4 dark:bg-dark md:flex">

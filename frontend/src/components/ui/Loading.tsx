@@ -1,12 +1,10 @@
 import React from 'react';
 
 interface Props {
-  /** "pantalla": cubre toda la pantalla (guardar, borrar, portada). "bloque": ocupa solo su espacio dentro de una tarjeta. */
   variante?: 'pantalla' | 'bloque';
   mensaje?: string;
 }
 
-/** Anillo verde: gira, y con "reducir movimiento" solo late suavemente */
 const Anillo: React.FC = () => (
   <span className="relative flex h-12 w-12 items-center justify-center" aria-hidden="true">
     <span className="absolute inset-0 rounded-full border-4 border-primary/15 dark:border-white/15" />
@@ -16,10 +14,6 @@ const Anillo: React.FC = () => (
   </span>
 );
 
-/**
- * Indicador de carga con el mismo estilo de las tarjetas del sistema.
- * Para listados y paneles se siguen usando los skeletons; este se usa al guardar/borrar, al abrir la portada y en bloques cortos.
- */
 export const Loading: React.FC<Props> = ({ variante = 'pantalla', mensaje = 'Cargando' }) => {
   const contenido = (
     <div role="status" aria-live="polite" className="flex flex-col items-center gap-3 font-fruitela">

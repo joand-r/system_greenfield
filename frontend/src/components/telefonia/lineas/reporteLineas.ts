@@ -1,15 +1,13 @@
-import { Linea, getNombreEstadoLinea } from "@/services/telefonia/linea.service";
+import { Linea, getNombreEstadoLinea } from '@/services/telefonia/linea.service';
+import { escaparHtml as esc } from '@/utils/html';
 
 export const generarReporteLineas = (lineas: Linea[]) => {
-  const ventana = window.open("", "_blank");
+  const ventana = window.open('', '_blank');
   if (!ventana) return;
 
-  const lineasActivas = lineas.filter((l) => l.estado === "ACTIVA");
-  const lineasConCosto = lineas.filter((l) => l.estado !== "BAJA");
-  const costoTotalFacturado = lineasConCosto.reduce(
-    (acc, l) => acc + parseFloat(String(l.plan_costo || 0)),
-    0
-  );
+  const lineasActivas = lineas.filter((l) => l.estado === 'ACTIVA');
+  const lineasConCosto = lineas.filter((l) => l.estado !== 'BAJA');
+  const costoTotalFacturado = lineasConCosto.reduce((acc, l) => acc + parseFloat(String(l.plan_costo || 0)), 0);
   const totalConEquipo = lineas.filter((l) => l.activo_id || l.celular_codigo).length;
   const totalSoloChip = lineas.length - totalConEquipo;
 
@@ -21,24 +19,27 @@ export const generarReporteLineas = (lineas: Linea[]) => {
     }
 
     if (l.celular_imei_asignado) {
-      const isDual = l.celular_imei_1 && l.celular_imei_2 && l.celular_imei_2.trim() !== "";
-      const slotTag = isDual && l.sim_slot ? ` <span style="color: #6b7280; font-size: 7.5px; font-weight: normal;">(SIM ${l.sim_slot})</span>` : "";
-      return `<span style="font-family: monospace; font-size: 9px; font-weight: 700; color: #111827;">${l.celular_imei_asignado}</span>${slotTag}`;
+      const isDual = l.celular_imei_1 && l.celular_imei_2 && l.celular_imei_2.trim() !== '';
+      const slotTag =
+        isDual && l.sim_slot
+          ? ` <span style="color: #6b7280; font-size: 7.5px; font-weight: normal;">(SIM ${esc(l.sim_slot)})</span>`
+          : '';
+      return `<span style="font-family: monospace; font-size: 9px; font-weight: 700; color: #111827;">${esc(l.celular_imei_asignado)}</span>${slotTag}`;
     }
 
-    const imei1 = l.celular_imei_1 ? l.celular_imei_1.trim() : "";
-    const imei2 = l.celular_imei_2 ? l.celular_imei_2.trim() : "";
+    const imei1 = l.celular_imei_1 ? l.celular_imei_1.trim() : '';
+    const imei2 = l.celular_imei_2 ? l.celular_imei_2.trim() : '';
 
     if (imei1 && imei2 && l.activo_id) {
       const key = String(l.activo_id);
       const currentSlot = (slotTracker.get(key) || 0) + 1;
       slotTracker.set(key, currentSlot);
       const imeiAsignado = currentSlot === 2 ? imei2 : imei1;
-      return `<span style="font-family: monospace; font-size: 9px; font-weight: 700; color: #111827;">${imeiAsignado}</span> <span style="color: #6b7280; font-size: 7.5px; font-weight: normal;">(SIM ${currentSlot})</span>`;
+      return `<span style="font-family: monospace; font-size: 9px; font-weight: 700; color: #111827;">${esc(imeiAsignado)}</span> <span style="color: #6b7280; font-size: 7.5px; font-weight: normal;">(SIM ${currentSlot})</span>`;
     }
 
     if (imei1) {
-      return `<span style="font-family: monospace; font-size: 9px; font-weight: 700; color: #111827;">${imei1}</span>`;
+      return `<span style="font-family: monospace; font-size: 9px; font-weight: 700; color: #111827;">${esc(imei1)}</span>`;
     }
 
     return '<span style="color: #9ca3af; font-style: italic;">S/I</span>';
@@ -89,8 +90,8 @@ export const generarReporteLineas = (lineas: Linea[]) => {
           <div class="subtitle">Reporte de Inventario de Líneas Telefónicas, Planes y Asignación de IMEI</div>
         </div>
         <div class="meta-box">
-          <div><strong>Fecha de emisión:</strong> ${new Date().toLocaleDateString("es-BO", { year: "numeric", month: "long", day: "numeric" })}</div>
-          <div><strong>Hora:</strong> ${new Date().toLocaleTimeString("es-BO", { hour: "2-digit", minute: "2-digit" })}</div>
+          <div><strong>Fecha de emisión:</strong> ${new Date().toLocaleDateString('es-BO', { year: 'numeric', month: 'long', day: 'numeric' })}</div>
+          <div><strong>Hora:</strong> ${new Date().toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' })}</div>
         </div>
       </div>
 
@@ -104,7 +105,7 @@ export const generarReporteLineas = (lineas: Linea[]) => {
           <div class="stat-label">Líneas Activas</div>
         </div>
         <div class="stat-card">
-          <div class="stat-number" style="color: #0369a1;">${lineas.filter((l) => l.estado === "DISPONIBLE").length}</div>
+          <div class="stat-number" style="color: #0369a1;">${lineas.filter((l) => l.estado === 'DISPONIBLE').length}</div>
           <div class="stat-label">Disponibles Stock</div>
         </div>
         <div class="stat-card">
@@ -141,20 +142,20 @@ export const generarReporteLineas = (lineas: Linea[]) => {
               (l, idx) => `
             <tr>
               <td style="text-align: center; color: #6b7280; font-size: 8px;">${idx + 1}</td>
-              <td style="font-family: monospace; font-weight: 700; font-size: 9.5px; color: #111827;">${l.numero}</td>
+              <td style="font-family: monospace; font-weight: 700; font-size: 9.5px; color: #111827;">${esc(l.numero)}</td>
               <td>
-                <strong style="color: #111827;">${l.personal_nombre || '<span style="color: #9ca3af; font-weight: normal;">Disponible en Stock</span>'}</strong>
+                <strong style="color: #111827;">${l.personal_nombre ? esc(l.personal_nombre) : '<span style="color: #9ca3af; font-weight: normal;">Disponible en Stock</span>'}</strong>
               </td>
               <td>
                 ${
                   l.personal_cargo || l.personal_departamento
-                    ? `${l.personal_cargo || "Sin Cargo"} <span style="color: #6b7280;">(${l.personal_departamento || "S/D"})</span>`
+                    ? `${esc(l.personal_cargo || 'Sin Cargo')} <span style="color: #6b7280;">(${esc(l.personal_departamento || 'S/D')})</span>`
                     : '<span style="color: #9ca3af;">N/A</span>'
                 }
               </td>
               <td>
-                <span class="tag-operadora">${l.telefonia_nombre || "N/A"}</span>
-                <span style="font-weight: 600;">${l.plan_nombre || "N/A"}</span>
+                <span class="tag-operadora">${esc(l.telefonia_nombre || 'N/A')}</span>
+                <span style="font-weight: 600;">${esc(l.plan_nombre || 'N/A')}</span>
               </td>
               <td style="text-align: right; font-weight: 700; font-family: monospace; color: #059669;">
                 Bs. ${parseFloat(String(l.plan_costo || 0)).toFixed(2)}
@@ -163,23 +164,23 @@ export const generarReporteLineas = (lineas: Linea[]) => {
                 ${
                   l.celular_codigo
                     ? `<div>
-                        <span class="tag-codigo">${l.celular_codigo}</span>
-                        <strong>${l.celular_modelo || l.celular_nombre || ""}</strong>
-                        ${l.celular_marca ? `<div style="font-size: 7.5px; color: #6b7280;">Marca: ${l.celular_marca}</div>` : ""}
+                        <span class="tag-codigo">${esc(l.celular_codigo)}</span>
+                        <strong>${esc(l.celular_modelo || l.celular_nombre || '')}</strong>
+                        ${l.celular_marca ? `<div style="font-size: 7.5px; color: #6b7280;">Marca: ${esc(l.celular_marca)}</div>` : ''}
                        </div>`
                     : '<span style="color: #9ca3af; font-style: italic;">Solo Chip</span>'
                 }
               </td>
               <td>${renderImei(l)}</td>
               <td style="text-align: center;">
-                <span class="badge badge-${(l.estado || 'disponible').toLowerCase()}">
-                  ${getNombreEstadoLinea(l.estado)}
+                <span class="badge badge-${esc((l.estado || 'disponible').toLowerCase())}">
+                  ${esc(getNombreEstadoLinea(l.estado))}
                 </span>
               </td>
             </tr>
-          `
+          `,
             )
-            .join("")}
+            .join('')}
         </tbody>
       </table>
 

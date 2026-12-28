@@ -1,4 +1,4 @@
-import api from '../api';
+import api from '../http/api';
 
 export interface Marca {
   id: number;
@@ -33,7 +33,7 @@ export const marcaService = {
   delete: async (id: number): Promise<void> => {
     const response = await api.delete(`/marcas/${id}`);
     return response.data;
-  }
+  },
 };
 
 export default marcaService;

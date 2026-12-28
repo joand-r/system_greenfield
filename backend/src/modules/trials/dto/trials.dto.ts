@@ -1,6 +1,16 @@
-import { ArrayMinSize, IsArray, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import {
+  ArrayMinSize,
+  IsArray,
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
-/** Imagen del center en base64 (data URL). Una por center. */
 export class ImagenCenterDto {
   @IsNotEmpty({ message: 'Falta la imagen' })
   @IsString()
@@ -18,7 +28,6 @@ export class LoteDto {
 
   @IsOptional() @IsIn(['X', 'Y'], { message: 'El eje de las franjas es X o Y' }) eje_franjas?: string;
 
-  /** Puntos [x, y] en proporción 0..1 del ancho y alto de la imagen */
   @IsArray() @ArrayMinSize(3, { message: 'El contorno necesita al menos 3 puntos' }) contorno: number[][];
 
   @IsOptional() superficie_ha?: number | null;

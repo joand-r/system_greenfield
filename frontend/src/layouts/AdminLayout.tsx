@@ -1,5 +1,6 @@
-import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { Suspense, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { Loading } from '../components/ui/Loading';
 import { Sidebar, Dock, type MedidaMenu } from '../components/layout/Sidebar';
 import { Header } from '../components/layout/Header';
 import { LayoutContext } from './LayoutContext';
@@ -9,7 +10,6 @@ const COLAPSADO_KEY = 'menu-contraido';
 const SECUNDARIO_KEY = 'menu-secundario-contraido';
 const REM = 16;
 const DESKTOP_QUERY = '(min-width: 992px)';
-// Pantallas donde Trials se ve a pantalla completa (el mapa llena todo y el menú flota encima)
 const INMERSIVO_QUERY = '(min-width: 1024px)';
 const RUTAS_INMERSIVAS = ['/admin/trials'];
 
@@ -17,9 +17,7 @@ const readDock = (): Dock => {
   try {
     const saved = localStorage.getItem(DOCK_KEY);
     if (saved === 'left' || saved === 'right' || saved === 'top') return saved;
-  } catch {
-    /* sin acceso a localStorage: usamos el valor por defecto */
-  }
+  } catch {}
   return 'left';
 };
 
@@ -59,9 +57,7 @@ export const AdminLayout = () => {
     setDock(next);
     try {
       localStorage.setItem(DOCK_KEY, next);
-    } catch {
-      /* ignorar */
-    }
+    } catch {}
   };
 
   const alternar = (setter: Dispatch<SetStateAction<boolean>>, key: string) => () =>
@@ -69,29 +65,45 @@ export const AdminLayout = () => {
       const siguiente = !v;
       try {
         localStorage.setItem(key, siguiente ? '1' : '0');
-      } catch {
-        /* ignorar */
-      }
+      } catch {}
       return siguiente;
     });
 
-  // En pantallas chicas el menú siempre va arriba
   const effectiveDock: Dock = isDesktop ? dock : 'top';
 
-  // Espacio que los menús le quitan al contenido: se mide de verdad (menú principal + secundario)
   const horizontal = effectiveDock === 'top';
   const espacioPx = medida ? (horizontal ? 0 : medida.ancho + 24) : horizontal ? 0 : 17.5 * REM;
   const altoPx = medida ? (horizontal ? medida.alto + 24 : 0) : horizontal ? 9 * REM : 0;
   const espacioRem = espacioPx / REM;
   const altoRem = altoPx / REM;
   const estiloContenido =
-    effectiveDock === 'left' ? { paddingLeft: `${espacioPx}px` } : effectiveDock === 'right' ? { paddingRight: `${espacioPx}px` } : { paddingTop: `${altoPx}px` };
+    effectiveDock === 'left'
+      ? { paddingLeft: `${espacioPx}px` }
+      : effectiveDock === 'right'
+        ? { paddingRight: `${espacioPx}px` }
+        : { paddingTop: `${altoPx}px` };
   const animar = 'transition-[padding] duration-300 ease-out motion-reduce:transition-none';
 
   return (
     <LayoutContext.Provider value={{ dock: effectiveDock, inmersivo, espacioRem, altoRem }}>
-      <div className={`${inmersivo ? 'fixed inset-0 overflow-hidden' : 'min-h-screen'} bg-gray-light font-fruitela dark:bg-bg-color-dark`}>
-        <Sidebar dock={effectiveDock} onDockChange={changeDock} canDock={isDesktop} colapsado={colapsado}
+      <div
+        className={`${inmersivo ? 'fixed inset-0 overflow-hidden' : 'min-h-screen'} bg-gray-light font-fruitela dark:bg-bg-color-dark`}
+      >
+        <a
+          href="#contenido"
+          onClick={(e) => {
+            e.preventDefault();
+            document.getElementById('contenido')?.focus();
+          }}
+          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[999999] focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:text-xs focus:font-bold focus:text-primary focus:shadow-lg"
+        >
+          Saltar al contenido
+        </a>
+        <Sidebar
+          dock={effectiveDock}
+          onDockChange={changeDock}
+          canDock={isDesktop}
+          colapsado={colapsado}
           onToggleColapsado={alternar(setColapsado, COLAPSADO_KEY)}
           secundarioColapsado={secundarioColapsado}
           onToggleSecundario={alternar(setSecundarioColapsado, SECUNDARIO_KEY)}
@@ -99,18 +111,24 @@ export const AdminLayout = () => {
         />
         {inmersivo ? (
           <>
-            {/* La página llena toda la pantalla; Regresar y el título flotan sobre ella */}
-            <Outlet />
-            <div className={`pointer-events-none absolute inset-x-0 top-0 z-20 ${animar} [&_header>*]:pointer-events-auto`} style={estiloContenido}>
+            <Suspense fallback={<Loading />}>
+              <Outlet />
+            </Suspense>
+            <div
+              className={`pointer-events-none absolute inset-x-0 top-0 z-20 ${animar} [&_header>*]:pointer-events-auto`}
+              style={estiloContenido}
+            >
               <Header />
             </div>
           </>
         ) : (
           <div className={animar} style={estiloContenido}>
             <Header />
-            <main className="px-4 pb-8 pt-4 sm:px-6 sm:pt-5">
+            <main id="contenido" tabIndex={-1} className="px-4 pb-8 pt-4 outline-none sm:px-6 sm:pt-5">
               <div className="mx-auto w-full max-w-7xl">
-                <Outlet />
+                <Suspense fallback={<Loading variante="bloque" />}>
+                  <Outlet />
+                </Suspense>
               </div>
             </main>
           </div>

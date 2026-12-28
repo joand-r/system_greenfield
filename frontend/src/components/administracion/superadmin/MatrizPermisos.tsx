@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { VscAdd, VscLock, VscTrash, VscClose, VscDiscard } from 'react-icons/vsc';
+import { VscLock, VscClose, VscDiscard } from 'react-icons/vsc';
 import {
   superadminService,
   ModuloPermiso,
@@ -8,14 +8,15 @@ import {
 } from '../../../services/administracion/superadmin.service';
 import { useToast } from '../../../contexts/ToastContext';
 import { SkeletonTabla } from '../../ui/Skeleton';
-import ConfirmModal from '../../ui/ConfirmModal';
-import { Boton, BotonIcono } from '../../ui/Boton';
+import ConfirmModal from '../../ui/ConfirmModal';
+import { Boton, BotonIcono, BotonNuevo } from '../../ui/Boton';
 import { CampoBusqueda } from '../../ui/CampoBusqueda';
 import { Interruptor as InterruptorUI, BotonTarjeta, BotonLink } from '../../ui/Controles';
+import { BotonEliminar } from '../../ui/TablaDatos';
+import { comoErrorApp } from '../../../utils/errores';
 
 type Vista = 'roles' | 'usuarios';
 
-/** Interruptor de acceso (ingresa / no ingresa) */
 const Interruptor: React.FC<{ activo: boolean; bloqueado?: boolean; onChange?: () => void; etiqueta: string }> = ({
   activo,
   bloqueado,
@@ -27,7 +28,6 @@ const Interruptor: React.FC<{ activo: boolean; bloqueado?: boolean; onChange?: (
   </InterruptorUI>
 );
 
-/** Permisos de acción: cuelgan de otro y no sirven sin él (activarlos activa también el principal) */
 const DEPENDE_DE: Record<string, string> = {
   vehiculos_registrar: 'vehiculos',
   vehiculos_validar: 'vehiculos',
@@ -37,18 +37,24 @@ const DEPENDE_DE: Record<string, string> = {
   lineas_registrar: 'lineas',
   celulares_registrar: 'celulares',
   prop_inventario_registrar: 'prop_inventario',
-  prop_pedidos_aprobar: 'prop_pedidos',
+  prop_control_stock: 'prop_inventario',
   prop_equipos_registrar: 'prop_equipos',
+  prop_solicitudes: 'prop_equipos',
+  prop_solicitudes_aprobar: 'prop_solicitudes',
   prop_combustible_registrar: 'prop_combustible',
   prop_lotes_registrar: 'prop_lotes',
+  prop_encargados: 'prop_personal',
+  rec_documentos_registrar: 'rec_documentos',
+  rec_inventario_registrar: 'rec_inventario',
+  rec_contactos_registrar: 'rec_contactos',
+  rec_personal_editar: 'rec_personal',
+  rec_personal_documentos: 'rec_personal_editar',
 };
 
-/** Permisos delicados: se marcan en la matriz para que se den con cuidado */
-const SENSIBLES = new Set(['prop_costos']);
+const SENSIBLES = new Set(['prop_costos', 'prop_bitacora', 'rec_personal_documentos']);
 
 type ItemPermiso = ModuloPermiso & { hijo: boolean };
 
-/** Agrupa los permisos por su grupo conservando el orden; cada permiso de acción va justo debajo del principal */
 const agrupar = (modulos: ModuloPermiso[]) => {
   const grupos: { grupo: string; items: ItemPermiso[] }[] = [];
   modulos.forEach((m) => {
@@ -61,10 +67,13 @@ const agrupar = (modulos: ModuloPermiso[]) => {
   return grupos;
 };
 
-/** Qué permisos hay que cambiar al tocar uno: al activar una acción se activa el principal; al quitar el principal se quitan sus acciones */
 const cadena = (clave: string, nuevo: boolean, tiene: (c: string) => boolean): [string, boolean][] => {
   const padre = DEPENDE_DE[clave];
-  if (nuevo && padre && !tiene(padre)) return [[padre, true], [clave, true]];
+  if (nuevo && padre && !tiene(padre))
+    return [
+      [padre, true],
+      [clave, true],
+    ];
   if (!nuevo) {
     const hijos = Object.keys(DEPENDE_DE).filter((h) => DEPENDE_DE[h] === clave && tiene(h));
     return [[clave, false], ...hijos.map((h): [string, boolean] => [h, false])];
@@ -72,34 +81,40 @@ const cadena = (clave: string, nuevo: boolean, tiene: (c: string) => boolean): [
   return [[clave, nuevo]];
 };
 
-/** Nombre y descripción de un permiso; las acciones se ven con sangría y un conector bajo su permiso principal */
 const NombrePermiso: React.FC<{ m: ItemPermiso }> = ({ m }) => (
   <div className={`flex items-start gap-2 ${m.hijo ? 'pl-6' : ''}`}>
-    {m.hijo && <span aria-hidden className="mt-0.5 select-none text-base leading-none text-primary/40 dark:text-white/30">└</span>}
+    {m.hijo && (
+      <span aria-hidden className="mt-0.5 select-none text-base leading-none text-primary/40 dark:text-white/30">
+        └
+      </span>
+    )}
     <div>
       <p className={`text-black dark:text-white ${m.hijo ? 'text-[13px] font-semibold' : 'font-semibold'}`}>
         {m.nombre}
-        {SENSIBLES.has(m.clave) && <span className="ml-2 rounded-full bg-amber-500/15 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">Sensible</span>}
+        {SENSIBLES.has(m.clave) && (
+          <span className="ml-2 rounded-full bg-amber-500/15 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+            Sensible
+          </span>
+        )}
       </p>
       <p className="text-xs text-body-color dark:text-body-color-dark">{m.descripcion}</p>
     </div>
   </div>
 );
 
-/** Una sola vista por página: 'roles' (matriz módulo × rol) o 'usuarios' (excepciones de una persona) */
 export const MatrizPermisos: React.FC<{ vista: Vista }> = ({ vista }) => {
   const toast = useToast();
   const [cargando, setCargando] = useState(true);
   const [modulos, setModulos] = useState<ModuloPermiso[]>([]);
   const [roles, setRoles] = useState<RolPermisos[]>([]);
-  // Vista por usuario: se busca uno y solo se carga su matriz (no la lista completa)
   const [busqueda, setBusqueda] = useState('');
-  const [resultados, setResultados] = useState<{ id: number | string; nombre: string; email: string; rol: string | null }[]>([]);
+  const [resultados, setResultados] = useState<
+    { id: number | string; nombre: string; email: string; rol: string | null }[]
+  >([]);
   const [buscando, setBuscando] = useState(false);
   const [usuario, setUsuario] = useState<UsuarioPermisos | null>(null);
   const [cargandoUsuario, setCargandoUsuario] = useState(false);
 
-  // Nuevo rol
   const [creando, setCreando] = useState(false);
   const [nombreRol, setNombreRol] = useState('');
   const [descRol, setDescRol] = useState('');
@@ -111,7 +126,8 @@ export const MatrizPermisos: React.FC<{ vista: Vista }> = ({ vista }) => {
       const mr = await superadminService.getMatrizRoles();
       setModulos(mr.modulos);
       setRoles(mr.roles);
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorApp(causa);
       toast.error('Error', e.message || 'No se pudo cargar la matriz de permisos');
     } finally {
       setCargando(false);
@@ -122,7 +138,6 @@ export const MatrizPermisos: React.FC<{ vista: Vista }> = ({ vista }) => {
     cargar();
   }, [cargar]);
 
-  // Búsqueda con espera de 300 ms mientras se escribe
   useEffect(() => {
     const t = busqueda.trim();
     if (t.length < 2) {
@@ -150,44 +165,54 @@ export const MatrizPermisos: React.FC<{ vista: Vista }> = ({ vista }) => {
     try {
       const r = await superadminService.getMatrizUsuario(id);
       setUsuario(r.usuario);
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorApp(causa);
       toast.error('Error', e.message || 'No se pudo cargar el usuario');
     } finally {
       setCargandoUsuario(false);
     }
   };
 
-  /** Cambia un permiso del rol (y los que dependen de él) y lo guarda de uno en uno */
   const cambiarRol = async (rol: RolPermisos, clave: string) => {
     const lista = cadena(clave, !rol.permisos[clave], (c) => !!rol.permisos[c]);
-    setRoles((rs) => rs.map((r) => (r.id === rol.id ? { ...r, permisos: { ...r.permisos, ...Object.fromEntries(lista) } } : r)));
+    setRoles((rs) =>
+      rs.map((r) => (r.id === rol.id ? { ...r, permisos: { ...r.permisos, ...Object.fromEntries(lista) } } : r)),
+    );
     avisarCadena(lista, clave);
     try {
       for (const [c, v] of lista) await superadminService.setPermisoRol(rol.id, c, v);
-      // si hay un usuario abierto y hereda de este rol, se refresca
-      if (usuario) superadminService.getMatrizUsuario(usuario.id).then((r) => setUsuario(r.usuario)).catch(() => {});
-    } catch (e: any) {
+      if (usuario)
+        superadminService
+          .getMatrizUsuario(usuario.id)
+          .then((r) => setUsuario(r.usuario))
+          .catch(() => {});
+    } catch (causa) {
+      const e = comoErrorApp(causa);
       toast.error('No se pudo guardar', e.message || 'Intenta de nuevo');
       cargar();
     }
   };
 
-  /** Explica en una línea cuando un cambio arrastró a otros permisos */
   const avisarCadena = (lista: [string, boolean][], clave: string) => {
     if (lista.length < 2) return;
     const nombre = (c: string) => modulos.find((m) => m.clave === c)?.nombre || c;
     const otros = lista.filter(([c]) => c !== clave).map(([c]) => nombre(c));
-    if (lista[0][1]) toast.info('Se activó también', `"${otros[0]}": hace falta para poder ${nombre(clave).toLowerCase()}.`);
+    if (lista[0][1])
+      toast.info('Se activó también', `"${otros[0]}": hace falta para poder ${nombre(clave).toLowerCase()}.`);
     else toast.info('Se quitaron también', otros.join(', '));
   };
 
   const cambiarUsuario = async (u: UsuarioPermisos, clave: string, valor: boolean | null) => {
     try {
-      const lista = valor === null ? [[clave, null] as [string, boolean | null]] : cadena(clave, valor, (c) => !!u.permisos[c]?.acceso);
+      const lista =
+        valor === null
+          ? [[clave, null] as [string, boolean | null]]
+          : cadena(clave, valor, (c) => !!u.permisos[c]?.acceso);
       if (valor !== null) avisarCadena(lista as [string, boolean][], clave);
       for (const [c, v] of lista) await superadminService.setPermisoUsuario(u.id, c, v);
       setUsuario((await superadminService.getMatrizUsuario(u.id)).usuario);
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorApp(causa);
       toast.error('No se pudo guardar', e.message || 'Intenta de nuevo');
     }
   };
@@ -195,14 +220,19 @@ export const MatrizPermisos: React.FC<{ vista: Vista }> = ({ vista }) => {
   const crearRol = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await superadminService.crearRol({ nombre: nombreRol, descripcion: descRol || undefined, copiar_de: copiarDe || undefined });
+      await superadminService.crearRol({
+        nombre: nombreRol,
+        descripcion: descRol || undefined,
+        copiar_de: copiarDe || undefined,
+      });
       toast.success('Rol creado', `Se creó el rol "${nombreRol}". Ahora marca los módulos que tendrá.`);
       setCreando(false);
       setNombreRol('');
       setDescRol('');
       setCopiarDe('');
       await cargar();
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       toast.error('No se pudo crear', err.message || 'Revisa el nombre del rol');
     }
   };
@@ -213,7 +243,8 @@ export const MatrizPermisos: React.FC<{ vista: Vista }> = ({ vista }) => {
       await superadminService.eliminarRol(rolAEliminar.id);
       toast.success('Rol eliminado', rolAEliminar.nombre);
       await cargar();
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       toast.error('No se pudo eliminar', err.message || 'Cambia de rol a sus usuarios primero');
     } finally {
       setRolAEliminar(null);
@@ -226,7 +257,9 @@ export const MatrizPermisos: React.FC<{ vista: Vista }> = ({ vista }) => {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-black dark:text-white">{vista === 'roles' ? 'Permisos por rol' : 'Permisos por usuario'}</h2>
+          <h2 className="text-base font-bold text-black dark:text-white">
+            {vista === 'roles' ? 'Permisos por rol' : 'Permisos por usuario'}
+          </h2>
           <p className="text-xs text-body-color dark:text-body-color-dark">
             {vista === 'roles'
               ? 'Marca qué módulos y acciones tiene cada rol. Todos sus usuarios lo heredan.'
@@ -240,29 +273,21 @@ export const MatrizPermisos: React.FC<{ vista: Vista }> = ({ vista }) => {
       ) : vista === 'roles' ? (
         <>
           <div className="flex justify-end">
-            <Boton onClick={() => setCreando(true)}>
-              <VscAdd className="h-4 w-4" />
-              <span>Nuevo rol</span>
-            </Boton>
+            <BotonNuevo onClick={() => setCreando(true)}>Nuevo rol</BotonNuevo>
           </div>
 
           <div className="tarjeta overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead>
                 <tr className="border-b border-stroke dark:border-stroke-dark">
-                  <th className="px-5 py-4 text-xs font-bold uppercase tracking-wide text-body-color dark:text-body-color-dark">Módulo</th>
+                  <th className="px-5 py-4 text-xs font-bold uppercase tracking-wide text-body-color dark:text-body-color-dark">
+                    Módulo
+                  </th>
                   {roles.map((r) => (
                     <th key={r.id} className="px-4 py-4 text-center align-top">
                       <p className="flex items-center justify-center gap-1 text-sm font-bold text-black dark:text-white">
                         {r.nombre}
-                        {!r.es_sistema && (
-                          <BotonIcono
-                            onClick={() => setRolAEliminar(r)}
-                            etiqueta="Eliminar rol" tono="peligro" tamano="sm"
-                          >
-                            <VscTrash className="h-3.5 w-3.5" />
-                          </BotonIcono>
-                        )}
+                        {!r.es_sistema && <BotonEliminar titulo="Eliminar rol" onClick={() => setRolAEliminar(r)} />}
                       </p>
                       <p className="text-[11px] font-normal text-body-color dark:text-body-color-dark">
                         {r.usuarios} usuario{r.usuarios === 1 ? '' : 's'}
@@ -275,12 +300,18 @@ export const MatrizPermisos: React.FC<{ vista: Vista }> = ({ vista }) => {
                 {grupos.map((g) => (
                   <React.Fragment key={g.grupo}>
                     <tr className="bg-gray-light/60 dark:bg-white/5">
-                      <td colSpan={roles.length + 1} className="px-5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-primary dark:text-white/70">
+                      <td
+                        colSpan={roles.length + 1}
+                        className="px-5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-primary dark:text-white/70"
+                      >
                         {g.grupo}
                       </td>
                     </tr>
                     {g.items.map((m) => (
-                      <tr key={m.clave} className={`border-b border-stroke last:border-0 dark:border-stroke-dark ${m.hijo ? 'bg-gray-light/30 dark:bg-white/[0.02]' : ''}`}>
+                      <tr
+                        key={m.clave}
+                        className={`border-b border-stroke last:border-0 dark:border-stroke-dark ${m.hijo ? 'bg-gray-light/30 dark:bg-white/[0.02]' : ''}`}
+                      >
                         <td className="px-5 py-3">
                           <NombrePermiso m={m} />
                         </td>
@@ -304,9 +335,13 @@ export const MatrizPermisos: React.FC<{ vista: Vista }> = ({ vista }) => {
         </>
       ) : (
         <div className="space-y-4">
-          {/* Buscador de usuario */}
           <div className="relative">
-            <CampoBusqueda tamano="grande" value={busqueda} onChange={setBusqueda} placeholder="Buscar usuario, correo o rol..." />
+            <CampoBusqueda
+              tamano="grande"
+              value={busqueda}
+              onChange={setBusqueda}
+              placeholder="Buscar usuario, correo o rol..."
+            />
             {busqueda.trim().length >= 2 && (
               <div className="tarjeta absolute z-20 mt-2 w-full overflow-hidden p-1">
                 {buscando ? (
@@ -315,7 +350,9 @@ export const MatrizPermisos: React.FC<{ vista: Vista }> = ({ vista }) => {
                   <p className="px-4 py-3 text-xs text-body-color dark:text-body-color-dark">Sin resultados</p>
                 ) : (
                   resultados.map((r) => (
-                    <BotonTarjeta variante="fila" className="flex flex-col px-4 py-2.5"
+                    <BotonTarjeta
+                      variante="fila"
+                      className="flex flex-col px-4 py-2.5"
                       key={r.id}
                       onClick={() => elegirUsuario(r.id)}
                     >
@@ -351,23 +388,33 @@ export const MatrizPermisos: React.FC<{ vista: Vista }> = ({ vista }) => {
               </div>
               {grupos.map((g) => (
                 <div key={g.grupo}>
-                  <p className="bg-gray-light/60 px-5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-primary dark:bg-white/5 dark:text-white/70">{g.grupo}</p>
+                  <p className="bg-gray-light/60 px-5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-primary dark:bg-white/5 dark:text-white/70">
+                    {g.grupo}
+                  </p>
                   {g.items.map((m) => {
                     const p = usuario.permisos[m.clave];
                     const esAdmin = usuario.rol === 'Administrador';
                     return (
-                      <div key={m.clave} className={`flex items-center justify-between gap-4 border-b border-stroke px-5 py-3 last:border-0 dark:border-stroke-dark ${m.hijo ? 'bg-gray-light/30 dark:bg-white/[0.02]' : ''}`}>
+                      <div
+                        key={m.clave}
+                        className={`flex items-center justify-between gap-4 border-b border-stroke px-5 py-3 last:border-0 dark:border-stroke-dark ${m.hijo ? 'bg-gray-light/30 dark:bg-white/[0.02]' : ''}`}
+                      >
                         <NombrePermiso m={m} />
                         <div className="flex items-center gap-3">
                           {p?.origen === 'usuario' ? (
-                            <BotonLink tono="aviso" tamano="xs" className="gap-0.5"
+                            <BotonLink
+                              tono="aviso"
+                              tamano="xs"
+                              className="gap-0.5"
                               onClick={() => cambiarUsuario(usuario, m.clave, null)}
                               title="Quitar la excepción y volver a lo que dice su rol"
                             >
                               <VscDiscard className="h-3.5 w-3.5" /> personalizado
                             </BotonLink>
                           ) : (
-                            <span className="text-[11px] text-body-color/60 dark:text-body-color-dark/60">{esAdmin ? 'siempre' : 'del rol'}</span>
+                            <span className="text-[11px] text-body-color/60 dark:text-body-color-dark/60">
+                              {esAdmin ? 'siempre' : 'del rol'}
+                            </span>
                           )}
                           <Interruptor
                             activo={!!p?.acceso}
@@ -386,10 +433,16 @@ export const MatrizPermisos: React.FC<{ vista: Vista }> = ({ vista }) => {
         </div>
       )}
 
-      {/* Nuevo rol */}
       {creando && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-4" onClick={() => setCreando(false)}>
-          <form onSubmit={crearRol} onClick={(e) => e.stopPropagation()} className="tarjeta w-full max-w-md space-y-4 p-6">
+        <div
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setCreando(false)}
+        >
+          <form
+            onSubmit={crearRol}
+            onClick={(e) => e.stopPropagation()}
+            className="tarjeta w-full max-w-md space-y-4 p-6"
+          >
             <div className="flex items-center justify-between">
               <h3 className="font-titulo text-lg font-bold text-black dark:text-white">Nuevo rol</h3>
               <BotonIcono type="button" onClick={() => setCreando(false)} etiqueta="Cerrar" tamano="sm">
@@ -398,24 +451,46 @@ export const MatrizPermisos: React.FC<{ vista: Vista }> = ({ vista }) => {
             </div>
             <div>
               <label className="mb-1 block text-xs font-bold text-black dark:text-white">Nombre</label>
-              <input className="campo" value={nombreRol} onChange={(e) => setNombreRol(e.target.value)} placeholder="Ej: Auditor" required autoFocus />
+              <input
+                aria-label="Nombre"
+                className="campo"
+                value={nombreRol}
+                onChange={(e) => setNombreRol(e.target.value)}
+                placeholder="Ej: Auditor"
+                required
+                autoFocus
+              />
             </div>
             <div>
               <label className="mb-1 block text-xs font-bold text-black dark:text-white">Descripción (opcional)</label>
-              <input className="campo" value={descRol} onChange={(e) => setDescRol(e.target.value)} />
+              <input
+                aria-label="Descripción (opcional)"
+                className="campo"
+                value={descRol}
+                onChange={(e) => setDescRol(e.target.value)}
+              />
             </div>
             <div>
               <label className="mb-1 block text-xs font-bold text-black dark:text-white">Copiar permisos de</label>
-              <select className="campo" value={copiarDe} onChange={(e) => setCopiarDe(e.target.value)}>
+              <select
+                aria-label="Copiar permisos de"
+                className="campo"
+                value={copiarDe}
+                onChange={(e) => setCopiarDe(e.target.value)}
+              >
                 <option value="">Empezar sin ningún módulo</option>
                 {roles.map((r) => (
-                  <option key={r.id} value={String(r.id)}>{r.nombre}</option>
+                  <option key={r.id} value={String(r.id)}>
+                    {r.nombre}
+                  </option>
                 ))}
               </select>
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <Boton type="button" onClick={() => setCreando(false)} variante="secondary">Cancelar</Boton>
-              <Boton type="submit">Crear rol</Boton>
+              <Boton type="button" onClick={() => setCreando(false)} variante="secondary">
+                Cancelar
+              </Boton>
+              <Boton type="submit">Guardar</Boton>
             </div>
           </form>
         </div>
@@ -427,7 +502,7 @@ export const MatrizPermisos: React.FC<{ vista: Vista }> = ({ vista }) => {
         onConfirm={eliminarRol}
         title="¿Eliminar rol?"
         message={`Se eliminará el rol "${rolAEliminar?.nombre}". Solo se puede si no tiene usuarios asignados.`}
-        confirmText="Eliminar rol"
+        confirmText="Eliminar"
         confirmVariant="danger"
       />
     </div>

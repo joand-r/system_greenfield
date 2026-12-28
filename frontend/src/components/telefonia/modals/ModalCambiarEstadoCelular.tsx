@@ -1,6 +1,7 @@
 import React from 'react';
 import { CelularLinea, EstadoOperativoCelular } from '../../../services/telefonia/linea.service';
-import { VscSync, VscClose } from 'react-icons/vsc';
+import { VscSync, VscClose } from 'react-icons/vsc';
+
 import { Boton, BotonIcono } from '../../ui/Boton';
 
 interface ModalCambiarEstadoCelularProps {
@@ -37,26 +38,19 @@ export const ModalCambiarEstadoCelular: React.FC<ModalCambiarEstadoCelularProps>
   return (
     <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto font-fruitela">
       <div className="relative w-full max-w-lg max-h-[90vh] flex flex-col rounded-3xl bg-white dark:bg-gray-dark border border-black/10 dark:border-white/10 shadow-2xl overflow-hidden my-auto animate-scaleIn">
-        {/* Header Fijo */}
         <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 px-6 py-4 shrink-0 bg-gray-50/50 dark:bg-white/5">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-600 shrink-0">
               <VscSync className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-black dark:text-white leading-tight">
-                Cambiar Estado Operativo
-              </h3>
+              <h3 className="text-base font-bold text-black dark:text-white leading-tight">Cambiar Estado Operativo</h3>
               <p className="text-xs text-gray-500 mt-0.5">
                 {celular.codigo} • {celular.nombre} ({celular.modelo})
               </p>
             </div>
           </div>
-          <BotonIcono
-            type="button"
-            onClick={onClose}
-            etiqueta="Cerrar"
-          >
+          <BotonIcono type="button" onClick={onClose} etiqueta="Cerrar">
             <VscClose className="w-5 h-5" />
           </BotonIcono>
         </div>
@@ -68,6 +62,7 @@ export const ModalCambiarEstadoCelular: React.FC<ModalCambiarEstadoCelularProps>
                 Nuevo Estado Operativo <span className="text-red-500">*</span>
               </label>
               <select
+                aria-label="Nuevo Estado Operativo"
                 value={estadoData.estado_operativo}
                 onChange={(e) =>
                   setEstadoData((prev) => ({
@@ -84,14 +79,11 @@ export const ModalCambiarEstadoCelular: React.FC<ModalCambiarEstadoCelularProps>
             </div>
 
             <div>
-              <label className="block font-bold text-black dark:text-white mb-1.5">
-                Accesorios Incluidos
-              </label>
+              <label className="block font-bold text-black dark:text-white mb-1.5">Accesorios Incluidos</label>
               <textarea
+                aria-label="Accesorios Incluidos"
                 value={estadoData.accesorios}
-                onChange={(e) =>
-                  setEstadoData((prev) => ({ ...prev, accesorios: e.target.value }))
-                }
+                onChange={(e) => setEstadoData((prev) => ({ ...prev, accesorios: e.target.value }))}
                 placeholder="Ej: Cargador original 20W, cable USB-C, funda de silicona..."
                 rows={3}
                 className="campo p-3"
@@ -103,10 +95,9 @@ export const ModalCambiarEstadoCelular: React.FC<ModalCambiarEstadoCelularProps>
                 Motivo / Observaciones del Cambio
               </label>
               <textarea
+                aria-label="Motivo / Observaciones del Cambio"
                 value={estadoData.motivo}
-                onChange={(e) =>
-                  setEstadoData((prev) => ({ ...prev, motivo: e.target.value }))
-                }
+                onChange={(e) => setEstadoData((prev) => ({ ...prev, motivo: e.target.value }))}
                 placeholder="Ej: Entrega de accesorios nuevos, mantenimiento de software..."
                 rows={2}
                 className="campo p-3"
@@ -114,21 +105,12 @@ export const ModalCambiarEstadoCelular: React.FC<ModalCambiarEstadoCelularProps>
             </div>
           </div>
 
-          {/* Footer Fijo */}
           <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-white/5 shrink-0">
-            <Boton
-              type="button"
-              onClick={onClose}
-              variante="secondary"
-            >
+            <Boton type="button" onClick={onClose} variante="secondary">
               Cancelar
             </Boton>
-            <Boton
-              type="submit"
-              cargando={guardando}
-              variante="aviso"
-            >
-              {guardando ? 'Guardando...' : 'Actualizar Estado'}
+            <Boton type="submit" cargando={guardando} variante="aviso">
+              {guardando ? 'Guardando…' : 'Guardar'}
             </Boton>
           </div>
         </form>

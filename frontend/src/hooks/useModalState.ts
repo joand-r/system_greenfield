@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback } from 'react';
 
 export interface UseModalStateReturn<T> {
   isOpen: boolean;
@@ -9,10 +9,7 @@ export interface UseModalStateReturn<T> {
   setData: React.Dispatch<React.SetStateAction<T | null>>;
 }
 
-export function useModalState<T = any>(
-  initialState = false,
-  initialData: T | null = null
-): UseModalStateReturn<T> {
+export function useModalState<T = unknown>(initialState = false, initialData: T | null = null): UseModalStateReturn<T> {
   const [isOpen, setIsOpen] = useState<boolean>(initialState);
   const [data, setData] = useState<T | null>(initialData);
 

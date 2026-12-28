@@ -1,7 +1,3 @@
-/**
- * Variables de entorno de la aplicación (backend/.env), en un solo lugar.
- * Se leen al usarlas (getters), así no dependen del orden en que se carga el .env.
- */
 const SECRETO_JWT_DESARROLLO = 'activos_jwt_secret_solo_desarrollo';
 
 export const entorno = {
@@ -11,11 +7,9 @@ export const entorno = {
   get puerto(): number {
     return Number(process.env.PORT || 3000);
   },
-  /** Origen del frontend permitido por CORS */
   get frontendUrl(): string {
     return process.env.FRONTEND_URL || 'http://localhost:5173';
   },
-  /** Secreto para firmar tokens. En producción es obligatorio definirlo. */
   get jwtSecret(): string {
     const secreto = process.env.JWT_SECRET;
     if (!secreto && this.esProduccion) {
@@ -23,12 +17,36 @@ export const entorno = {
     }
     return secreto || SECRETO_JWT_DESARROLLO;
   },
+  get limitesActivos(): boolean {
+    return process.env.LIMITE_PETICIONES_DESACTIVADO !== 'true';
+  },
+  get saltosProxy(): number {
+    const n = Number(process.env.TRUST_PROXY ?? 1);
+    return Number.isInteger(n) && n >= 0 ? n : 1;
+  },
   get jwtExpiracion(): string {
     return process.env.JWT_EXPIRES_IN || '30d';
   },
+  vapid: {
+    get clavePublica(): string | undefined {
+      return process.env.VAPID_PUBLIC_KEY;
+    },
+    get clavePrivada(): string | undefined {
+      return process.env.VAPID_PRIVATE_KEY;
+    },
+    get contacto(): string {
+      return process.env.VAPID_SUBJECT || 'mailto:admin@greenfield.local';
+    },
+  },
   cloudinary: {
-    get cloudName(): string | undefined { return process.env.CLOUDINARY_CLOUD_NAME; },
-    get apiKey(): string | undefined { return process.env.CLOUDINARY_API_KEY; },
-    get apiSecret(): string | undefined { return process.env.CLOUDINARY_API_SECRET; },
+    get cloudName(): string | undefined {
+      return process.env.CLOUDINARY_CLOUD_NAME;
+    },
+    get apiKey(): string | undefined {
+      return process.env.CLOUDINARY_API_KEY;
+    },
+    get apiSecret(): string | undefined {
+      return process.env.CLOUDINARY_API_SECRET;
+    },
   },
 };

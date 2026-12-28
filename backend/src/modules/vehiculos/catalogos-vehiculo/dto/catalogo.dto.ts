@@ -8,7 +8,6 @@ export class CreateAccesorioDto {
   @MaxLength(100)
   nombre: string;
 
-  /** Tipo de vehículo al que aplica (vacío = a todos) */
   @IsOptional()
   @IsString()
   @MaxLength(100)

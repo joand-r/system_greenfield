@@ -1,6 +1,16 @@
 import { Type } from 'class-transformer';
 import {
-  ArrayMinSize, IsArray, IsBoolean, IsDateString, IsInt, IsNotEmpty, IsOptional, IsString, Matches, Min, ValidateNested,
+  ArrayMinSize,
+  IsArray,
+  IsBoolean,
+  IsDateString,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+  Min,
+  ValidateNested,
 } from 'class-validator';
 
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -15,7 +25,6 @@ export class TrabajoSolicitudDto {
   nota?: string;
 }
 
-/** Lo que llena el comercial en "Solicitud de mantenimiento y reparación" */
 export class CrearSolicitudDto {
   @IsInt()
   @Min(0, { message: 'El kilometraje no es válido' })
@@ -27,7 +36,6 @@ export class CrearSolicitudDto {
   @IsBoolean()
   es_reparacion: boolean;
 
-  /** Servicio menor: sin hoja, firma ni agenda; queda listo para ingresar al taller */
   @IsOptional()
   @IsBoolean()
   es_menor?: boolean;
@@ -58,9 +66,7 @@ export class ReservarSolicitudDto {
   hora_agenda_fin?: string;
 }
 
-/** Valida la firma y agenda con el taller en un solo paso */
 export class AgendarSolicitudDto extends ReservarSolicitudDto {
-  /** Foto o escaneo de la hoja firmada (opcional) */
   @IsOptional()
   @IsString()
   firmado_url?: string;

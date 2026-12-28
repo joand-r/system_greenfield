@@ -1,4 +1,4 @@
-import api from '../api';
+import api from '../http/api';
 
 export interface Telefonia {
   id: number;
@@ -49,7 +49,6 @@ export interface Linea {
   fecha_baja?: string | null;
   motivo_baja?: string | null;
   observaciones?: string;
-  // Campos enriquecidos
   plan_nombre?: string;
   plan_costo?: number;
   plan_estado?: EstadoPlan;
@@ -72,7 +71,8 @@ export interface Linea {
   updated_at?: string;
 }
 
-export type TipoEventoHistorial = 'ASIGNACION' | 'TRANSFERENCIA' | 'CAMBIO_PLAN' | 'CAMBIO_EQUIPO' | 'EDICION' | 'BAJA' | 'REACTIVACION';
+export type TipoEventoHistorial =
+  'ASIGNACION' | 'TRANSFERENCIA' | 'CAMBIO_PLAN' | 'CAMBIO_EQUIPO' | 'EDICION' | 'BAJA' | 'REACTIVACION';
 
 export interface HistorialLinea {
   id: number;
@@ -155,7 +155,6 @@ export interface LineasStats {
   total_personal_con_lineas: number;
 }
 
-// Helpers
 export const getColorEstadoLinea = (estado?: EstadoLinea | string | null): string => {
   switch (estado) {
     case 'ACTIVA':
@@ -191,8 +190,6 @@ export const getColorEstadoPlan = (estado?: EstadoPlan | string | null): string 
 export const getNombreEstadoPlan = (estado?: EstadoPlan | string | null): string => {
   return estado === 'DISPONIBLE' ? 'Disponible' : 'No Disponible';
 };
-
-// ==================== TIPOS Y HELPERS CELULARES ====================
 
 export type EstadoOperativoCelular = 'DISPONIBLE' | 'ACTIVO' | 'BAJA' | 'DESHABILITADO';
 
@@ -286,8 +283,13 @@ export const getNombreEstadoCelular = (estado?: EstadoOperativoCelular | string 
 };
 
 export const lineaService = {
-  // LÍNEAS
-  getAll: async (params?: { search?: string; telefonia_id?: number; estado?: string; personal_id?: number; plan_id?: number }): Promise<Linea[]> => {
+  getAll: async (params?: {
+    search?: string;
+    telefonia_id?: number;
+    estado?: string;
+    personal_id?: number;
+    plan_id?: number;
+  }): Promise<Linea[]> => {
     const res = await api.get('/lineas', { params });
     return res.data?.data || res.data || [];
   },
@@ -320,7 +322,7 @@ export const lineaService = {
       estado?: EstadoLinea;
       fecha_asignacion?: string;
       observaciones?: string;
-    }
+    },
   ): Promise<Linea> => {
     const res = await api.put(`/lineas/${id}`, payload);
     return res.data?.data || res.data;
@@ -357,7 +359,7 @@ export const lineaService = {
       return data.data;
     }
     return {
-      eventos_linea: Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []),
+      eventos_linea: Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : [],
       celular: null,
     };
   },
@@ -367,39 +369,62 @@ export const lineaService = {
     return res.data?.data || res.data;
   },
 
-  // PLANES
   getPlanes: async (params?: { telefonia_id?: number; estado?: string }): Promise<PlanTelefonia[]> => {
     const res = await api.get('/plan', { params });
     return res.data?.data || res.data || [];
   },
 
-  createPlan: async (payload: { telefonia_id: number; nombre: string; costo: number; estado?: EstadoPlan; descripcion?: string }): Promise<PlanTelefonia> => {
+  createPlan: async (payload: {
+    telefonia_id: number;
+    nombre: string;
+    costo: number;
+    estado?: EstadoPlan;
+    descripcion?: string;
+  }): Promise<PlanTelefonia> => {
     const res = await api.post('/plan', payload);
     return res.data?.data || res.data;
   },
 
-  updatePlan: async (id: number, payload: { telefonia_id?: number; nombre?: string; costo?: number; estado?: EstadoPlan; descripcion?: string }): Promise<PlanTelefonia> => {
+  updatePlan: async (
+    id: number,
+    payload: { telefonia_id?: number; nombre?: string; costo?: number; estado?: EstadoPlan; descripcion?: string },
+  ): Promise<PlanTelefonia> => {
     const res = await api.put(`/plan/${id}`, payload);
     return res.data?.data || res.data;
   },
 
-  // PERSONAL
   getPersonal: async (): Promise<Personal[]> => {
     const res = await api.get('/personal');
     return res.data?.data || res.data || [];
   },
 
-  createPersonal: async (payload: { nombre: string; departamento: string; cargo: string; ci?: string; zona?: string; estado?: EstadoPersonal }): Promise<Personal> => {
+  createPersonal: async (payload: {
+    nombre: string;
+    departamento: string;
+    cargo: string;
+    ci?: string;
+    zona?: string;
+    estado?: EstadoPersonal;
+  }): Promise<Personal> => {
     const res = await api.post('/personal', payload);
     return res.data?.data || res.data;
   },
 
-  updatePersonal: async (id: number, payload: { nombre?: string; departamento?: string; cargo?: string; ci?: string; zona?: string; estado?: EstadoPersonal }): Promise<Personal> => {
+  updatePersonal: async (
+    id: number,
+    payload: {
+      nombre?: string;
+      departamento?: string;
+      cargo?: string;
+      ci?: string;
+      zona?: string;
+      estado?: EstadoPersonal;
+    },
+  ): Promise<Personal> => {
     const res = await api.put(`/personal/${id}`, payload);
     return res.data?.data || res.data;
   },
 
-  // TELEFONIAS
   getTelefonias: async (): Promise<Telefonia[]> => {
     const res = await api.get('/telefonia');
     return res.data?.data || res.data || [];
@@ -415,24 +440,27 @@ export const lineaService = {
     return res.data?.data || res.data;
   },
 
-  // CELULARES
-  getCelulares: async (params?: { search?: string; estado_operativo?: string; marca_id?: number; lugar_id?: number; telefonia_id?: number; disponibles_para_linea?: boolean }): Promise<CelularLinea[]> => {
+  getCelulares: async (params?: {
+    search?: string;
+    estado_operativo?: string;
+    marca_id?: number;
+    lugar_id?: number;
+    telefonia_id?: number;
+    disponibles_para_linea?: boolean;
+  }): Promise<CelularLinea[]> => {
     const res = await api.get('/lineas/celulares', { params });
     return res.data?.data || res.data || [];
   },
 
   updateCelularEstado: async (
     id: number,
-    payload: { estado_operativo: EstadoOperativoCelular; accesorios?: string; motivo?: string }
-  ): Promise<any> => {
+    payload: { estado_operativo: EstadoOperativoCelular; accesorios?: string; motivo?: string },
+  ): Promise<unknown> => {
     const res = await api.put(`/lineas/celulares/${id}/estado`, payload);
     return res.data?.data || res.data;
   },
 
-  darDeBajaCelular: async (
-    id: number,
-    payload: { motivo_baja: string; fecha_baja?: string }
-  ): Promise<any> => {
+  darDeBajaCelular: async (id: number, payload: { motivo_baja: string; fecha_baja?: string }): Promise<unknown> => {
     const res = await api.post(`/lineas/celulares/${id}/dar-baja`, payload);
     return res.data?.data || res.data;
   },

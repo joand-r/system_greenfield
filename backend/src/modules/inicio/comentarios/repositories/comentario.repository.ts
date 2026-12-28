@@ -26,9 +26,7 @@ export class ComentarioRepository {
   }
 
   async findAll(): Promise<ComentarioEntity[]> {
-    const result = await this.db.query<ComentarioEntity>(
-      'SELECT * FROM comentario ORDER BY created_at DESC LIMIT 500',
-    );
+    const result = await this.db.query<ComentarioEntity>('SELECT * FROM comentario ORDER BY created_at DESC LIMIT 500');
     return result.rows;
   }
 }

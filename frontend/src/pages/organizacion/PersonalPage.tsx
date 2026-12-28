@@ -1,67 +1,59 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo } from 'react';
 import { EncabezadoPagina } from '@/components/ui/EncabezadoPagina';
-import { useLoading } from "@/contexts/LoadingContext";
-import {
-  lineaService,
-  Personal,
-  EstadoPersonal,
-} from "@/services/telefonia/linea.service";
-import InfoModal from "@/components/ui/InfoModal";
-import { useToast } from "@/contexts/ToastContext";
-import {
-  ModalCrearEditarPersonal,
-} from "@/components/organizacion/modals";
-import { useModalState } from "@/hooks";
-import { TablaDatos, BotonFila, EstadoPill } from "@/components/ui/TablaDatos";
-import { VscAdd, VscEdit, VscOrganization } from "react-icons/vsc";
-import { Boton } from '../../components/ui/Boton';
+import { useLoading } from '@/contexts/LoadingContext';
+import { lineaService, Personal, EstadoPersonal } from '@/services/telefonia/linea.service';
+import InfoModal from '@/components/ui/InfoModal';
+import { useToast } from '@/contexts/ToastContext';
+import { ModalCrearEditarPersonal } from '@/components/organizacion/modals';
+import { useModalState } from '@/hooks';
+import { TablaDatos, EstadoPill } from '@/components/ui/TablaDatos';
+import { VscOrganization } from 'react-icons/vsc';
+
+import { BotonNuevo } from '../../components/ui/Boton';
+import { BotonEditar } from '../../components/ui/TablaDatos';
+import { comoErrorApp } from '../../utils/errores';
 
 export const PersonalPage: React.FC = () => {
   const { showLoading, hideLoading } = useLoading();
   const toast = useToast();
 
   const [personalList, setPersonalList] = useState<Personal[]>([]);
-  const [filtroDepartamento, setFiltroDepartamento] = useState("");
-  const [error, setError] = useState("");
+  const [filtroDepartamento, setFiltroDepartamento] = useState('');
+  const [error, setError] = useState('');
 
-  // Modales gestionados con useModalState
   const modalEdicion = useModalState<Personal>();
   const modalRegistro = useModalState();
   const modalInfo = useModalState();
 
-
-  // Formularios
   const [datosRegistro, setDatosRegistro] = useState({
-    nombre: "",
-    departamento: "",
-    cargo: "",
-    ci: "",
-    zona: "",
-    estado: "ACTIVO" as EstadoPersonal,
+    nombre: '',
+    departamento: '',
+    cargo: '',
+    ci: '',
+    zona: '',
+    estado: 'ACTIVO' as EstadoPersonal,
   });
 
   const [datosEdicion, setDatosEdicion] = useState({
-    nombre: "",
-    departamento: "",
-    cargo: "",
-    ci: "",
-    zona: "",
-    estado: "ACTIVO" as EstadoPersonal,
+    nombre: '',
+    departamento: '',
+    cargo: '',
+    ci: '',
+    zona: '',
+    estado: 'ACTIVO' as EstadoPersonal,
   });
 
-  // Departamentos únicos para el filtro
   const departamentos = useMemo(() => {
     const deps = new Set(personalList.map((p) => p.departamento).filter(Boolean));
     return Array.from(deps);
   }, [personalList]);
 
-  // Hook DataTable para búsqueda con debounce, filtrado y paginación
   const personalFiltrado = personalList.filter((p) => !filtroDepartamento || p.departamento === filtroDepartamento);
 
   const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
-    document.title = "Personal y Asignaciones";
+    document.title = 'Personal y Asignaciones';
     cargarPersonal();
   }, []);
 
@@ -70,9 +62,10 @@ export const PersonalPage: React.FC = () => {
     try {
       const data = await lineaService.getPersonal();
       setPersonalList(data || []);
-    } catch (err: any) {
-      console.error("Error al cargar personal:", err);
-      setError(err.message || "Error al cargar la lista de personal");
+    } catch (causa) {
+      const err = comoErrorApp(causa);
+      console.error('Error al cargar personal:', err);
+      setError(err.message || 'Error al cargar la lista de personal');
     } finally {
       setCargando(false);
     }
@@ -80,12 +73,12 @@ export const PersonalPage: React.FC = () => {
 
   const abrirModalRegistro = () => {
     setDatosRegistro({
-      nombre: "",
-      departamento: "",
-      cargo: "",
-      ci: "",
-      zona: "",
-      estado: "ACTIVO",
+      nombre: '',
+      departamento: '',
+      cargo: '',
+      ci: '',
+      zona: '',
+      estado: 'ACTIVO',
     });
     modalRegistro.open();
   };
@@ -95,8 +88,8 @@ export const PersonalPage: React.FC = () => {
       nombre: p.nombre,
       departamento: p.departamento,
       cargo: p.cargo,
-      ci: p.ci || "",
-      zona: p.zona || "",
+      ci: p.ci || '',
+      zona: p.zona || '',
       estado: p.estado,
     });
     modalEdicion.open(p);
@@ -105,7 +98,7 @@ export const PersonalPage: React.FC = () => {
   const handleRegistroSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!datosRegistro.nombre.trim() || !datosRegistro.departamento.trim() || !datosRegistro.cargo.trim()) {
-      toast.error("Campos requeridos", "Por favor completa el nombre, departamento y cargo");
+      toast.error('Campos requeridos', 'Por favor completa el nombre, departamento y cargo');
       return;
     }
 
@@ -119,11 +112,12 @@ export const PersonalPage: React.FC = () => {
         zona: datosRegistro.zona.trim() || undefined,
         estado: datosRegistro.estado,
       });
-      toast.success("Personal registrado", "El colaborador ha sido registrado exitosamente");
+      toast.success('Personal registrado', 'El colaborador ha sido registrado exitosamente');
       modalRegistro.close();
       cargarPersonal();
-    } catch (err: any) {
-      toast.error("Error al registrar", err.message || "No se pudo registrar el personal");
+    } catch (causa) {
+      const err = comoErrorApp(causa);
+      toast.error('Error al registrar', err.message || 'No se pudo registrar el personal');
     } finally {
       hideLoading();
     }
@@ -133,7 +127,7 @@ export const PersonalPage: React.FC = () => {
     e.preventDefault();
     if (!modalEdicion.data) return;
     if (!datosEdicion.nombre.trim() || !datosEdicion.departamento.trim() || !datosEdicion.cargo.trim()) {
-      toast.error("Campos requeridos", "Por favor completa todos los campos obligatorios");
+      toast.error('Campos requeridos', 'Por favor completa todos los campos obligatorios');
       return;
     }
 
@@ -147,11 +141,12 @@ export const PersonalPage: React.FC = () => {
         zona: datosEdicion.zona.trim(),
         estado: datosEdicion.estado,
       });
-      toast.success("Personal actualizado", "Los datos han sido guardados exitosamente");
+      toast.success('Personal actualizado', 'Los datos han sido guardados exitosamente');
       modalEdicion.close();
       cargarPersonal();
-    } catch (err: any) {
-      toast.error("Error al actualizar", err.message || "No se pudo actualizar el colaborador");
+    } catch (causa) {
+      const err = comoErrorApp(causa);
+      toast.error('Error al actualizar', err.message || 'No se pudo actualizar el colaborador');
     } finally {
       hideLoading();
     }
@@ -159,67 +154,91 @@ export const PersonalPage: React.FC = () => {
 
   return (
     <div className="space-y-6 font-fruitela">
-      <EncabezadoPagina icono={VscOrganization} titulo="Personal de la Empresa" descripcion="Colaboradores de la empresa: departamento, cargo y disponibilidad" regresarA="/admin/panel" acciones={<Boton onClick={abrirModalRegistro}><VscAdd className="h-4 w-4" />Registrar Colaborador</Boton>} />
+      <EncabezadoPagina
+        icono={VscOrganization}
+        titulo="Personal de la Empresa"
+        descripcion="Colaboradores de la empresa: departamento, cargo y disponibilidad"
+        regresarA="/admin/panel"
+        acciones={<BotonNuevo onClick={abrirModalRegistro}>Nuevo colaborador</BotonNuevo>}
+      />
 
       <div className="space-y-6">
-          {error && (
-            <div className=" rounded-xl bg-red-100 dark:bg-red-900/30 px-4 py-3">
-              <p className="text-xs font-semibold text-red-800 dark:text-red-400">{error}</p>
-            </div>
-          )}
-
-          {/* Estadísticas de Personal */}
-          <div className=" grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="tarjeta p-5">
-              <p className="text-[10px] font-semibold text-body-color dark:text-gray-400 uppercase tracking-wider">
-                Total Colaboradores
-              </p>
-              <p className="text-2xl font-bold text-primary">{personalList.length}</p>
-            </div>
-            <div className="tarjeta p-5">
-              <p className="text-[10px] font-semibold text-body-color dark:text-gray-400 uppercase tracking-wider">
-                Disponibles
-              </p>
-              <p className="text-2xl font-bold text-emerald-600">
-                {personalList.filter((p) => p.estado === "ACTIVO").length}
-              </p>
-            </div>
-            <div className="tarjeta p-5">
-              <p className="text-[10px] font-semibold text-body-color dark:text-gray-400 uppercase tracking-wider">
-                Departamentos Registrados
-              </p>
-              <p className="text-2xl font-bold text-indigo-600">{departamentos.length}</p>
-            </div>
+        {error && (
+          <div className=" rounded-xl bg-red-100 dark:bg-red-900/30 px-4 py-3">
+            <p className="text-xs font-semibold text-red-800 dark:text-red-400">{error}</p>
           </div>
-          <TablaDatos
-            filas={personalFiltrado}
-            cargando={cargando}
-            clave={(p) => p.id}
-            busqueda={(p) => `${p.nombre} ${p.departamento ?? ''} ${p.cargo ?? ''}`}
-            placeholder="Buscar colaborador: nombre, cargo o departamento..."
-            iconoVacio={VscOrganization}
-            vacio="No se encontraron colaboradores registrados con los filtros seleccionados."
-            nombre="colaboradores"
-            colorFila={(p) => (p.estado === 'ACTIVO' ? 'ok' : 'neutro')}
-            barra={
-              <select value={filtroDepartamento} onChange={(e) => setFiltroDepartamento(e.target.value)} className="campo campo-sm" aria-label="Filtrar por departamento">
-                <option value="">Todos los departamentos</option>
-                {departamentos.map((dep) => (
-                  <option key={dep} value={dep}>{dep}</option>
-                ))}
-              </select>
-            }
-            columnas={[
-              { titulo: 'Nombre Completo', render: (p) => <span className="text-sm font-bold">{p.nombre}</span> },
-              { titulo: 'Departamento', render: (p) => <span className="font-semibold text-primary dark:text-white">{p.departamento}</span> },
-              { titulo: 'Cargo / Puesto', render: (p) => <span className="text-body-color dark:text-gray-300">{p.cargo}</span> },
-              { titulo: 'Estado', render: (p) => <EstadoPill tono={p.estado === 'ACTIVO' ? 'ok' : 'neutro'}>{p.estado === 'ACTIVO' ? 'Disponible' : 'No disponible'}</EstadoPill> },
-            ]}
-            acciones={(p) => <BotonFila icono={VscEdit} titulo="Editar Personal" tono="aviso" onClick={() => abrirModalEdicion(p)} />}
-          />
-        </div>
+        )}
 
-      {/* Modal de Registro */}
+        <div className=" grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="tarjeta p-5">
+            <p className="text-[10px] font-semibold text-body-color dark:text-gray-400 uppercase tracking-wider">
+              Total Colaboradores
+            </p>
+            <p className="text-2xl font-bold text-primary">{personalList.length}</p>
+          </div>
+          <div className="tarjeta p-5">
+            <p className="text-[10px] font-semibold text-body-color dark:text-gray-400 uppercase tracking-wider">
+              Disponibles
+            </p>
+            <p className="text-2xl font-bold text-emerald-600">
+              {personalList.filter((p) => p.estado === 'ACTIVO').length}
+            </p>
+          </div>
+          <div className="tarjeta p-5">
+            <p className="text-[10px] font-semibold text-body-color dark:text-gray-400 uppercase tracking-wider">
+              Departamentos Registrados
+            </p>
+            <p className="text-2xl font-bold text-indigo-600">{departamentos.length}</p>
+          </div>
+        </div>
+        <TablaDatos
+          filas={personalFiltrado}
+          cargando={cargando}
+          clave={(p) => p.id}
+          busqueda={(p) => `${p.nombre} ${p.departamento ?? ''} ${p.cargo ?? ''}`}
+          placeholder="Buscar colaborador: nombre, cargo o departamento..."
+          iconoVacio={VscOrganization}
+          vacio="No se encontraron colaboradores registrados con los filtros seleccionados."
+          nombre="colaboradores"
+          colorFila={(p) => (p.estado === 'ACTIVO' ? 'ok' : 'neutro')}
+          barra={
+            <select
+              value={filtroDepartamento}
+              onChange={(e) => setFiltroDepartamento(e.target.value)}
+              className="campo campo-sm"
+              aria-label="Filtrar por departamento"
+            >
+              <option value="">Todos los departamentos</option>
+              {departamentos.map((dep) => (
+                <option key={dep} value={dep}>
+                  {dep}
+                </option>
+              ))}
+            </select>
+          }
+          columnas={[
+            { titulo: 'Nombre Completo', render: (p) => <span className="text-sm font-bold">{p.nombre}</span> },
+            {
+              titulo: 'Departamento',
+              render: (p) => <span className="font-semibold text-primary dark:text-white">{p.departamento}</span>,
+            },
+            {
+              titulo: 'Cargo / Puesto',
+              render: (p) => <span className="text-body-color dark:text-gray-300">{p.cargo}</span>,
+            },
+            {
+              titulo: 'Estado',
+              render: (p) => (
+                <EstadoPill tono={p.estado === 'ACTIVO' ? 'ok' : 'neutro'}>
+                  {p.estado === 'ACTIVO' ? 'Disponible' : 'No disponible'}
+                </EstadoPill>
+              ),
+            },
+          ]}
+          acciones={(p) => <BotonEditar titulo="Editar Personal" onClick={() => abrirModalEdicion(p)} />}
+        />
+      </div>
+
       <ModalCrearEditarPersonal
         isOpen={modalRegistro.isOpen}
         modoEdicion={false}
@@ -229,7 +248,6 @@ export const PersonalPage: React.FC = () => {
         onClose={modalRegistro.close}
       />
 
-      {/* Modal de Edición */}
       <ModalCrearEditarPersonal
         isOpen={modalEdicion.isOpen}
         modoEdicion={true}
@@ -240,7 +258,6 @@ export const PersonalPage: React.FC = () => {
         onClose={modalEdicion.close}
       />
 
-      {/* Modal Informativo */}
       <InfoModal
         isOpen={modalInfo.isOpen}
         onClose={modalInfo.close}

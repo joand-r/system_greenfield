@@ -1,6 +1,6 @@
-import React from "react";
-import { Movimiento } from "@/services/activos/movimiento.service";
-import { VscArrowSwap, VscClose } from "react-icons/vsc";
+import React from 'react';
+import { Movimiento } from '@/services/activos/movimiento.service';
+import { VscArrowSwap, VscClose } from 'react-icons/vsc';
 import { Boton, BotonIcono } from '../../ui/Boton';
 
 interface ModalDetalleMovimientoProps {
@@ -9,74 +9,70 @@ interface ModalDetalleMovimientoProps {
   movimiento: Movimiento | null;
 }
 
-const formatearFecha = (fecha: string) => {
+const formatearFecha = (fecha?: string) => {
   try {
-    return new Date(fecha).toLocaleDateString("es-ES", {
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
+    return new Date(fecha ?? '').toLocaleDateString('es-ES', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
     });
   } catch {
     return fecha;
   }
 };
 
-const obtenerColorEstado = (estado: string) => {
+const obtenerColorEstado = (estado?: string) => {
   switch (estado) {
-    case "NUEVO":
-      return "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400";
-    case "USADO":
-      return "bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400";
-    case "DISPONIBLE":
-      return "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400";
-    case "DANADO":
-      return "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400";
-    case "REPARADO":
-      return "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400";
-    case "DONADO":
-      return "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400";
-    case "VENDIDO":
-      return "bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400";
-    case "TRANSFERIR":
-      return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400";
+    case 'NUEVO':
+      return 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400';
+    case 'USADO':
+      return 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400';
+    case 'DISPONIBLE':
+      return 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400';
+    case 'DANADO':
+      return 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400';
+    case 'REPARADO':
+      return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400';
+    case 'DONADO':
+      return 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400';
+    case 'VENDIDO':
+      return 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400';
+    case 'TRANSFERIR':
+      return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400';
     default:
-      return "bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400";
+      return 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400';
   }
 };
 
-const formatearEstado = (estado: string) => {
+const formatearEstado = (estado?: string) => {
   const nombres: Record<string, string> = {
-    NUEVO: "Nuevo",
-    USADO: "Usado",
-    DISPONIBLE: "Disponible",
-    DANADO: "Dañado",
-    REPARADO: "Reparado",
-    DONADO: "Donado",
-    VENDIDO: "Vendido",
-    TRANSFERIR: "Por Transferir",
+    NUEVO: 'Nuevo',
+    USADO: 'Usado',
+    DISPONIBLE: 'Disponible',
+    DANADO: 'Dañado',
+    REPARADO: 'Reparado',
+    DONADO: 'Donado',
+    VENDIDO: 'Vendido',
+    TRANSFERIR: 'Por Transferir',
   };
-  return nombres[estado] || estado;
+  return estado === undefined ? estado : nombres[estado] || estado;
 };
 
 const getLugarDestinoLabel = (mov: Movimiento) => {
   if (mov.lugar_destino_nombre) return mov.lugar_destino_nombre;
   switch (mov.estado) {
-    case "DANADO":
-      return "Fue Dañado";
-    case "DONADO":
-      return "Fue Donado";
-    case "VENDIDO":
-      return "Fue Vendido";
+    case 'DANADO':
+      return 'Fue Dañado';
+    case 'DONADO':
+      return 'Fue Donado';
+    case 'VENDIDO':
+      return 'Fue Vendido';
     default:
-      return "N/A";
+      return 'N/A';
   }
 };
 
-export const ModalDetalleMovimiento: React.FC<ModalDetalleMovimientoProps> = ({
-  isOpen,
-  onClose,
-  movimiento,
-}) => {
+export const ModalDetalleMovimiento: React.FC<ModalDetalleMovimientoProps> = ({ isOpen, onClose, movimiento }) => {
   if (!isOpen || !movimiento) return null;
 
   return (
@@ -88,18 +84,11 @@ export const ModalDetalleMovimiento: React.FC<ModalDetalleMovimientoProps> = ({
               <VscArrowSwap className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-black dark:text-white leading-tight">
-                Detalle del Movimiento
-              </h3>
-              <p className="text-xs font-mono text-gray-500 dark:text-gray-400">
-                {movimiento.codigo_movimiento}
-              </p>
+              <h3 className="text-base font-bold text-black dark:text-white leading-tight">Detalle del Movimiento</h3>
+              <p className="text-xs font-mono text-gray-500 dark:text-gray-400">{movimiento.codigo_movimiento}</p>
             </div>
           </div>
-          <BotonIcono
-            onClick={onClose}
-            etiqueta="Cerrar"
-          >
+          <BotonIcono onClick={onClose} etiqueta="Cerrar">
             <VscClose className="h-5 w-5" />
           </BotonIcono>
         </div>
@@ -132,9 +121,7 @@ export const ModalDetalleMovimiento: React.FC<ModalDetalleMovimientoProps> = ({
             </div>
             <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/30 p-3.5">
               <p className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 mb-0.5">Lugar Destino</p>
-              <p className="text-xs font-medium text-black dark:text-white">
-                {getLugarDestinoLabel(movimiento)}
-              </p>
+              <p className="text-xs font-medium text-black dark:text-white">{getLugarDestinoLabel(movimiento)}</p>
             </div>
           </div>
 
@@ -152,8 +139,12 @@ export const ModalDetalleMovimiento: React.FC<ModalDetalleMovimientoProps> = ({
           </div>
 
           <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/30 p-3.5">
-            <p className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 mb-1.5">Estado Traslado / Operativo</p>
-            <span className={`inline-flex items-center rounded-xl px-3 py-1 text-[11px] font-bold ${obtenerColorEstado(movimiento.estado)}`}>
+            <p className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 mb-1.5">
+              Estado Traslado / Operativo
+            </p>
+            <span
+              className={`inline-flex items-center rounded-xl px-3 py-1 text-[11px] font-bold ${obtenerColorEstado(movimiento.estado)}`}
+            >
               {formatearEstado(movimiento.estado)}
             </span>
           </div>
@@ -165,23 +156,20 @@ export const ModalDetalleMovimiento: React.FC<ModalDetalleMovimientoProps> = ({
             </div>
           )}
 
-          {movimiento.estado === "TRANSFERIR" && movimiento.nuevo_activo_id && (
+          {movimiento.estado === 'TRANSFERIR' && movimiento.nuevo_activo_id && (
             <div className="rounded-xl border border-yellow-400/40 bg-yellow-50 dark:bg-yellow-900/20 p-4">
               <p className="text-xs font-bold text-yellow-800 dark:text-yellow-400 mb-1">Transferencia Registrada</p>
               <p className="text-[11px] text-yellow-700 dark:text-yellow-500 leading-relaxed">
-                Activo original marcado como <strong>TRANSFERIR</strong>. Se creó el nuevo activo{" "}
-                <strong>{movimiento.nuevo_activo_codigo}</strong> ({movimiento.nuevo_activo_nombre}) en el lugar destino.
+                Activo original marcado como <strong>TRANSFERIR</strong>. Se creó el nuevo activo{' '}
+                <strong>{movimiento.nuevo_activo_codigo}</strong> ({movimiento.nuevo_activo_nombre}) en el lugar
+                destino.
               </p>
             </div>
           )}
         </div>
 
         <div className="flex justify-end items-center border-t border-gray-200 dark:border-gray-800 px-6 py-4 shrink-0 bg-gray-50/50 dark:bg-white/5">
-          <Boton
-            onClick={onClose}
-          >
-            Cerrar
-          </Boton>
+          <Boton onClick={onClose}>Cerrar</Boton>
         </div>
       </div>
     </div>

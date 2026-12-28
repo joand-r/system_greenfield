@@ -27,6 +27,7 @@ import { ComentariosModule } from './modules/inicio/comentarios/comentarios.modu
 import { UsuariosComercialesModule } from './modules/administracion/usuarios-comerciales/usuarios-comerciales.module';
 import { CajaChicaModule } from './modules/caja-chica/caja-chica.module';
 import { PropiedadesModule } from './modules/propiedades/propiedades.module';
+import { RecepcionModule } from './modules/recepcion/recepcion.module';
 import { HealthController } from './health.controller';
 
 @Module({
@@ -63,6 +64,7 @@ import { HealthController } from './health.controller';
     UsuariosComercialesModule,
     CajaChicaModule,
     PropiedadesModule,
+    RecepcionModule,
   ],
 })
 export class AppModule {}

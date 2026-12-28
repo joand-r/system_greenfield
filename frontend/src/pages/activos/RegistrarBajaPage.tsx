@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { VscArrowRight, VscCheck, VscInfo } from 'react-icons/vsc';
+import { VscArrowRight, VscInfo } from 'react-icons/vsc';
 import { BotonRegresar } from '@/components/ui/BotonRegresar';
 import { StepperProgress } from '../../components/ui/Stepper';
 import { CampoFormulario } from '../../components/ui/CampoFormulario';
@@ -11,8 +11,10 @@ import { vehiculoService } from '../../services/vehiculos/vehiculos.service';
 import { hoyISO, horaAhora, formatFechaHoraTexto } from '../../utils/fecha';
 import type { OpcionesFormulario, VehiculoControl } from '../../components/vehiculos/types';
 import { ChecklistAccesorios, FotosActividad, SelectorVehiculo } from '../../components/vehiculos/registro';
-import type { FotoItem } from '../../components/vehiculos/registro';
+import type { FotoItem } from '../../components/vehiculos/registro';
+
 import { Boton } from '../../components/ui/Boton';
+import { comoErrorApp } from '../../utils/errores';
 
 const PASOS = [
   { id: 1, title: 'Camioneta' },
@@ -27,7 +29,6 @@ const Dato: React.FC<{ etiqueta: string; valor?: React.ReactNode }> = ({ etiquet
   </div>
 );
 
-/** Baja: la persona devuelve la camioneta (checklist, kilometraje y fotos) y esta queda disponible para una nueva acta */
 export const RegistrarBajaPage: React.FC = () => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -46,17 +47,23 @@ export const RegistrarBajaPage: React.FC = () => {
   const [fotos, setFotos] = useState<FotoItem[]>([]);
   const [errores, setErrores] = useState<Record<string, string>>({});
 
-  const volver = params.get('vehiculo') ? `/admin/panel/vehiculos/control/${params.get('vehiculo')}` : '/admin/panel/vehiculos/control';
+  const volver = params.get('vehiculo')
+    ? `/admin/panel/vehiculos/control/${params.get('vehiculo')}`
+    : '/admin/panel/vehiculos/control';
 
   useEffect(() => {
     document.title = 'Dar de baja | Control Vehicular';
-    vehiculoService.opciones().then(setOpciones).catch((e) => toast.error('Error', e.message || 'No se pudieron cargar las opciones'));
+    vehiculoService
+      .opciones()
+      .then(setOpciones)
+      .catch((e) => toast.error('Error', e.message || 'No se pudieron cargar las opciones'));
     const id = params.get('vehiculo');
     if (id) {
       vehiculoService
         .obtenerVehiculo(id)
         .then((v) => {
-          if (!v.entrega_actual_id) toast.warning('Sin asignación', `${v.placa} no está asignada a nadie: no hay nada que dar de baja.`);
+          if (!v.entrega_actual_id)
+            toast.warning('Sin asignación', `${v.placa} no está asignada a nadie: no hay nada que dar de baja.`);
           else elegirVehiculo(v);
         })
         .catch(() => undefined);
@@ -73,15 +80,20 @@ export const RegistrarBajaPage: React.FC = () => {
   };
 
   const accesoriosActa = useMemo(() => (opciones?.accesorios || []).filter((a) => a.en_acta), [opciones]);
-  /** La baja se hace con la camioneta a la vista: no puede estar prestada ni en el taller */
-  const bloqueo = vehiculo?.situacion === 'EN_PRESTAMO' ? 'tiene un préstamo abierto: registra primero su devolución.' : vehiculo?.situacion === 'EN_TALLER' ? 'está en el taller: registra primero su retorno.' : '';
+  const bloqueo =
+    vehiculo?.situacion === 'EN_PRESTAMO'
+      ? 'tiene un préstamo abierto: registra primero su devolución.'
+      : vehiculo?.situacion === 'EN_TALLER'
+        ? 'está en el taller: registra primero su retorno.'
+        : '';
 
   const validarPaso1 = () => {
     const e: Record<string, string> = {};
     if (!vehiculo) e.vehiculo = 'Busca y selecciona la camioneta.';
     else if (bloqueo) e.vehiculo = `${vehiculo.placa} ${bloqueo}`;
     if (km === '' || !Number.isInteger(Number(km)) || Number(km) < 0) e.km = 'Indica el kilometraje (número entero).';
-    else if (vehiculo && Number(km) < vehiculo.kilometraje_actual) e.km = `No puede ser menor al último registrado (${vehiculo.kilometraje_actual.toLocaleString('es-BO')} km).`;
+    else if (vehiculo && Number(km) < vehiculo.kilometraje_actual)
+      e.km = `No puede ser menor al último registrado (${vehiculo.kilometraje_actual.toLocaleString('es-BO')} km).`;
     if (!fecha) e.fecha = 'Indica la fecha.';
     if (!hora) e.hora = 'Indica la hora.';
     setErrores(e);
@@ -118,7 +130,8 @@ export const RegistrarBajaPage: React.FC = () => {
       });
       toast.success('Baja registrada', `${vehiculo.placa} ya está disponible para una nueva acta`);
       navigate(`/admin/panel/vehiculos/control/actividad/${creada.id}`, { replace: true });
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorApp(causa);
       toast.error('No se pudo registrar', e.message || 'Revisa los datos e intenta de nuevo');
     } finally {
       hideLoading();
@@ -133,11 +146,18 @@ export const RegistrarBajaPage: React.FC = () => {
 
       <div>
         <h1 className="font-titulo text-2xl font-bold text-black dark:text-white">Dar de baja</h1>
-        <p className="text-xs text-body-color dark:text-body-color-dark">La persona devuelve la camioneta y termina su asignación. Después queda disponible para una nueva acta de entrega.</p>
+        <p className="text-xs text-body-color dark:text-body-color-dark">
+          La persona devuelve la camioneta y termina su asignación. Después queda disponible para una nueva acta de
+          entrega.
+        </p>
       </div>
 
       <div className="tarjeta p-5 sm:p-6">
-        <StepperProgress steps={PASOS} activeStep={paso} label={`Paso ${paso + 1} de ${PASOS.length} · ${PASOS[paso].title}`} />
+        <StepperProgress
+          steps={PASOS}
+          activeStep={paso}
+          label={`Paso ${paso + 1} de ${PASOS.length} · ${PASOS[paso].title}`}
+        />
       </div>
 
       <div className="rounded-3xl border border-stroke bg-gray-light/50 p-5 dark:border-stroke-dark dark:bg-white/[0.02] sm:p-6">
@@ -169,8 +189,26 @@ export const RegistrarBajaPage: React.FC = () => {
                 )}
 
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                  <CampoFormulario etiqueta="Kilometraje a la devolución" requerido error={errores.km} ayuda={vehiculo ? `Último registrado: ${vehiculo.kilometraje_actual.toLocaleString('es-BO')} km` : undefined}>
-                    <input type="number" min={0} className="campo" value={km} onChange={(e) => { setKm(e.target.value); setErrores({}); }} />
+                  <CampoFormulario
+                    etiqueta="Kilometraje a la devolución"
+                    requerido
+                    error={errores.km}
+                    ayuda={
+                      vehiculo
+                        ? `Último registrado: ${vehiculo.kilometraje_actual.toLocaleString('es-BO')} km`
+                        : undefined
+                    }
+                  >
+                    <input
+                      type="number"
+                      min={0}
+                      className="campo"
+                      value={km}
+                      onChange={(e) => {
+                        setKm(e.target.value);
+                        setErrores({});
+                      }}
+                    />
                   </CampoFormulario>
                   <div className="grid grid-cols-2 gap-3">
                     <CampoFormulario etiqueta="Fecha" requerido error={errores.fecha}>
@@ -182,8 +220,17 @@ export const RegistrarBajaPage: React.FC = () => {
                   </div>
                 </div>
 
-                <CampoFormulario etiqueta="Motivo de la baja" ayuda="Por ejemplo: cambio de camioneta, desvinculación de la persona, camioneta vendida.">
-                  <textarea rows={3} className="campo resize-none" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Por qué se devuelve la camioneta..." />
+                <CampoFormulario
+                  etiqueta="Motivo de la baja"
+                  ayuda="Por ejemplo: cambio de camioneta, desvinculación de la persona, camioneta vendida."
+                >
+                  <textarea
+                    rows={3}
+                    className="campo resize-none"
+                    value={motivo}
+                    onChange={(e) => setMotivo(e.target.value)}
+                    placeholder="Por qué se devuelve la camioneta..."
+                  />
                 </CampoFormulario>
               </div>
             )}
@@ -192,17 +239,51 @@ export const RegistrarBajaPage: React.FC = () => {
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-lg font-bold text-black dark:text-white">Cómo se devuelve la camioneta</h3>
-                  <Boton type="button" onClick={() => { setAccesorios(Object.fromEntries(accesoriosActa.map((a) => [String(a.id), true]))); setErrores({}); }} variante="secondary" tamano="sm">
+                  <Boton
+                    type="button"
+                    onClick={() => {
+                      setAccesorios(Object.fromEntries(accesoriosActa.map((a) => [String(a.id), true])));
+                      setErrores({});
+                    }}
+                    variante="secondary"
+                    tamano="sm"
+                  >
                     Marcar todos como "Tiene"
                   </Boton>
                 </div>
-                <ChecklistAccesorios accesorios={accesoriosActa} valores={accesorios} onChange={(id, v) => { setAccesorios((a) => ({ ...a, [id]: v })); setErrores({}); }} error={errores.accesorios} />
+                <ChecklistAccesorios
+                  accesorios={accesoriosActa}
+                  valores={accesorios}
+                  onChange={(id, v) => {
+                    setAccesorios((a) => ({ ...a, [id]: v }));
+                    setErrores({});
+                  }}
+                  error={errores.accesorios}
+                />
                 <div>
-                  {errores.fotos && <p className="mb-2 text-[11px] font-semibold text-red-600 dark:text-red-400">{errores.fotos}</p>}
-                  <FotosActividad fotos={fotos} onChange={(f) => { setFotos(f); setErrores({}); }} etiqueta="Fotos de la devolución" />
+                  {errores.fotos && (
+                    <p className="mb-2 text-[11px] font-semibold text-red-600 dark:text-red-400">{errores.fotos}</p>
+                  )}
+                  <FotosActividad
+                    fotos={fotos}
+                    onChange={(f) => {
+                      setFotos(f);
+                      setErrores({});
+                    }}
+                    etiqueta="Fotos de la devolución"
+                  />
                 </div>
-                <CampoFormulario etiqueta="Observaciones" ayuda="Daños, faltantes o cualquier detalle del estado en que se devuelve.">
-                  <textarea rows={3} className="campo resize-none" value={observaciones} onChange={(e) => setObservaciones(e.target.value)} placeholder="Observaciones de la devolución..." />
+                <CampoFormulario
+                  etiqueta="Observaciones"
+                  ayuda="Daños, faltantes o cualquier detalle del estado en que se devuelve."
+                >
+                  <textarea
+                    rows={3}
+                    className="campo resize-none"
+                    value={observaciones}
+                    onChange={(e) => setObservaciones(e.target.value)}
+                    placeholder="Observaciones de la devolución..."
+                  />
                 </CampoFormulario>
               </div>
             )}
@@ -211,7 +292,9 @@ export const RegistrarBajaPage: React.FC = () => {
               <div className="space-y-5">
                 <div>
                   <h3 className="text-lg font-bold text-black dark:text-white">Confirma la baja</h3>
-                  <p className="mt-1 text-xs text-body-color dark:text-body-color-dark">Revisa que todo esté correcto antes de registrar.</p>
+                  <p className="mt-1 text-xs text-body-color dark:text-body-color-dark">
+                    Revisa que todo esté correcto antes de registrar.
+                  </p>
                 </div>
                 <div className="grid grid-cols-2 gap-5 rounded-2xl border border-stroke bg-white p-5 dark:border-stroke-dark dark:bg-dark sm:grid-cols-3">
                   <Dato etiqueta="Camioneta" valor={`${vehiculo.placa} · ${vehiculo.nombre}`} />
@@ -224,17 +307,26 @@ export const RegistrarBajaPage: React.FC = () => {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="tarjeta p-4 text-center">
-                    <p className="text-2xl font-bold text-emerald-600">{accesoriosActa.filter((a) => accesorios[String(a.id)]).length}</p>
-                    <p className="text-[11px] font-semibold text-body-color dark:text-body-color-dark">Accesorios devueltos</p>
+                    <p className="text-2xl font-bold text-emerald-600">
+                      {accesoriosActa.filter((a) => accesorios[String(a.id)]).length}
+                    </p>
+                    <p className="text-[11px] font-semibold text-body-color dark:text-body-color-dark">
+                      Accesorios devueltos
+                    </p>
                   </div>
                   <div className="tarjeta p-4 text-center">
-                    <p className={`text-2xl font-bold ${faltan.length ? 'text-red-600' : 'text-emerald-600'}`}>{faltan.length}</p>
-                    <p className="text-[11px] font-semibold text-body-color dark:text-body-color-dark">{faltan.length ? `Faltan: ${faltan.join(', ')}` : 'No falta ninguno'}</p>
+                    <p className={`text-2xl font-bold ${faltan.length ? 'text-red-600' : 'text-emerald-600'}`}>
+                      {faltan.length}
+                    </p>
+                    <p className="text-[11px] font-semibold text-body-color dark:text-body-color-dark">
+                      {faltan.length ? `Faltan: ${faltan.join(', ')}` : 'No falta ninguno'}
+                    </p>
                   </div>
                 </div>
                 <p className="flex items-start gap-2 rounded-xl bg-primary/5 p-3 text-xs text-body-color dark:bg-white/5 dark:text-body-color-dark">
                   <VscInfo className="mt-0.5 h-4 w-4 shrink-0" />
-                  {vehiculo.comercial_actual} queda sin camioneta asignada y {vehiculo.placa} pasa a estar disponible para una nueva acta de entrega.
+                  {vehiculo.comercial_actual} queda sin camioneta asignada y {vehiculo.placa} pasa a estar disponible
+                  para una nueva acta de entrega.
                 </p>
               </div>
             )}
@@ -243,7 +335,11 @@ export const RegistrarBajaPage: React.FC = () => {
       </div>
 
       <div className="flex items-center justify-between">
-        <Boton type="button" onClick={() => (paso === 0 ? navigate(volver) : setPaso((p) => p - 1))} variante="secondary">
+        <Boton
+          type="button"
+          onClick={() => (paso === 0 ? navigate(volver) : setPaso((p) => p - 1))}
+          variante="secondary"
+        >
           {paso === 0 ? 'Cancelar' : 'Regresar'}
         </Boton>
         {paso < PASOS.length - 1 ? (
@@ -253,8 +349,7 @@ export const RegistrarBajaPage: React.FC = () => {
           </Boton>
         ) : (
           <Boton type="button" onClick={guardar}>
-            <VscCheck className="h-4 w-4" />
-            Registrar baja
+            Guardar
           </Boton>
         )}
       </div>

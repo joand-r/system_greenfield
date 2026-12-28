@@ -19,7 +19,10 @@
 
 @font-face {
   font-family: 'Twentieth Century Pro';
-  src: local('Twentieth Century Pro Medium'), local('TwentiethCenturyPro-Medium'), url('/fonts/twentieth-century-pro-500.woff2') format('woff2');
+  src:
+    local('Twentieth Century Pro Medium'),
+    local('TwentiethCenturyPro-Medium'),
+    url('/fonts/twentieth-century-pro-500.woff2') format('woff2');
   font-weight: 500;
   font-style: normal;
   font-display: swap;
@@ -27,7 +30,10 @@
 
 @font-face {
   font-family: 'Twentieth Century Pro';
-  src: local('Twentieth Century Pro Bold'), local('TwentiethCenturyPro-Bold'), url('/fonts/twentieth-century-pro-700.woff2') format('woff2');
+  src:
+    local('Twentieth Century Pro Bold'),
+    local('TwentiethCenturyPro-Bold'),
+    url('/fonts/twentieth-century-pro-700.woff2') format('woff2');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -35,9 +41,10 @@
 
 @font-face {
   font-family: 'Fruitela';
-  src: url('/fonts/Fruitela.woff2') format('woff2'),
-       url('/fonts/Fruitela.woff') format('woff'),
-       url('/fonts/Fruitela.ttf') format('truetype');
+  src:
+    url('/fonts/Fruitela.woff2') format('woff2'),
+    url('/fonts/Fruitela.woff') format('woff'),
+    url('/fonts/Fruitela.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
@@ -45,9 +52,10 @@
 
 @font-face {
   font-family: 'Fruitela';
-  src: url('/fonts/Fruitela-Bold.woff2') format('woff2'),
-       url('/fonts/Fruitela-Bold.woff') format('woff'),
-       url('/fonts/Fruitela-Bold.ttf') format('truetype');
+  src:
+    url('/fonts/Fruitela-Bold.woff2') format('woff2'),
+    url('/fonts/Fruitela-Bold.woff') format('woff'),
+    url('/fonts/Fruitela-Bold.ttf') format('truetype');
   font-weight: bold;
   font-style: normal;
   font-display: swap;
@@ -79,7 +87,6 @@
 }
 
 @layer components {
-
   /* ==========================================================================
      COMPONENTES DE DISEÑO COMPARTIDOS (una sola fuente de verdad)
      Botones: <button className="btn btn-md btn-primary">   Campos: <input className="campo">
@@ -474,7 +481,7 @@
     background-color: #ffffff !important;
     color: #000000 !important;
   }
-  
+
   .dark select option,
   .dark select optgroup,
   html.dark select option,
@@ -512,10 +519,16 @@ html.dark body.mapa-moviendo .vidrio-fuerte {
 
 /* Campos en celular: ninguno pasa del ancho de su caja (fechas, selects con opciones largas) y llevan 1rem (=16 px, relativo al tamaño de letra del sistema),
    porque con menos iPhone hace zoom al tocarlos y la pantalla queda "salida" de su marco. */
-input, select, textarea {
+input,
+select,
+textarea {
   max-width: 100%;
 }
-input[type='date'], input[type='time'], input[type='datetime-local'], input[type='month'], input[type='week'] {
+input[type='date'],
+input[type='time'],
+input[type='datetime-local'],
+input[type='month'],
+input[type='week'] {
   min-width: 0;
 }
 select {

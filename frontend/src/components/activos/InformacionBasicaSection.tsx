@@ -1,14 +1,13 @@
-import React from "react";
-import ComboboxCreator from "@/components/ui/ComboboxCreator";
-import { Lugar } from "@/services/activos/lugar.service";
-import { Marca } from "@/services/activos/marca.service";
-import { Proveedor } from "@/services/activos/proveedor.service";
-import { getNombreEstadoActivo } from "@/services/activos/activo.service";
-import { ActivoImagenUploader } from "./ActivoImagenUploader";
+import React from 'react';
+import ComboboxCreator from '@/components/ui/ComboboxCreator';
+import { Lugar } from '@/services/activos/lugar.service';
+import { Marca } from '@/services/activos/marca.service';
+import { Proveedor } from '@/services/activos/proveedor.service';
+import { getNombreEstadoActivo } from '@/services/activos/activo.service';
+import { ActivoImagenUploader } from './ActivoImagenUploader';
 
 interface InformacionBasicaSectionProps {
   formData: {
-    codigo?: string;
     nombre: string;
     serie: string;
     imagen: string;
@@ -29,8 +28,6 @@ interface InformacionBasicaSectionProps {
   lugares: Lugar[];
   marcas: Marca[];
   proveedores: Proveedor[];
-  /** Maquinaria: el código lo escriben ellos (es su identificador) en vez de generarse solo */
-  codigoManual?: boolean;
   codigoProximo: string;
   cargandoCodigo: boolean;
   onReloadSelects: () => Promise<void>;
@@ -50,7 +47,6 @@ export const InformacionBasicaSection: React.FC<InformacionBasicaSectionProps> =
   lugares,
   marcas,
   proveedores,
-  codigoManual = false,
   codigoProximo,
   cargandoCodigo,
   onReloadSelects,
@@ -67,30 +63,8 @@ export const InformacionBasicaSection: React.FC<InformacionBasicaSectionProps> =
       </h3>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {codigoManual && (
-          <div className="md:col-span-2">
-            <label htmlFor="codigo" className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
-              Código del equipo <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              name="codigo"
-              id="codigo"
-              value={formData.codigo ?? ''}
-              onChange={onChange}
-              placeholder="Ej: MQ-014"
-              maxLength={50}
-              required
-              className="campo uppercase"
-            />
-            <p className="mt-1 text-[11px] text-body-color dark:text-body-color-dark">El código que ya usan para este equipo. Es su identificador y no se puede repetir.</p>
-          </div>
-        )}
         <div>
-          <label
-            htmlFor="nombre"
-            className="mb-1.5 block text-xs font-bold text-dark dark:text-white"
-          >
+          <label htmlFor="nombre" className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
             Nombre del Activo <span className="text-red-500">*</span>
           </label>
           <input
@@ -106,29 +80,20 @@ export const InformacionBasicaSection: React.FC<InformacionBasicaSectionProps> =
         </div>
 
         <div>
-          <label
-            htmlFor="estado"
-            className="mb-1.5 block text-xs font-bold text-dark dark:text-white"
-          >
+          <label htmlFor="estado" className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
             Estado
           </label>
-          <select
-            name="estado"
-            id="estado"
-            value={formData.estado}
-            onChange={onChange}
-            className="campo"
-          >
-            <option value="NUEVO">{getNombreEstadoActivo("NUEVO")}</option>
-            <option value="USADO">{getNombreEstadoActivo("USADO")}</option>
-            <option value="DISPONIBLE">{getNombreEstadoActivo("DISPONIBLE")}</option>
-            <option value="ASIGNADO">{getNombreEstadoActivo("ASIGNADO")}</option>
-            <option value="DANADO">{getNombreEstadoActivo("DANADO")}</option>
-            <option value="REPARADO">{getNombreEstadoActivo("REPARADO")}</option>
-            <option value="DESUSO">{getNombreEstadoActivo("DESUSO")}</option>
-            <option value="DONADO">{getNombreEstadoActivo("DONADO")}</option>
-            <option value="VENDIDO">{getNombreEstadoActivo("VENDIDO")}</option>
-            <option value="TRANSFERIR">{getNombreEstadoActivo("TRANSFERIR")}</option>
+          <select name="estado" id="estado" value={formData.estado} onChange={onChange} className="campo">
+            <option value="NUEVO">{getNombreEstadoActivo('NUEVO')}</option>
+            <option value="USADO">{getNombreEstadoActivo('USADO')}</option>
+            <option value="DISPONIBLE">{getNombreEstadoActivo('DISPONIBLE')}</option>
+            <option value="ASIGNADO">{getNombreEstadoActivo('ASIGNADO')}</option>
+            <option value="DANADO">{getNombreEstadoActivo('DANADO')}</option>
+            <option value="REPARADO">{getNombreEstadoActivo('REPARADO')}</option>
+            <option value="DESUSO">{getNombreEstadoActivo('DESUSO')}</option>
+            <option value="DONADO">{getNombreEstadoActivo('DONADO')}</option>
+            <option value="VENDIDO">{getNombreEstadoActivo('VENDIDO')}</option>
+            <option value="TRANSFERIR">{getNombreEstadoActivo('TRANSFERIR')}</option>
           </select>
         </div>
 
@@ -144,7 +109,7 @@ export const InformacionBasicaSection: React.FC<InformacionBasicaSectionProps> =
             onCreated={onReloadSelects}
           />
 
-          {!codigoManual && codigoProximo && (
+          {codigoProximo && (
             <div className="mt-3 rounded-xl bg-blue-50 dark:bg-blue-900/20 p-3 border border-blue-200 dark:border-blue-800">
               <p className="text-xs text-blue-800 dark:text-blue-300">
                 <strong>Código que se asignará:</strong> {codigoProximo}
@@ -152,11 +117,9 @@ export const InformacionBasicaSection: React.FC<InformacionBasicaSectionProps> =
             </div>
           )}
 
-          {!codigoManual && cargandoCodigo && (
+          {cargandoCodigo && (
             <div className="mt-3">
-              <p className="text-xs text-gray-400">
-                Cargando código...
-              </p>
+              <p className="text-xs text-gray-400">Cargando código...</p>
             </div>
           )}
         </div>
@@ -190,10 +153,7 @@ export const InformacionBasicaSection: React.FC<InformacionBasicaSectionProps> =
         )}
 
         <div>
-          <label
-            htmlFor="fecha_adquision"
-            className="mb-1.5 block text-xs font-bold text-dark dark:text-white"
-          >
+          <label htmlFor="fecha_adquision" className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
             Fecha de Adquisición
           </label>
           <input
@@ -207,10 +167,7 @@ export const InformacionBasicaSection: React.FC<InformacionBasicaSectionProps> =
         </div>
 
         <div>
-          <label
-            htmlFor="costo_adquision"
-            className="mb-1.5 block text-xs font-bold text-dark dark:text-white"
-          >
+          <label htmlFor="costo_adquision" className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
             Costo de Adquisición (S/)
           </label>
           <input
@@ -226,10 +183,7 @@ export const InformacionBasicaSection: React.FC<InformacionBasicaSectionProps> =
         </div>
 
         <div>
-          <label
-            htmlFor="serie"
-            className="mb-1.5 block text-xs font-bold text-dark dark:text-white"
-          >
+          <label htmlFor="serie" className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
             Nro. de Serie
           </label>
           <input
@@ -251,10 +205,7 @@ export const InformacionBasicaSection: React.FC<InformacionBasicaSectionProps> =
         />
 
         <div className="md:col-span-2">
-          <label
-            htmlFor="descripcion"
-            className="mb-1.5 block text-xs font-bold text-dark dark:text-white"
-          >
+          <label htmlFor="descripcion" className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
             Descripción
           </label>
           <textarea
@@ -269,10 +220,7 @@ export const InformacionBasicaSection: React.FC<InformacionBasicaSectionProps> =
         </div>
 
         <div>
-          <label
-            htmlFor="tipo_constancia"
-            className="mb-1.5 block text-xs font-bold text-dark dark:text-white"
-          >
+          <label htmlFor="tipo_constancia" className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
             Tipo de Constancia
           </label>
           <select
@@ -290,10 +238,7 @@ export const InformacionBasicaSection: React.FC<InformacionBasicaSectionProps> =
         </div>
 
         <div>
-          <label
-            htmlFor="nro_constancia"
-            className="mb-1.5 block text-xs font-bold text-dark dark:text-white"
-          >
+          <label htmlFor="nro_constancia" className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
             Número de Constancia
           </label>
           <input

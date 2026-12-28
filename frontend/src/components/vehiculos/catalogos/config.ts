@@ -1,6 +1,10 @@
 import { VscExtensions, VscTools, VscLocation } from 'react-icons/vsc';
 import type { IconType } from 'react-icons';
-import { accesorioService, tipoMantenimientoService, tallerService } from '../../../services/vehiculos/catalogoVehiculo.service';
+import {
+  accesorioService,
+  tipoMantenimientoService,
+  tallerService,
+} from '../../../services/vehiculos/catalogoVehiculo.service';
 import type { ServicioCatalogo } from '../../../services/vehiculos/catalogoVehiculo.service';
 
 export interface CampoCatalogo {
@@ -8,7 +12,6 @@ export interface CampoCatalogo {
   etiqueta: string;
   placeholder?: string;
   requerido?: boolean;
-  /** Columna de la tabla */
   columna?: boolean;
   larga?: boolean;
 }
@@ -23,7 +26,6 @@ export interface ConfigCatalogo {
   buscar: ('nombre' | 'detalle' | 'tipo_vehiculo' | 'direccion')[];
 }
 
-/** Configuración de los 3 catálogos: una sola página y un solo modal los gobiernan */
 export const CATALOGOS: Record<'accesorios' | 'tipos-mantenimiento' | 'talleres', ConfigCatalogo> = {
   accesorios: {
     titulo: 'Accesorios',
@@ -34,7 +36,12 @@ export const CATALOGOS: Record<'accesorios' | 'tipos-mantenimiento' | 'talleres'
     buscar: ['nombre', 'detalle', 'tipo_vehiculo'],
     campos: [
       { clave: 'nombre', etiqueta: 'Nombre', placeholder: 'Ej: Llanta de repuesto', requerido: true, columna: true },
-      { clave: 'tipo_vehiculo', etiqueta: 'Tipo de vehículo', placeholder: 'Ej: Camioneta (vacío = todos)', columna: true },
+      {
+        clave: 'tipo_vehiculo',
+        etiqueta: 'Tipo de vehículo',
+        placeholder: 'Ej: Camioneta (vacío = todos)',
+        columna: true,
+      },
       { clave: 'detalle', etiqueta: 'Detalle', placeholder: 'Descripción opcional', larga: true, columna: true },
     ],
   },
@@ -58,7 +65,13 @@ export const CATALOGOS: Record<'accesorios' | 'tipos-mantenimiento' | 'talleres'
     servicio: tallerService,
     buscar: ['nombre', 'direccion'],
     campos: [
-      { clave: 'nombre', etiqueta: 'Nombre', placeholder: 'Ej: Taller Mecánico Central', requerido: true, columna: true },
+      {
+        clave: 'nombre',
+        etiqueta: 'Nombre',
+        placeholder: 'Ej: Taller Mecánico Central',
+        requerido: true,
+        columna: true,
+      },
       { clave: 'direccion', etiqueta: 'Dirección', placeholder: 'Calle, zona, ciudad', requerido: true, columna: true },
     ],
   },

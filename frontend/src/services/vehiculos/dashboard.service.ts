@@ -1,9 +1,8 @@
-import api from '../api';
+import api from '../http/api';
 import { MODO_DEMO } from '../../config';
 import { dashboardVehiculosDemo } from '../../mocks/dashboard.demo';
 import type { DashboardVehiculos, FiltroDashboard } from '../../components/vehiculos/dashboard/types';
-
-const dato = <T,>(r: any): T => (r?.data?.data !== undefined ? r.data.data : r.data) as T;
+import { dato } from '../http/dato';
 
 export const dashboardService = {
   vehiculos: async (f: FiltroDashboard): Promise<DashboardVehiculos> => {

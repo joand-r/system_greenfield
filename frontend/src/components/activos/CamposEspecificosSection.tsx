@@ -1,5 +1,5 @@
-import React from "react";
-import { TipoActivo, getNombreTipoActivo } from "@/services/activos/activo.service";
+import React from 'react';
+import { TipoActivo, getNombreTipoActivo } from '@/services/activos/activo.service';
 
 interface CamposEspecificosSectionProps {
   tipoActivo: TipoActivo;
@@ -122,13 +122,12 @@ export const CamposEspecificosSection: React.FC<CamposEspecificosSectionProps> =
         3. Información Específica - {getNombreTipoActivo(tipoActivo)}
       </h3>
 
-      {tipoActivo === "EQUIPO_TECNOLOGICO" && (
+      {tipoActivo === 'EQUIPO_TECNOLOGICO' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
-              Modelo
-            </label>
+            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">Modelo</label>
             <input
+              aria-label="Modelo"
               type="text"
               value={camposEquipoTecnologico.modelo}
               onChange={(e) =>
@@ -142,10 +141,9 @@ export const CamposEspecificosSection: React.FC<CamposEspecificosSectionProps> =
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
-              Procesador
-            </label>
+            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">Procesador</label>
             <input
+              aria-label="Procesador"
               type="text"
               value={camposEquipoTecnologico.procesador}
               onChange={(e) =>
@@ -159,10 +157,9 @@ export const CamposEspecificosSection: React.FC<CamposEspecificosSectionProps> =
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
-              Memoria (RAM)
-            </label>
+            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">Memoria (RAM)</label>
             <input
+              aria-label="Memoria (RAM)"
               type="text"
               value={camposEquipoTecnologico.memoria}
               onChange={(e) =>
@@ -176,10 +173,9 @@ export const CamposEspecificosSection: React.FC<CamposEspecificosSectionProps> =
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
-              Capacidad de Disco
-            </label>
+            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">Capacidad de Disco</label>
             <input
+              aria-label="Capacidad de Disco"
               type="text"
               value={camposEquipoTecnologico.capacidad_disco}
               onChange={(e) =>
@@ -195,46 +191,37 @@ export const CamposEspecificosSection: React.FC<CamposEspecificosSectionProps> =
         </div>
       )}
 
-      {tipoActivo === "CELULAR" && (
+      {tipoActivo === 'CELULAR' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
-              Modelo
-            </label>
+            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">Modelo</label>
             <input
+              aria-label="Modelo"
               type="text"
               value={camposCelular.modelo}
-              onChange={(e) =>
-                setCamposCelular({ ...camposCelular, modelo: e.target.value })
-              }
+              onChange={(e) => setCamposCelular({ ...camposCelular, modelo: e.target.value })}
               placeholder="Ej: iPhone 13 Pro / Galaxy S23"
               className="campo"
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
-              Procesador
-            </label>
+            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">Procesador</label>
             <input
+              aria-label="Procesador"
               type="text"
               value={camposCelular.procesador}
-              onChange={(e) =>
-                setCamposCelular({ ...camposCelular, procesador: e.target.value })
-              }
+              onChange={(e) => setCamposCelular({ ...camposCelular, procesador: e.target.value })}
               placeholder="Ej: Apple A15 Bionic / Snapdragon 8 Gen 2"
               className="campo"
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
-              Memoria (RAM)
-            </label>
+            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">Memoria (RAM)</label>
             <input
+              aria-label="Memoria (RAM)"
               type="text"
               value={camposCelular.memoria}
-              onChange={(e) =>
-                setCamposCelular({ ...camposCelular, memoria: e.target.value })
-              }
+              onChange={(e) => setCamposCelular({ ...camposCelular, memoria: e.target.value })}
               placeholder="Ej: 6GB / 8GB"
               className="campo"
             />
@@ -244,6 +231,7 @@ export const CamposEspecificosSection: React.FC<CamposEspecificosSectionProps> =
               Almacenamiento (Capacidad)
             </label>
             <input
+              aria-label="Almacenamiento (Capacidad)"
               type="text"
               value={camposCelular.capacidad_disco}
               onChange={(e) =>
@@ -261,11 +249,10 @@ export const CamposEspecificosSection: React.FC<CamposEspecificosSectionProps> =
               IMEI 1 <span className="text-[10px] font-normal text-gray-500">(Opcional)</span>
             </label>
             <input
+              aria-label="IMEI 1"
               type="text"
               value={camposCelular.imei_1}
-              onChange={(e) =>
-                setCamposCelular({ ...camposCelular, imei_1: e.target.value })
-              }
+              onChange={(e) => setCamposCelular({ ...camposCelular, imei_1: e.target.value })}
               placeholder="Ej: 356938035643809"
               className="campo font-mono"
             />
@@ -275,11 +262,10 @@ export const CamposEspecificosSection: React.FC<CamposEspecificosSectionProps> =
               IMEI 2 <span className="text-[10px] font-normal text-gray-500">(Opcional)</span>
             </label>
             <input
+              aria-label="IMEI 2"
               type="text"
               value={camposCelular.imei_2}
-              onChange={(e) =>
-                setCamposCelular({ ...camposCelular, imei_2: e.target.value })
-              }
+              onChange={(e) => setCamposCelular({ ...camposCelular, imei_2: e.target.value })}
               placeholder="Ej: 356938035643810"
               className="campo font-mono"
             />
@@ -287,13 +273,14 @@ export const CamposEspecificosSection: React.FC<CamposEspecificosSectionProps> =
         </div>
       )}
 
-      {(tipoActivo === "VEHICULO" || tipoActivo === "MAQUINARIA") && (
+      {(tipoActivo === 'VEHICULO' || tipoActivo === 'MAQUINARIA') && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
             <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
-              {tipoActivo === "MAQUINARIA" ? "Tipo de Maquinaria" : "Tipo de Vehículo"}
+              {tipoActivo === 'MAQUINARIA' ? 'Tipo de Maquinaria' : 'Tipo de Vehículo'}
             </label>
             <input
+              aria-label={tipoActivo === 'MAQUINARIA' ? 'Tipo de Maquinaria' : 'Tipo de Vehículo'}
               type="text"
               value={camposMotorizado.tipo_vehiculo}
               onChange={(e) =>
@@ -302,29 +289,25 @@ export const CamposEspecificosSection: React.FC<CamposEspecificosSectionProps> =
                   tipo_vehiculo: e.target.value,
                 })
               }
-              placeholder={tipoActivo === "MAQUINARIA" ? "Ej: Retroexcavadora, Pala cargadora" : "Ej: Camioneta, Sedan"}
+              placeholder={tipoActivo === 'MAQUINARIA' ? 'Ej: Retroexcavadora, Pala cargadora' : 'Ej: Camioneta, Sedan'}
               className="campo"
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
-              Modelo
-            </label>
+            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">Modelo</label>
             <input
+              aria-label="Modelo"
               type="text"
               value={camposMotorizado.modelo}
-              onChange={(e) =>
-                setCamposMotorizado({ ...camposMotorizado, modelo: e.target.value })
-              }
-              placeholder={tipoActivo === "MAQUINARIA" ? "Ej: 320D, 420F, D6T" : "Ej: Hilux, Land Cruiser, Corolla"}
+              onChange={(e) => setCamposMotorizado({ ...camposMotorizado, modelo: e.target.value })}
+              placeholder={tipoActivo === 'MAQUINARIA' ? 'Ej: 320D, 420F, D6T' : 'Ej: Hilux, Land Cruiser, Corolla'}
               className="campo"
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
-              Año
-            </label>
+            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">Año</label>
             <input
+              aria-label="Año"
               type="number"
               value={camposMotorizado.anho}
               onChange={(e) =>
@@ -340,57 +323,45 @@ export const CamposEspecificosSection: React.FC<CamposEspecificosSectionProps> =
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
-              Motor
-            </label>
+            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">Motor</label>
             <input
+              aria-label="Motor"
               type="text"
               value={camposMotorizado.motor}
-              onChange={(e) =>
-                setCamposMotorizado({ ...camposMotorizado, motor: e.target.value })
-              }
+              onChange={(e) => setCamposMotorizado({ ...camposMotorizado, motor: e.target.value })}
               placeholder="Ej: XYZ123456"
               className="campo"
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
-              Chasis
-            </label>
+            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">Chasis</label>
             <input
+              aria-label="Chasis"
               type="text"
               value={camposMotorizado.chasis}
-              onChange={(e) =>
-                setCamposMotorizado({ ...camposMotorizado, chasis: e.target.value })
-              }
+              onChange={(e) => setCamposMotorizado({ ...camposMotorizado, chasis: e.target.value })}
               placeholder="Ej: ABC789012"
               className="campo"
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
-              Color
-            </label>
+            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">Color</label>
             <input
+              aria-label="Color"
               type="text"
               value={camposMotorizado.color}
-              onChange={(e) =>
-                setCamposMotorizado({ ...camposMotorizado, color: e.target.value })
-              }
+              onChange={(e) => setCamposMotorizado({ ...camposMotorizado, color: e.target.value })}
               placeholder="Ej: Rojo"
               className="campo"
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
-              Placa
-            </label>
+            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">Placa</label>
             <input
+              aria-label="Placa"
               type="text"
               value={camposMotorizado.placa}
-              onChange={(e) =>
-                setCamposMotorizado({ ...camposMotorizado, placa: e.target.value })
-              }
+              onChange={(e) => setCamposMotorizado({ ...camposMotorizado, placa: e.target.value })}
               placeholder="Ej: ABC-1234"
               maxLength={10}
               className="campo"
@@ -399,27 +370,23 @@ export const CamposEspecificosSection: React.FC<CamposEspecificosSectionProps> =
         </div>
       )}
 
-      {tipoActivo === "TERRENO" && (
+      {tipoActivo === 'TERRENO' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
-              Folio
-            </label>
+            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">Folio</label>
             <input
+              aria-label="Folio"
               type="text"
               value={camposTerreno.folio}
-              onChange={(e) =>
-                setCamposTerreno({ ...camposTerreno, folio: e.target.value })
-              }
+              onChange={(e) => setCamposTerreno({ ...camposTerreno, folio: e.target.value })}
               placeholder="Ej: F-001"
               className="campo"
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
-              Número de Registro
-            </label>
+            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">Número de Registro</label>
             <input
+              aria-label="Número de Registro"
               type="text"
               value={camposTerreno.nro_registro}
               onChange={(e) =>
@@ -433,30 +400,24 @@ export const CamposEspecificosSection: React.FC<CamposEspecificosSectionProps> =
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
-              Área (m²)
-            </label>
+            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">Área (m²)</label>
             <input
+              aria-label="Área (m²)"
               type="number"
               step="0.01"
               value={camposTerreno.area}
-              onChange={(e) =>
-                setCamposTerreno({ ...camposTerreno, area: e.target.value })
-              }
+              onChange={(e) => setCamposTerreno({ ...camposTerreno, area: e.target.value })}
               placeholder="Ej: 1000.50"
               className="campo"
             />
           </div>
           <div className="md:col-span-2">
-            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
-              Ubicación Detallada
-            </label>
+            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">Ubicación Detallada</label>
             <textarea
+              aria-label="Ubicación Detallada"
               rows={3}
               value={camposTerreno.ubicacion}
-              onChange={(e) =>
-                setCamposTerreno({ ...camposTerreno, ubicacion: e.target.value })
-              }
+              onChange={(e) => setCamposTerreno({ ...camposTerreno, ubicacion: e.target.value })}
               placeholder="Descripción detallada de la ubicación del terreno..."
               className="campo"
             />
@@ -464,18 +425,15 @@ export const CamposEspecificosSection: React.FC<CamposEspecificosSectionProps> =
         </div>
       )}
 
-      {tipoActivo === "CONTENEDOR" && (
+      {tipoActivo === 'CONTENEDOR' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
-              Tipo de Contenedor
-            </label>
+            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">Tipo de Contenedor</label>
             <input
+              aria-label="Tipo de Contenedor"
               type="text"
               value={camposContenedor.tipo_contenedor}
-              onChange={(e) =>
-                setCamposContenedor({ ...camposContenedor, tipo_contenedor: e.target.value })
-              }
+              onChange={(e) => setCamposContenedor({ ...camposContenedor, tipo_contenedor: e.target.value })}
               placeholder="Ej: Marítimo 20ft, 40ft High Cube, Oficina, Bodega"
               className="campo"
             />
@@ -485,11 +443,10 @@ export const CamposEspecificosSection: React.FC<CamposEspecificosSectionProps> =
               Código / Matrícula del Contenedor
             </label>
             <input
+              aria-label="Código / Matrícula del Contenedor"
               type="text"
               value={camposContenedor.codigo_identificador}
-              onChange={(e) =>
-                setCamposContenedor({ ...camposContenedor, codigo_identificador: e.target.value })
-              }
+              onChange={(e) => setCamposContenedor({ ...camposContenedor, codigo_identificador: e.target.value })}
               placeholder="Ej: MSCU-123456-7"
               className="campo"
             />
@@ -499,11 +456,10 @@ export const CamposEspecificosSection: React.FC<CamposEspecificosSectionProps> =
               Dimensiones (Largo x Ancho x Alto)
             </label>
             <input
+              aria-label="Dimensiones (Largo x Ancho x Alto)"
               type="text"
               value={camposContenedor.dimensiones}
-              onChange={(e) =>
-                setCamposContenedor({ ...camposContenedor, dimensiones: e.target.value })
-              }
+              onChange={(e) => setCamposContenedor({ ...camposContenedor, dimensiones: e.target.value })}
               placeholder="Ej: 6.05m x 2.44m x 2.59m"
               className="campo"
             />
@@ -511,13 +467,12 @@ export const CamposEspecificosSection: React.FC<CamposEspecificosSectionProps> =
         </div>
       )}
 
-      {tipoActivo === "EQUIPAMIENTO_ESTACION_SERVICIO" && (
+      {tipoActivo === 'EQUIPAMIENTO_ESTACION_SERVICIO' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="md:col-span-2">
-            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
-              Tipo de Equipamiento
-            </label>
+            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">Tipo de Equipamiento</label>
             <input
+              aria-label="Tipo de Equipamiento"
               type="text"
               value={camposEquipamientoEstacion.tipo_equipamiento}
               onChange={(e) =>
@@ -530,13 +485,12 @@ export const CamposEspecificosSection: React.FC<CamposEspecificosSectionProps> =
         </div>
       )}
 
-      {tipoActivo === "EQUIPAMIENTO_VEHICULO" && (
+      {tipoActivo === 'EQUIPAMIENTO_VEHICULO' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="md:col-span-2">
-            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">
-              Tipo de Equipamiento
-            </label>
+            <label className="mb-1.5 block text-xs font-bold text-dark dark:text-white">Tipo de Equipamiento</label>
             <input
+              aria-label="Tipo de Equipamiento"
               type="text"
               value={camposEquipamientoVehiculo.tipo_equipamiento}
               onChange={(e) =>

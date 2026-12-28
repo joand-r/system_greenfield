@@ -6,10 +6,10 @@ import { Campania, CenterTrials, trialsService } from '../../services/trials/tri
 import { EditorCenter } from '../../components/trials/EditorCenter';
 import { CampaniasAdmin } from '../../components/trials/CampaniasAdmin';
 import { Chip } from '../../components/ui/Controles';
+import { comoErrorApp } from '../../utils/errores';
 
 type Pestana = 'centers' | 'campanias';
 
-/** Configuración de Trials (administrador): imagen y lotes de cada center, fases por campaña y campañas */
 export const TrialsConfiguracionPage: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const [pestana, setPestana] = useState<Pestana>('centers');
@@ -30,9 +30,14 @@ export const TrialsConfiguracionPage: React.FC = () => {
       setCenters(c);
       setCampanias(ca);
       setCenterId((actual) => (actual && c.some((x) => x.id === actual) ? actual : (c[0]?.id ?? null)));
-      setCampaniaId((actual) => (actual && ca.some((x) => x.id === actual) ? actual : ((ca.find((x) => x.estado === 'ACTIVA') ?? ca[0])?.id ?? null)));
+      setCampaniaId((actual) =>
+        actual && ca.some((x) => x.id === actual)
+          ? actual
+          : ((ca.find((x) => x.estado === 'ACTIVA') ?? ca[0])?.id ?? null),
+      );
       setError('');
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorApp(causa);
       setError(e?.response?.data?.message || e?.message || 'No se pudo cargar la configuración');
     } finally {
       setCargando(false);
@@ -55,11 +60,16 @@ export const TrialsConfiguracionPage: React.FC = () => {
       />
 
       <div role="tablist" aria-label="Secciones" className="flex flex-wrap items-center gap-2">
-        {([
-          { k: 'centers', t: 'Centers, lotes y fases', i: VscMap },
-          { k: 'campanias', t: 'Campañas', i: VscCalendar },
-        ] as const).map((p) => (
-          <Chip rol="tab" activo={pestana === p.k} className="gap-2 px-4 py-2"
+        {(
+          [
+            { k: 'centers', t: 'Centers, lotes y fases', i: VscMap },
+            { k: 'campanias', t: 'Campañas', i: VscCalendar },
+          ] as const
+        ).map((p) => (
+          <Chip
+            rol="tab"
+            activo={pestana === p.k}
+            className="gap-2 px-4 py-2"
             key={p.k}
             type="button"
             onClick={() => setPestana(p.k)}
@@ -87,18 +97,32 @@ export const TrialsConfiguracionPage: React.FC = () => {
         )}
       </div>
 
-      {error && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-400">{error}</p>}
+      {error && (
+        <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-400">
+          {error}
+        </p>
+      )}
 
       {cargando ? (
         <p className="text-sm text-body-color dark:text-body-color-dark">Cargando…</p>
       ) : pestana === 'campanias' ? (
         <CampaniasAdmin campanias={campanias} onCambio={cargar} />
       ) : !center ? (
-        <p className="tarjeta p-8 text-center text-sm text-body-color dark:text-body-color-dark">No hay centers. Crea un lugar de tipo CENTER en Gestión › Lugares.</p>
+        <p className="tarjeta p-8 text-center text-sm text-body-color dark:text-body-color-dark">
+          No hay centers. Crea un lugar de tipo CENTER en Gestión › Lugares.
+        </p>
       ) : campanias.length === 0 ? (
-        <p className="tarjeta p-8 text-center text-sm text-body-color dark:text-body-color-dark">Primero crea una campaña en la pestaña “Campañas”: las fases de cada lote se definen por campaña.</p>
+        <p className="tarjeta p-8 text-center text-sm text-body-color dark:text-body-color-dark">
+          Primero crea una campaña en la pestaña “Campañas”: las fases de cada lote se definen por campaña.
+        </p>
       ) : (
-        <EditorCenter center={center} campanias={campanias} campaniaId={campaniaId} onCampania={setCampaniaId} onImagen={cargar} />
+        <EditorCenter
+          center={center}
+          campanias={campanias}
+          campaniaId={campaniaId}
+          onCampania={setCampaniaId}
+          onImagen={cargar}
+        />
       )}
     </div>
   );

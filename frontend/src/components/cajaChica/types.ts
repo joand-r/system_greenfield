@@ -1,5 +1,3 @@
-/** Tipos del módulo Caja chica (coinciden con lo que devuelve /caja-chica, /caja-reposicion y /caja-config) */
-
 export interface Caja {
   id: number;
   nombre: string;
@@ -8,27 +6,23 @@ export interface Caja {
   responsable_id: number;
   responsable: string;
   activa: boolean;
-  /** Montos en Bs */
   fondo: number;
   gastado: number;
   repuesto: number;
   pendiente_reponer: number;
-  /** fondo + reposiciones − gastos vigentes (puede ser negativo: la persona puso dinero propio) */
   saldo: number;
-  /** Solo en /caja-chica/cajas: el usuario puede registrar gastos en esta caja */
   puede_registrar?: boolean;
 }
 
-/** Alerta de una caja. ROJO: saldo en contra o gasto mayor al límite. ÁMBAR: saldo bajo, posible activo, compra repetida o habitual */
 export type NivelAlerta = 'ROJO' | 'AMBAR';
-export type CodigoAlerta = 'SALDO_NEGATIVO' | 'GASTO_MAYOR' | 'SALDO_BAJO' | 'POSIBLE_ACTIVO' | 'REPETIDA_MES' | 'COMPRA_HABITUAL';
+export type CodigoAlerta =
+  'SALDO_NEGATIVO' | 'GASTO_MAYOR' | 'SALDO_BAJO' | 'POSIBLE_ACTIVO' | 'REPETIDA_MES' | 'COMPRA_HABITUAL';
 
 export interface GastoEnAlerta {
   id: number;
   fecha: string;
   detalle: string;
   monto: number;
-  /** Por qué entra en la alerta (p. ej. "parece: Laptop Dell (ACT-014)") */
   nota?: string;
 }
 
@@ -63,7 +57,6 @@ export interface TipoGasto {
 
 export interface OpcionesCaja {
   tipos_gasto: TipoGasto[];
-  /** Un gasto MAYOR a este monto necesita que se anote quién lo aprobó */
   monto_aprobacion: number;
 }
 
@@ -72,7 +65,6 @@ export type EstadoGasto = 'VIGENTE' | 'ANULADO';
 export interface Gasto {
   id: number;
   caja_id: number;
-  /** AAAA-MM-DD */
   fecha: string;
   tipo_gasto_id: number;
   tipo_gasto: string;
@@ -81,9 +73,7 @@ export interface Gasto {
   detalle: string;
   monto: number;
   estado: EstadoGasto;
-  /** null = todavía no fue repuesto; con valor = gasto cerrado */
   reposicion_id: number | null;
-  /** Gasto que pasa el fondo de la caja (y los siguientes): es el único que queda "por reponer" */
   sobre_fondo?: boolean;
   registrado_por: number;
   registrado_por_nombre: string;
@@ -91,11 +81,8 @@ export interface Gasto {
   motivo_anulacion: string | null;
   factura_numero: string | null;
   recibo_numero: string | null;
-  /** El recibo lo genera la empresa (no lo dio el proveedor) */
   recibo_generado: boolean;
-  /** Lo escrito en "Por concepto de" del recibo generado */
   recibo_concepto: string | null;
-  /** Forma de pago del recibo generado (efectivo / cheque / banco, combinables) */
   recibo_pago: ReciboPago | null;
   aprobado_por: string | null;
 }
@@ -111,9 +98,7 @@ export interface CrearGasto {
   tipo_constancia: 'FACTURA' | 'RECIBO';
   factura_numero?: string;
   recibo_numero?: string;
-  /** Solo con recibo generado: lo que va en "Por concepto de" */
   recibo_concepto?: string;
-  /** Solo con recibo generado: forma de pago (si se llena, debe sumar el monto) */
   pago_efectivo?: number;
   pago_cheque?: number;
   pago_cheque_nro?: string;
@@ -130,35 +115,29 @@ export interface ReciboPago {
   banco_nombre: string;
 }
 
-/** Rendición mensual de una caja (formulario FOR-CON-01), tal como la arma el servidor */
 export interface RendicionGasto {
   id: number;
   fecha: string;
   item: string;
-  /** "Ruta: origen - destino" (solo transporte y logística) */
   descripcion: string;
   documento: 'Factura' | 'Recibo';
   nro_documento: string;
   tipo_gasto: string;
   valor: number;
   aprobado_por: string | null;
-  /** MAYOR al límite de aprobación: va en rojo */
   mayor_al_limite: boolean;
   repuesto: boolean;
 }
 
 export interface Rendicion {
   caja: { id: number; nombre: string; lugar: string; responsable: string; fondo: number };
-  /** AAAA-MM */
   mes: string;
   desde: string;
   hasta: string;
-  /** Total Caja Chica + reposición del mes */
   fondo_asignado: number;
   reposicion: number;
   fecha_reposicion: string | null;
   saldo_anterior: number;
-  /** Fondo fijo de la caja */
   total_caja: number;
   gastos: RendicionGasto[];
   total_gastos: number;
@@ -198,7 +177,6 @@ export interface OpcionesConfig {
   personal: { id: number; nombre: string; cargo: string }[];
 }
 
-/** Semáforo del mes de una caja: ROJO / ÁMBAR según sus alertas; VERDE si sobra saldo y no hay alertas */
 export interface CajaSemaforo {
   caja_id: number;
   caja: string;
@@ -213,18 +191,14 @@ export interface CajaSemaforo {
 
 export interface Alertas {
   mes: string;
-  /** Gasto MAYOR a este monto se marca en rojo */
   limite: number;
-  /** Saldo menor a este monto avisa en ámbar */
   saldo_minimo: number;
   rojas: number;
   ambar: number;
   semaforo: CajaSemaforo[];
 }
 
-/** Inicio de Caja chica (GET /caja-chica/dashboard): cifras del mes y de los últimos meses de las cajas que ves */
 export interface DashMes {
-  /** AAAA-MM */
   mes: string;
   gastado: number;
   cantidad: number;
@@ -259,7 +233,6 @@ export interface Dashboard {
   cajas: DashCaja[];
   por_tipo: { tipo: string; monto: number; cantidad: number }[];
   mayores: DashGasto[];
-  /** Gasto de cada día del mes en curso, del día 1 a hoy */
   diario: number[];
   totales: {
     gastado_mes: number;
@@ -274,7 +247,6 @@ export interface Dashboard {
   };
   limite: number;
   saldo_minimo: number;
-  /** El usuario tiene el permiso Alertas: solo entonces vienen las alertas rojas y ámbar */
   ve_alertas: boolean;
   rojas: number;
   ambar: number;

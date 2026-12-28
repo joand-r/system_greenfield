@@ -5,6 +5,8 @@ import { UserRepository, UserRecord } from '../repositories/user.repository';
 import { LoginDto } from '../dto/login.dto';
 import { PermisosService } from '@/modules/administracion/permisos/services/permisos.service';
 
+const HASH_SIN_USUARIO = '$2a$10$wgOfVRbruSqCBbMvGNod9uCHA7UvBwrDkhIQh5Jo77brzSf7GThxK';
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -20,12 +22,15 @@ export class AuthService {
 
     const user = await this.userRepository.findByLogin(identificador);
     if (!user) {
+      await bcrypt.compare(password, HASH_SIN_USUARIO);
       throw new UnauthorizedException('Credenciales inválidas');
     }
 
     if (user.bloqueado_hasta && new Date(user.bloqueado_hasta).getTime() > Date.now()) {
       const min = Math.ceil((new Date(user.bloqueado_hasta).getTime() - Date.now()) / 60000);
-      throw new UnauthorizedException(`Acceso bloqueado por intentos fallidos. Intenta de nuevo en ${min} min o pide a un administrador que lo restablezca.`);
+      throw new UnauthorizedException(
+        `Acceso bloqueado por intentos fallidos. Intenta de nuevo en ${min} min o pide a un administrador que lo restablezca.`,
+      );
     }
 
     const isMatch = await bcrypt.compare(password, user.password || '');
@@ -39,7 +44,7 @@ export class AuthService {
     const payload = { id: user.id, email: user.email, usuario: user.usuario, rol: user.rol };
     const token = this.jwtService.sign(payload);
 
-    this.logger.log(`Usuario autenticado: ${user.email || user.usuario} (Rol: ${user.rol || 'Sin Rol'})`);
+    this.logger.log(`Usuario ${user.id} autenticado (Rol: ${user.rol || 'Sin Rol'})`);
 
     return {
       user: {
@@ -56,10 +61,6 @@ export class AuthService {
     };
   }
 
-  /**
-   * Cambio obligatorio de la clave temporal. Solo se permite mientras la cuenta tenga la marca
-   * (la pone "Restablecer clave"); la clave nueva no puede ser igual a la temporal.
-   */
   async cambiarClave(userId: number, nueva: string) {
     const u = await this.userRepository.findForClave(userId);
     if (!u) throw new UnauthorizedException('Usuario no encontrado');
@@ -82,6 +83,7 @@ export class AuthService {
       throw new UnauthorizedException('Usuario no encontrado');
     }
     delete user.password;
+    delete user.sesion_valida_desde;
     return { ...user, permisos: await this.permisosService.clavesDeUsuario(user.id) };
   }
 }

@@ -22,7 +22,7 @@ export class PersonalService {
     return this.personalRepository.create(createPersonalDto, usuarioId, ip);
   }
 
-  async update(id: number, updatePersonalDto: any, usuarioId?: number, ip?: string) {
+  async update(id: number, updatePersonalDto: Partial<CreatePersonalDto>, usuarioId?: number, ip?: string) {
     const personal = await this.personalRepository.update(id, updatePersonalDto, usuarioId, ip);
     if (!personal) {
       throw new NotFoundException(`Personal con id ${id} no encontrado`);

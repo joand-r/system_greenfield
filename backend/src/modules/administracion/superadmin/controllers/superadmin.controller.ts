@@ -18,6 +18,8 @@ import { JwtAuthGuard } from '@/common/guards/jwt-auth.guard';
 import { RolesGuard } from '@/common/guards/roles.guard';
 import { Roles } from '@/common/decorators/roles.decorator';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
+import { UsuarioActual } from '@/common/tipos/usuario';
+import type { Request } from 'express';
 
 @Controller('superadmin')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -57,7 +59,6 @@ export class SuperadminController {
     return this.superadminService.obtenerUsuarios();
   }
 
-  /** Personal que se puede vincular a un usuario */
   @Get('personal')
   async obtenerPersonal() {
     return this.superadminService.obtenerPersonal();
@@ -72,8 +73,8 @@ export class SuperadminController {
   @HttpCode(HttpStatus.CREATED)
   async crearUsuario(
     @Body() body: { email: string; usuario: string; password: string; rol_id: number; personal_id: number },
-    @CurrentUser() user: any,
-    @Req() req: any,
+    @CurrentUser() user: UsuarioActual,
+    @Req() req: Request,
   ) {
     return this.superadminService.crearUsuario(body, user?.id, req.ip);
   }
@@ -82,17 +83,14 @@ export class SuperadminController {
   async actualizarUsuario(
     @Param('id', ParseIntPipe) id: number,
     @Body() body: { email: string; usuario: string; password?: string; rol_id: number; personal_id: number },
-    @CurrentUser() user: any,
-    @Req() req: any,
+    @CurrentUser() user: UsuarioActual,
+    @Req() req: Request,
   ) {
     return this.superadminService.actualizarUsuario(id, body, user?.id, req.ip);
   }
 
   @Delete('usuarios/:id')
-  async eliminarUsuario(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: any,
-  ) {
+  async eliminarUsuario(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: UsuarioActual) {
     return this.superadminService.eliminarUsuario(id, user?.id);
   }
 

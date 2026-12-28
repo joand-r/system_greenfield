@@ -1,11 +1,6 @@
 import type { AlertaDashboard, DashboardVehiculos, FiltroDashboard } from '../components/vehiculos/dashboard/types';
 import { hoyISO } from '../components/vehiculos/dashboard/periodos';
 
-/**
- * Datos de ejemplo del Dashboard de Vehículos (MODO_DEMO).
- * Se generan ingresos al taller de los últimos ~20 meses con una semilla fija (siempre los mismos),
- * y se calculan igual que en el backend, así los filtros de período y camioneta funcionan de verdad.
- */
 const VEHICULOS = [
   { id: 1, placa: '2845-KLM', nombre: 'Toyota Hilux 4x4', situacion: 'EN_PRESTAMO', peso: 1.0 },
   { id: 2, placa: '1987-BCD', nombre: 'Nissan Frontier', situacion: 'DISPONIBLE', peso: 0.8 },
@@ -18,11 +13,18 @@ const VEHICULOS = [
 ];
 const TALLERES = ['Taller Mecánico Central', 'Taller Frenos y Más', 'AutoServicio Oriente', 'Lubricentro Santa Cruz'];
 
-interface Evento { activo_id: number; taller: string; inicio: string; fin: string | null; monto: number | null; validacion: 'PENDIENTE' | 'VALIDADO' }
+interface Evento {
+  activo_id: number;
+  taller: string;
+  inicio: string;
+  fin: string | null;
+  monto: number | null;
+  validacion: 'PENDIENTE' | 'VALIDADO';
+}
 
-// Generador pseudoaleatorio con semilla (mulberry32)
 const semilla = (a: number) => () => {
-  a |= 0; a = (a + 0x6d2b79f5) | 0;
+  a |= 0;
+  a = (a + 0x6d2b79f5) | 0;
   let t = Math.imul(a ^ (a >>> 15), 1 | a);
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
@@ -52,10 +54,9 @@ const generar = (): Evento[] => {
         monto: abierto || sinFactura ? null : Math.round(base * (0.8 + v.peso * 0.3) * 100) / 100,
         validacion: fin < hoy - 20 * DIA || rnd() < 0.5 ? 'VALIDADO' : 'PENDIENTE',
       });
-      t += (Math.round(38 + rnd() * 55 / v.peso) + dur) * DIA;
+      t += (Math.round(38 + (rnd() * 55) / v.peso) + dur) * DIA;
     }
   }
-  // Los vehículos "en taller" hoy tienen un ingreso abierto
   for (const v of VEHICULOS.filter((x) => x.situacion === 'EN_TALLER')) {
     let i = eventos.length - 1;
     while (i > 0 && eventos[i].activo_id !== v.id) i--;
@@ -68,10 +69,38 @@ const generar = (): Evento[] => {
 const EVENTOS = generar();
 
 const ALERTAS: AlertaDashboard[] = [
-  { activo_id: 1, placa: '2845-KLM', vehiculo: 'Toyota Hilux 4x4', tipo: 'KILOMETRAJE', titulo: 'Cambio de aceite: toca por kilometraje', detalle: 'Lleva 5.340 km desde el último (cada 5.000 km)' },
-  { activo_id: 6, placa: '5120-ABC', vehiculo: 'Toyota Hilux SR', tipo: 'KILOMETRAJE', titulo: 'Rotación de llantas: toca por kilometraje', detalle: 'Lleva 10.120 km desde el último (cada 10.000 km)' },
-  { activo_id: 3, placa: '3320-XYZ', vehiculo: 'Mitsubishi L200', tipo: 'SERVICIO_REPETIDO', titulo: 'Frenos: se repite', detalle: 'Reportado por Ana Pérez' },
-  { activo_id: 7, placa: '6234-DEF', vehiculo: 'Ford Ranger XLT', tipo: 'KILOMETRAJE', titulo: 'Alineación y balanceo: toca por kilometraje', detalle: 'Lleva 8.460 km desde el último (cada 8.000 km)' },
+  {
+    activo_id: 1,
+    placa: '2845-KLM',
+    vehiculo: 'Toyota Hilux 4x4',
+    tipo: 'KILOMETRAJE',
+    titulo: 'Cambio de aceite: toca por kilometraje',
+    detalle: 'Lleva 5.340 km desde el último (cada 5.000 km)',
+  },
+  {
+    activo_id: 6,
+    placa: '5120-ABC',
+    vehiculo: 'Toyota Hilux SR',
+    tipo: 'KILOMETRAJE',
+    titulo: 'Rotación de llantas: toca por kilometraje',
+    detalle: 'Lleva 10.120 km desde el último (cada 10.000 km)',
+  },
+  {
+    activo_id: 3,
+    placa: '3320-XYZ',
+    vehiculo: 'Mitsubishi L200',
+    tipo: 'SERVICIO_REPETIDO',
+    titulo: 'Frenos: se repite',
+    detalle: 'Reportado por Ana Pérez',
+  },
+  {
+    activo_id: 7,
+    placa: '6234-DEF',
+    vehiculo: 'Ford Ranger XLT',
+    tipo: 'KILOMETRAJE',
+    titulo: 'Alineación y balanceo: toca por kilometraje',
+    detalle: 'Lleva 8.460 km desde el último (cada 8.000 km)',
+  },
 ];
 
 const redondear = (n: number) => Math.round(n * 100) / 100;
@@ -82,16 +111,20 @@ const meses = (desde: string, hasta: string): string[] => {
   const [yf, mf] = hasta.slice(0, 7).split('-').map(Number);
   while (y < yf || (y === yf && m <= mf)) {
     out.push(`${y}-${String(m).padStart(2, '0')}`);
-    if (++m > 12) { m = 1; y++; }
+    if (++m > 12) {
+      m = 1;
+      y++;
+    }
   }
   return out;
 };
 
-/** Mismo cálculo que el backend (DashboardService.vehiculos) sobre los eventos de ejemplo */
 export const dashboardVehiculosDemo = (f: FiltroDashboard): DashboardVehiculos => {
   const dias = Math.round((ms(f.hasta) - ms(f.desde)) / DIA) + 1;
   const ant = { desde: iso(ms(f.desde) - dias * DIA), hasta: iso(ms(f.desde) - DIA) };
-  const todos = EVENTOS.filter((e) => e.inicio >= ant.desde && e.inicio <= f.hasta && (!f.activo_id || e.activo_id === f.activo_id));
+  const todos = EVENTOS.filter(
+    (e) => e.inicio >= ant.desde && e.inicio <= f.hasta && (!f.activo_id || e.activo_id === f.activo_id),
+  );
   const actual = todos.filter((e) => e.inicio >= f.desde);
   const previo = todos.filter((e) => e.inicio < f.desde);
   const v = (id: number) => VEHICULOS.find((x) => x.id === id)!;
@@ -108,7 +141,11 @@ export const dashboardVehiculosDemo = (f: FiltroDashboard): DashboardVehiculos =
     .map(([id, l]) => {
       const t = l.map((e) => ms(e.inicio)).sort((a, b) => a - b);
       return {
-        activo_id: id, placa: v(id).placa, vehiculo: v(id).nombre, gasto: gasto(l), ingresos: l.length,
+        activo_id: id,
+        placa: v(id).placa,
+        vehiculo: v(id).nombre,
+        gasto: gasto(l),
+        ingresos: l.length,
         dias_taller: l.reduce((s, e) => s + dt(e), 0),
         dias_entre_ingresos: t.length > 1 ? Math.round((t[t.length - 1] - t[0]) / DIA / (t.length - 1)) : null,
       };
@@ -125,9 +162,11 @@ export const dashboardVehiculosDemo = (f: FiltroDashboard): DashboardVehiculos =
   return {
     periodo: { desde: f.desde, hasta: f.hasta, anterior: ant },
     kpis: {
-      gasto_total: total, gasto_anterior: prev,
+      gasto_total: total,
+      gasto_anterior: prev,
       variacion_gasto: prev > 0 ? redondear(((total - prev) / prev) * 100) : null,
-      ingresos: actual.length, ingresos_anterior: previo.length,
+      ingresos: actual.length,
+      ingresos_anterior: previo.length,
       gasto_promedio: actual.length ? redondear(total / actual.length) : 0,
       dias_promedio_taller: actual.length ? redondear(actual.reduce((s, e) => s + dt(e), 0) / actual.length) : 0,
       en_taller_ahora: actual.filter((e) => !e.fin).length,
@@ -139,7 +178,9 @@ export const dashboardVehiculosDemo = (f: FiltroDashboard): DashboardVehiculos =
       return { mes, gasto: gasto(l), ingresos: l.length };
     }),
     por_vehiculo,
-    por_taller: [...porT.entries()].map(([taller, l]) => ({ taller, gasto: gasto(l), ingresos: l.length })).sort((a, b) => b.gasto - a.gasto),
+    por_taller: [...porT.entries()]
+      .map(([taller, l]) => ({ taller, gasto: gasto(l), ingresos: l.length }))
+      .sort((a, b) => b.gasto - a.gasto),
     flota: ['DISPONIBLE', 'ASIGNADO', 'EN_PRESTAMO', 'EN_TALLER'].map((s) => ({ situacion: s, cantidad: conteo(s) })),
     alertas: ALERTAS.filter((a) => !f.activo_id || a.activo_id === f.activo_id),
     vehiculos: VEHICULOS.map((x) => ({ id: x.id, placa: x.placa, nombre: x.nombre })),

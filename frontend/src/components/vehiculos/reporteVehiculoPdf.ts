@@ -6,9 +6,12 @@ import { TIPOS_ACTIVIDAD } from './tipos';
 import type { ActividadDetalle, VehiculoControl } from './types';
 import { GRIS_CAJA, SUAVE, TEXTO, VERDE, cargarImagen, km } from './reportePdfBase';
 
-/** PDF "Reporte de camioneta": datos del vehículo e historial completo (préstamos, traspasos, revisiones, mantenimientos, siniestros, solicitudes) */
-
-const SITUACION: Record<string, string> = { DISPONIBLE: 'Disponible', ASIGNADO: 'Asignado', EN_PRESTAMO: 'En préstamo', EN_TALLER: 'En taller' };
+const SITUACION: Record<string, string> = {
+  DISPONIBLE: 'Disponible',
+  ASIGNADO: 'Asignado',
+  EN_PRESTAMO: 'En préstamo',
+  EN_TALLER: 'En taller',
+};
 const ESTADO: Record<string, string> = { EN_CURSO: 'En curso', FINALIZADA: 'Finalizada', ANULADA: 'Anulada' };
 const DANIO: Record<string, string> = { PUBLICO: 'Público', PRIVADO: 'Privado', AMBOS: 'Público y privado' };
 
@@ -36,7 +39,6 @@ export const generarReporteVehiculoPdf = async (
     doc.setTextColor(...color);
     doc.text(t, x, y);
   };
-  /** Línea "Etiqueta: valor" con salto automático */
   const dato = (et: string, val: string, x = M + 3) => {
     doc.setFontSize(8.5);
     doc.setFont('helvetica', 'bold');
@@ -51,7 +53,6 @@ export const generarReporteVehiculoPdf = async (
     y += lineas.length * 4.2;
   };
 
-  // ── Banda superior ──
   doc.setFillColor(...VERDE);
   doc.rect(0, 0, W, 38, 'F');
   const logo = await cargarImagen('/images/logo/greenfield-blanco.png');
@@ -64,9 +65,12 @@ export const generarReporteVehiculoPdf = async (
   doc.setFontSize(10);
   doc.text(`${v.placa} · ${v.nombre}`, 44, 25);
   doc.setFontSize(8.5);
-  doc.text(`Generado el ${new Date().toLocaleDateString('es-BO', { year: 'numeric', month: 'long', day: 'numeric' })}`, 44, 31);
+  doc.text(
+    `Generado el ${new Date().toLocaleDateString('es-BO', { year: 'numeric', month: 'long', day: 'numeric' })}`,
+    44,
+    31,
+  );
 
-  // ── Datos del vehículo ──
   y = 50;
   texto('Datos del vehículo', M, true, 11, VERDE);
   y += 3;
@@ -88,15 +92,15 @@ export const generarReporteVehiculoPdf = async (
   fila(['Responsable', v.comercial_actual || 'Sin asignar'], ['Lugar', v.lugar || '']);
   y += 8;
 
-  // ── Resumen por tipo ──
   texto('Resumen del historial', M, true, 11, VERDE);
   y += 6;
-  const conteo = TIPOS_ACTIVIDAD.map((t) => `${t.label}: ${actividades.filter((a) => a.tipo === t.value && a.estado !== 'ANULADA').length}`);
+  const conteo = TIPOS_ACTIVIDAD.map(
+    (t) => `${t.label}: ${actividades.filter((a) => a.tipo === t.value && a.estado !== 'ANULADA').length}`,
+  );
   conteo.push(`Solicitudes: ${solicitudes.length}`);
   texto(conteo.join('     '), M + 1, false, 9);
   y += 10;
 
-  // ── Actividades ──
   texto(`Actividades (${actividades.length})`, M, true, 11, VERDE);
   y += 5;
   if (actividades.length === 0) {
@@ -119,16 +123,32 @@ export const generarReporteVehiculoPdf = async (
     const fin = a.fecha_fin ? formatFechaHoraTexto(a.fecha_fin, a.hora_fin) : '';
     dato(a.tipo === 'REVISION' || a.tipo === 'SINIESTRO' || a.tipo === 'INCIDENCIA' ? 'Fecha' : 'Inicio', inicio);
     if (fin) dato('Fin', fin);
-    if (a.tipo !== 'INCIDENCIA') dato('Kilometraje', km(a.kilometraje) + (a.km_devolucion ? ` (devolución ${km(a.km_devolucion)})` : ''));
-    if (a.comercial) dato(a.tipo === 'TRASPASO' ? 'De' : a.tipo === 'ENTREGA' ? 'Entregada a' : a.tipo === 'BAJA' ? 'Devuelta por' : 'Persona', a.comercial);
+    if (a.tipo !== 'INCIDENCIA')
+      dato('Kilometraje', km(a.kilometraje) + (a.km_devolucion ? ` (devolución ${km(a.km_devolucion)})` : ''));
+    if (a.comercial)
+      dato(
+        a.tipo === 'TRASPASO'
+          ? 'De'
+          : a.tipo === 'ENTREGA'
+            ? 'Entregada a'
+            : a.tipo === 'BAJA'
+              ? 'Devuelta por'
+              : 'Persona',
+        a.comercial,
+      );
     if (a.comercial_nuevo) dato('Pasa a', a.comercial_nuevo);
     if (a.motivo) dato(a.tipo === 'INCIDENCIA' ? 'Descripción' : 'Motivo', a.motivo);
 
     if (a.tipo === 'MANTENIMIENTO') {
       dato('Taller', a.taller || '');
-      if (a.detalles?.length) dato('Servicios', a.detalles.map((d) => (d.nota ? `${d.nombre} (${d.nota})` : d.nombre)).join(', '));
+      if (a.detalles?.length)
+        dato('Servicios', a.detalles.map((d) => (d.nota ? `${d.nombre} (${d.nota})` : d.nombre)).join(', '));
       if (a.observacion) dato('Observación', a.observacion);
-      if (a.validacion) dato('Validación', a.validacion === 'VALIDADO' ? 'Validado' : a.validacion === 'OBSERVADO' ? 'Observado' : 'Pendiente');
+      if (a.validacion)
+        dato(
+          'Validación',
+          a.validacion === 'VALIDADO' ? 'Validado' : a.validacion === 'OBSERVADO' ? 'Observado' : 'Pendiente',
+        );
       if (a.factura_monto != null) dato('Factura', `Bs ${Number(a.factura_monto).toLocaleString('es-BO')}`);
     }
     if (a.tipo === 'REVISION' && a.accesorios?.length) {
@@ -137,15 +157,23 @@ export const generarReporteVehiculoPdf = async (
     }
     if (a.tipo === 'SINIESTRO') {
       dato('Lugar', a.lugar || '');
-      dato('Conductor', `${a.conductor || a.comercial || ''}${a.conductor_licencia ? ` · Lic. ${a.conductor_licencia}` : ''}`);
-      if (a.danio_tercero) dato('Daño a tercero', `${a.danio_tipo ? DANIO[a.danio_tipo] : 'Sí'}${a.danio_descripcion ? ` — ${a.danio_descripcion}` : ''}`);
-      (a.terceros || []).forEach((t, i) => dato(`Tercero ${i + 1}`, `${t.conductor_nombre} · Lic. ${t.licencia} · Placa ${t.placa}`));
+      dato(
+        'Conductor',
+        `${a.conductor || a.comercial || ''}${a.conductor_licencia ? ` · Lic. ${a.conductor_licencia}` : ''}`,
+      );
+      if (a.danio_tercero)
+        dato(
+          'Daño a tercero',
+          `${a.danio_tipo ? DANIO[a.danio_tipo] : 'Sí'}${a.danio_descripcion ? ` — ${a.danio_descripcion}` : ''}`,
+        );
+      (a.terceros || []).forEach((t, i) =>
+        dato(`Tercero ${i + 1}`, `${t.conductor_nombre} · Lic. ${t.licencia} · Placa ${t.placa}`),
+      );
     }
     if (a.total_fotos) dato('Fotos', String(a.total_fotos));
     y += 4;
   });
 
-  // ── Solicitudes ──
   if (solicitudes.length) {
     asegurar(20);
     y += 2;
@@ -162,7 +190,6 @@ export const generarReporteVehiculoPdf = async (
     });
   }
 
-  // ── Pie con paginación ──
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) {
     doc.setPage(i);

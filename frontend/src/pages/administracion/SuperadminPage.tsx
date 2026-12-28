@@ -8,6 +8,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import {
   superadminService,
   UsuarioAdmin,
+  type RolAdmin,
   BitacoraEntry,
   BitacoraStats,
   BackupInfo,
@@ -16,9 +17,18 @@ import {
 import { MatrizPermisos } from '../../components/administracion/superadmin/MatrizPermisos';
 import ConfirmModal from '../../components/ui/ConfirmModal';
 import { SkeletonFormulario, SkeletonTabla } from '../../components/ui/Skeleton';
-import { TablaDatos, BotonFila, EstadoPill, TonoFila } from '../../components/ui/TablaDatos';
-import { VscShield, VscAccount, VscHistory, VscAdd, VscEdit, VscTrash, VscChevronDown, VscChevronUp, VscClose } from 'react-icons/vsc';
-import { Boton, BotonIcono } from '../../components/ui/Boton';
+import {
+  TablaDatos,
+  BotonFila,
+  EstadoPill,
+  TonoFila,
+  BotonEditar,
+  BotonEliminar,
+} from '../../components/ui/TablaDatos';
+import { VscShield, VscAccount, VscHistory, VscChevronDown, VscChevronUp, VscClose } from 'react-icons/vsc';
+
+import { Boton, BotonIcono, BotonNuevo } from '../../components/ui/Boton';
+import { comoErrorApp } from '../../utils/errores';
 
 const ACCIONES = ['INSERT', 'UPDATE', 'DELETE', 'LOGIN', 'LOGOUT', 'PERMISO_ROL', 'PERMISO_USUARIO'];
 
@@ -27,13 +37,13 @@ export const SuperadminPage: React.FC = () => {
   const { user: currentUser } = useAuth();
   const toast = useToast();
 
-  // La sección viene de la dirección: /admin/superadmin/usuarios, /permisos-roles, /permisos-usuarios, /bitacora o /backups (la lista está en el menú)
   const { tab } = useParams<{ tab?: string }>();
-  const activeTab = (['usuarios', 'permisos-roles', 'permisos-usuarios', 'bitacora', 'backups'].includes(tab ?? '') ? tab : 'usuarios') as 'usuarios' | 'permisos-roles' | 'permisos-usuarios' | 'bitacora' | 'backups';
+  const activeTab = (
+    ['usuarios', 'permisos-roles', 'permisos-usuarios', 'bitacora', 'backups'].includes(tab ?? '') ? tab : 'usuarios'
+  ) as 'usuarios' | 'permisos-roles' | 'permisos-usuarios' | 'bitacora' | 'backups';
 
-  // Estados de Usuarios
   const [usuarios, setUsuarios] = useState<UsuarioAdmin[]>([]);
-  const [roles, setRoles] = useState<any[]>([]);
+  const [roles, setRoles] = useState<RolAdmin[]>([]);
   const [errorCarga, setErrorCarga] = useState('');
   const [personal, setPersonal] = useState<PersonalVinculable[]>([]);
   const [personalId, setPersonalId] = useState('');
@@ -47,7 +57,6 @@ export const SuperadminPage: React.FC = () => {
   const [confirmEliminar, setConfirmEliminar] = useState(false);
   const [usuarioAEliminar, setUsuarioAEliminar] = useState<UsuarioAdmin | null>(null);
 
-  // Estados de Bitácora
   const [registros, setRegistros] = useState<BitacoraEntry[]>([]);
   const [stats, setStats] = useState<BitacoraStats | null>(null);
   const [tablas, setTablas] = useState<string[]>([]);
@@ -58,7 +67,6 @@ export const SuperadminPage: React.FC = () => {
   const [expandido, setExpandido] = useState<number | null>(null);
   const POR_PAGINA = 50;
 
-  // Estados de Backups
   const [backupInfo, setBackupInfo] = useState<BackupInfo | null>(null);
   const [cargandoUsuarios, setCargandoUsuarios] = useState(true);
   const [cargandoBitacora, setCargandoBitacora] = useState(true);
@@ -79,7 +87,6 @@ export const SuperadminPage: React.FC = () => {
   }, [activeTab, filtroTabla, filtroAccion, pagina]);
 
   const cargarUsuariosYRoles = async () => {
-    // Cada consulta va por separado: si una falla (p. ej. falta aplicar una migración), las demás siguen cargando
     const [u, r, v] = await Promise.allSettled([
       superadminService.getUsuarios(),
       superadminService.getRoles(),
@@ -91,7 +98,9 @@ export const SuperadminPage: React.FC = () => {
     const falla = [u, r, v].find((x) => x.status === 'rejected') as PromiseRejectedResult | undefined;
     if (falla) {
       console.error('Error cargando usuarios y roles:', falla.reason);
-      setErrorCarga('No se pudieron cargar todos los datos. Recarga la página; si el problema continúa, avisa al administrador.');
+      setErrorCarga(
+        'No se pudieron cargar todos los datos. Recarga la página; si el problema continúa, avisa al administrador.',
+      );
     } else {
       setErrorCarga('');
     }
@@ -100,13 +109,11 @@ export const SuperadminPage: React.FC = () => {
 
   const cargarStatsBitacora = async () => {
     try {
-      const [s, t] = await Promise.all([
-        superadminService.getBitacoraStats(),
-        superadminService.getBitacoraTables(),
-      ]);
+      const [s, t] = await Promise.all([superadminService.getBitacoraStats(), superadminService.getBitacoraTables()]);
       setStats(s || null);
       setTablas(t || []);
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorApp(causa);
       console.error('Error cargando bitácora stats:', e);
     }
   };
@@ -122,7 +129,8 @@ export const SuperadminPage: React.FC = () => {
       });
       setRegistros(data.registros || []);
       setTotalBitacora(data.total || 0);
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorApp(causa);
       toast.error('Error', e.message || 'No se pudieron cargar los registros de auditoría');
     } finally {
       setCargandoBitacora(false);
@@ -134,14 +142,14 @@ export const SuperadminPage: React.FC = () => {
     try {
       const b = await superadminService.getBackupsInfo();
       setBackupInfo(b);
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorApp(causa);
       toast.error('Error', e.message || 'No se pudo cargar la información de backups');
     } finally {
       setCargandoBackups(false);
     }
   };
 
-  // Manejo de Usuarios
   const limpiarFormulario = () => {
     setEmail('');
     setUsuario('');
@@ -170,16 +178,17 @@ export const SuperadminPage: React.FC = () => {
     setModalUsuario(true);
   };
 
-  /** Persona elegida: de ella sale el nombre del usuario */
   const personaElegida = personal.find((p) => String(p.id) === personalId);
 
   const handleGuardarUsuario = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!personalId) return toast.error('Falta la persona', 'Elige a la persona (Personal): de ahí sale el nombre del usuario');
+    if (!personalId)
+      return toast.error('Falta la persona', 'Elige a la persona (Personal): de ahí sale el nombre del usuario');
     if (!rolId) return toast.error('Falta el rol', 'Elige el rol del sistema');
     if (!usuario.trim()) return toast.error('Falta el usuario', 'Escribe el nombre de usuario');
     if (!email.trim()) return toast.error('Falta el correo', 'Escribe el correo electrónico');
-    if (!modoEdicion && !password) return toast.error('Falta la contraseña', 'La contraseña es obligatoria para nuevos usuarios');
+    if (!modoEdicion && !password)
+      return toast.error('Falta la contraseña', 'La contraseña es obligatoria para nuevos usuarios');
     if (password && password.length < 6) return toast.error('Contraseña muy corta', 'Debe tener al menos 6 caracteres');
 
     showLoading();
@@ -206,7 +215,8 @@ export const SuperadminPage: React.FC = () => {
       setModalUsuario(false);
       limpiarFormulario();
       cargarUsuariosYRoles();
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorApp(causa);
       toast.error('Error', e.message || 'Error al guardar el usuario');
     } finally {
       hideLoading();
@@ -231,27 +241,25 @@ export const SuperadminPage: React.FC = () => {
       setConfirmEliminar(false);
       setUsuarioAEliminar(null);
       cargarUsuariosYRoles();
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorApp(causa);
       toast.error('Error al eliminar', e.message || 'No se pudo eliminar el usuario');
     } finally {
       hideLoading();
     }
   };
 
-  const tonoAccion = (a: string): TonoFila => (a === 'INSERT' ? 'ok' : a === 'UPDATE' ? 'info' : a === 'DELETE' ? 'peligro' : 'primario');
+  const tonoAccion = (a: string): TonoFila =>
+    a === 'INSERT' ? 'ok' : a === 'UPDATE' ? 'info' : a === 'DELETE' ? 'peligro' : 'primario';
 
   return (
     <div className="space-y-6 font-fruitela">
       <EncabezadoPagina icono={VscShield} titulo="Administración" regresarA="/admin/panel" />
 
-      {/* La lista de secciones (usuarios, permisos, bitácora, copias) está en el menú, pegada al módulo Administración */}
-
-      {/* Dirección vieja: /permisos ahora se divide en dos páginas */}
       {tab === 'permisos' && <Navigate to="/admin/superadmin/permisos-roles" replace />}
       {activeTab === 'permisos-roles' && <MatrizPermisos vista="roles" />}
       {activeTab === 'permisos-usuarios' && <MatrizPermisos vista="usuarios" />}
 
-      {/* TAB 1: USUARIOS */}
       {activeTab === 'usuarios' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
@@ -261,16 +269,13 @@ export const SuperadminPage: React.FC = () => {
                 Colaboradores autorizados para operar en la plataforma ({usuarios.length})
               </p>
             </div>
-            <Boton
-              onClick={abrirModalCrear}
-            >
-              <VscAdd className="h-4 w-4" />
-              <span>Nuevo Usuario</span>
-            </Boton>
+            <BotonNuevo onClick={abrirModalCrear}>Nuevo usuario</BotonNuevo>
           </div>
 
           {errorCarga && (
-            <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">{errorCarga}</p>
+            <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+              {errorCarga}
+            </p>
           )}
 
           <TablaDatos
@@ -289,26 +294,47 @@ export const SuperadminPage: React.FC = () => {
                 titulo: 'Acceso',
                 render: (u) => (
                   <span className="block space-y-0.5 text-body-color dark:text-body-color-dark">
-                    <span className="block font-mono">{u.usuario ? u.usuario : <span className="font-fruitela italic">sin usuario</span>}</span>
-                    <span className="block font-mono">{u.email ? u.email : <span className="font-fruitela italic">sin correo</span>}</span>
-                    {u.bloqueado && <span className="ml-2 rounded-md bg-red-100 px-1.5 py-0.5 font-fruitela text-[10px] font-bold text-red-600 dark:bg-red-950/40 dark:text-red-400">Bloqueado</span>}
+                    <span className="block font-mono">
+                      {u.usuario ? u.usuario : <span className="font-fruitela italic">sin usuario</span>}
+                    </span>
+                    <span className="block font-mono">
+                      {u.email ? u.email : <span className="font-fruitela italic">sin correo</span>}
+                    </span>
+                    {u.bloqueado && (
+                      <span className="ml-2 rounded-md bg-red-100 px-1.5 py-0.5 font-fruitela text-[10px] font-bold text-red-600 dark:bg-red-950/40 dark:text-red-400">
+                        Bloqueado
+                      </span>
+                    )}
                   </span>
                 ),
               },
-              { titulo: 'Rol Asignado', render: (u) => <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary dark:bg-primary/20 dark:text-white">{u.rol}</span> },
-              { titulo: 'Fecha de Alta', render: (u) => <span className="text-body-color dark:text-body-color-dark">{new Date(u.created_at).toLocaleDateString('es-BO')}</span> },
+              {
+                titulo: 'Rol Asignado',
+                render: (u) => (
+                  <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary dark:bg-primary/20 dark:text-white">
+                    {u.rol}
+                  </span>
+                ),
+              },
+              {
+                titulo: 'Fecha de Alta',
+                render: (u) => (
+                  <span className="text-body-color dark:text-body-color-dark">
+                    {new Date(u.created_at).toLocaleDateString('es-BO')}
+                  </span>
+                ),
+              },
             ]}
             acciones={(u) => (
               <>
-                <BotonFila icono={VscEdit} titulo="Editar" tono="aviso" onClick={() => abrirModalEditar(u)} />
-                <BotonFila icono={VscTrash} titulo="Eliminar" tono="peligro" onClick={() => confirmarEliminarUsuario(u)} />
+                <BotonEditar titulo="Editar" onClick={() => abrirModalEditar(u)} />
+                <BotonEliminar titulo="Eliminar" onClick={() => confirmarEliminarUsuario(u)} />
               </>
             )}
           />
         </div>
       )}
 
-      {/* TAB 2: BITÁCORA */}
       {activeTab === 'bitacora' && (
         <div className="space-y-4">
           {stats && (
@@ -332,9 +358,9 @@ export const SuperadminPage: React.FC = () => {
             </div>
           )}
 
-          {/* Filtros Bitácora */}
           <div className="flex flex-wrap items-center gap-3 tarjeta p-4">
             <select
+              aria-label="Filtrar por tabla"
               value={filtroTabla}
               onChange={(e) => {
                 setFiltroTabla(e.target.value);
@@ -351,6 +377,7 @@ export const SuperadminPage: React.FC = () => {
             </select>
 
             <select
+              aria-label="Filtrar por acción"
               value={filtroAccion}
               onChange={(e) => {
                 setFiltroAccion(e.target.value);
@@ -367,7 +394,6 @@ export const SuperadminPage: React.FC = () => {
             </select>
           </div>
 
-          {/* Tabla Bitácora */}
           <TablaDatos
             filas={registros}
             cargando={cargandoBitacora}
@@ -383,30 +409,50 @@ export const SuperadminPage: React.FC = () => {
                 <div className="grid grid-cols-1 gap-4 font-mono text-xs md:grid-cols-2">
                   <div>
                     <p className="mb-1 font-bold text-red-500">Estado Anterior:</p>
-                    <pre className="max-h-48 overflow-x-auto rounded-xl border border-stroke bg-white p-3 text-[11px] dark:border-stroke-dark dark:bg-black">{JSON.stringify(r.datos_anteriores, null, 2) || 'null'}</pre>
+                    <pre className="max-h-48 overflow-x-auto rounded-xl border border-stroke bg-white p-3 text-[11px] dark:border-stroke-dark dark:bg-black">
+                      {JSON.stringify(r.datos_anteriores, null, 2) || 'null'}
+                    </pre>
                   </div>
                   <div>
                     <p className="mb-1 font-bold text-emerald-500">Estado Nuevo:</p>
-                    <pre className="max-h-48 overflow-x-auto rounded-xl border border-stroke bg-white p-3 text-[11px] dark:border-stroke-dark dark:bg-black">{JSON.stringify(r.datos_nuevos, null, 2) || 'null'}</pre>
+                    <pre className="max-h-48 overflow-x-auto rounded-xl border border-stroke bg-white p-3 text-[11px] dark:border-stroke-dark dark:bg-black">
+                      {JSON.stringify(r.datos_nuevos, null, 2) || 'null'}
+                    </pre>
                   </div>
                 </div>
               ) : null
             }
             columnas={[
-              { titulo: 'Fecha / Hora', render: (r) => <span className="font-mono font-medium text-body-color dark:text-body-color-dark">{new Date(r.fecha).toLocaleString('es-BO')}</span> },
+              {
+                titulo: 'Fecha / Hora',
+                render: (r) => (
+                  <span className="font-mono font-medium text-body-color dark:text-body-color-dark">
+                    {new Date(r.fecha).toLocaleString('es-BO')}
+                  </span>
+                ),
+              },
               { titulo: 'Acción', render: (r) => <EstadoPill tono={tonoAccion(r.accion)}>{r.accion}</EstadoPill> },
               { titulo: 'Tabla', render: (r) => <span className="font-mono font-bold">{r.tabla_afectada}</span> },
-              { titulo: 'ID Afectado', render: (r) => <span className="font-mono text-body-color dark:text-body-color-dark">#{r.registro_id}</span> },
+              {
+                titulo: 'ID Afectado',
+                render: (r) => (
+                  <span className="font-mono text-body-color dark:text-body-color-dark">#{r.registro_id}</span>
+                ),
+              },
               { titulo: 'Usuario', render: (r) => r.usuario_nombre || 'Sistema' },
             ]}
             acciones={(r) => (
-              <BotonFila icono={expandido === r.id ? VscChevronUp : VscChevronDown} titulo={expandido === r.id ? 'Ocultar detalle' : 'Ver detalle'} tono="info" onClick={() => setExpandido(expandido === r.id ? null : r.id)} />
+              <BotonFila
+                icono={expandido === r.id ? VscChevronUp : VscChevronDown}
+                titulo={expandido === r.id ? 'Ocultar detalle' : 'Ver detalle'}
+                tono="info"
+                onClick={() => setExpandido(expandido === r.id ? null : r.id)}
+              />
             )}
           />
         </div>
       )}
 
-      {/* TAB 3: BACKUPS */}
       {activeTab === 'backups' && (
         <div className="space-y-6">
           {cargandoBackups && !backupInfo ? (
@@ -422,10 +468,11 @@ export const SuperadminPage: React.FC = () => {
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {Object.entries(backupInfo.config).map(([key, val]) => (
-                    <div key={key} className="rounded-xl border border-stroke bg-gray-light/30 p-4 dark:border-stroke-dark dark:bg-gray-dark/30">
-                      <p className="text-[10px] font-bold uppercase text-body-color mb-1">
-                        {key.replace(/_/g, ' ')}
-                      </p>
+                    <div
+                      key={key}
+                      className="rounded-xl border border-stroke bg-gray-light/30 p-4 dark:border-stroke-dark dark:bg-gray-dark/30"
+                    >
+                      <p className="text-[10px] font-bold uppercase text-body-color mb-1">{key.replace(/_/g, ' ')}</p>
                       <p className="text-xs font-bold text-black dark:text-white">{val}</p>
                     </div>
                   ))}
@@ -448,153 +495,181 @@ export const SuperadminPage: React.FC = () => {
                   nombre="tablas"
                   porPagina={15}
                   columnas={[
-                    { titulo: 'Nombre de la Tabla', render: (t) => <span className="font-mono font-bold">{t.table_name}</span> },
-                    { titulo: 'Tamaño', render: (t) => <span className="font-mono font-bold text-emerald-600">{t.size}</span> },
-                    { titulo: 'Columnas', render: (t) => <span className="font-mono text-body-color">{t.columnas}</span> },
+                    {
+                      titulo: 'Nombre de la Tabla',
+                      render: (t) => <span className="font-mono font-bold">{t.table_name}</span>,
+                    },
+                    {
+                      titulo: 'Tamaño',
+                      render: (t) => <span className="font-mono font-bold text-emerald-600">{t.size}</span>,
+                    },
+                    {
+                      titulo: 'Columnas',
+                      render: (t) => <span className="font-mono text-body-color">{t.columnas}</span>,
+                    },
                   ]}
                 />
               </div>
             </>
           ) : (
-            <div className="py-12 text-center text-body-color">No se pudo cargar la información de la base de datos.</div>
+            <div className="py-12 text-center text-body-color">
+              No se pudo cargar la información de la base de datos.
+            </div>
           )}
         </div>
       )}
 
-      {/* Modal Crear / Editar Usuario */}
-      {modalUsuario && createPortal(
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
-          <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-gray-dark border border-stroke dark:border-stroke-dark animate-scaleIn">
-            <div className="flex items-center justify-between border-b border-stroke pb-3 dark:border-stroke-dark">
-              <h3 className="text-base font-bold text-black dark:text-white">
-                {modoEdicion ? 'Editar Usuario' : 'Nuevo Usuario'}
-              </h3>
-              <BotonIcono etiqueta="Cerrar" tamano="sm"
-                onClick={() => setModalUsuario(false)}
-              >
-                <VscClose className="h-5 w-5" />
-              </BotonIcono>
-            </div>
-
-            <form onSubmit={handleGuardarUsuario} className="space-y-4 pt-4 text-xs">
-              <div>
-                <label className="block font-bold text-black dark:text-white mb-1">
-                  Persona (Personal) <span className="text-red-500">*</span>
-                </label>
-                <select value={personalId} onChange={(e) => setPersonalId(e.target.value)} required className="campo">
-                  <option value="">-- Elegir persona --</option>
-                  {personal.map((p) => {
-                    const ocupada = !!p.usuario_id && String(p.usuario_id) !== String(usuarioEditId ?? '');
-                    return (
-                      <option key={p.id} value={p.id} disabled={ocupada}>
-                        {p.nombre}{p.cargo ? ` · ${p.cargo}` : ''}{ocupada ? ' (ya vinculada a otro usuario)' : ''}
-                      </option>
-                    );
-                  })}
-                </select>
-                <p className="mt-1 text-[11px] text-body-color dark:text-body-color-dark">
-                  {personaElegida ? (
-                    <>El usuario se llamará <b className="text-black dark:text-white">{personaElegida.nombre}</b>: el nombre sale de Personal, no se escribe aparte.</>
-                  ) : (
-                    'El nombre del usuario sale de la ficha de Personal (también su C.I., cargo y zona). Si a esa persona se le entrega una camioneta con acta, le aparecerá en Mi Vehículo.'
-                  )}
-                </p>
+      {modalUsuario &&
+        createPortal(
+          <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
+            <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-gray-dark border border-stroke dark:border-stroke-dark animate-scaleIn">
+              <div className="flex items-center justify-between border-b border-stroke pb-3 dark:border-stroke-dark">
+                <h3 className="text-base font-bold text-black dark:text-white">
+                  {modoEdicion ? 'Editar Usuario' : 'Nuevo Usuario'}
+                </h3>
+                <BotonIcono etiqueta="Cerrar" tamano="sm" onClick={() => setModalUsuario(false)}>
+                  <VscClose className="h-5 w-5" />
+                </BotonIcono>
               </div>
 
-              <div>
-                <label className="block font-bold text-black dark:text-white mb-1">
-                  Rol del Sistema <span className="text-red-500">*</span>
-                </label>
-                <select
-                  value={rolId}
-                  onChange={(e) => setRolId(e.target.value)}
-                  required
-                  className="campo"
-                >
-                  <option value="">-- Seleccionar Rol --</option>
-                  {roles.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.nombre}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
+              <form onSubmit={handleGuardarUsuario} className="space-y-4 pt-4 text-xs">
                 <div>
                   <label className="block font-bold text-black dark:text-white mb-1">
-                    Usuario <span className="text-red-500">*</span>
+                    Persona (Personal) <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="text"
-                    value={usuario}
-                    onChange={(e) => setUsuario(e.target.value.toLowerCase().replace(/\s/g, ''))}
-                    placeholder="Ej: crojas"
-                    autoCapitalize="none"
-                    required
-                    className="campo font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-black dark:text-white mb-1">
-                    Correo Electrónico <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="usuario@greenfield.bo"
+                  <select
+                    aria-label="Persona (Personal)"
+                    value={personalId}
+                    onChange={(e) => setPersonalId(e.target.value)}
                     required
                     className="campo"
-                  />
+                  >
+                    <option value="">-- Elegir persona --</option>
+                    {personal.map((p) => {
+                      const ocupada = !!p.usuario_id && String(p.usuario_id) !== String(usuarioEditId ?? '');
+                      return (
+                        <option key={p.id} value={p.id} disabled={ocupada}>
+                          {p.nombre}
+                          {p.cargo ? ` · ${p.cargo}` : ''}
+                          {ocupada ? ' (ya vinculada a otro usuario)' : ''}
+                        </option>
+                      );
+                    })}
+                  </select>
+                  <p className="mt-1 text-[11px] text-body-color dark:text-body-color-dark">
+                    {personaElegida ? (
+                      <>
+                        El usuario se llamará <b className="text-black dark:text-white">{personaElegida.nombre}</b>: el
+                        nombre sale de Personal, no se escribe aparte.
+                      </>
+                    ) : (
+                      'El nombre del usuario sale de la ficha de Personal (también su C.I., cargo y zona). Si a esa persona se le entrega una camioneta con acta, le aparecerá en Mi Vehículo.'
+                    )}
+                  </p>
                 </div>
-              </div>
-              <p className="-mt-2 text-[11px] text-body-color dark:text-body-color-dark">Con el usuario o con el correo (cualquiera de los dos) y la misma contraseña, la persona entra al sistema.</p>
 
-              <div>
-                <label className="block font-bold text-black dark:text-white mb-1">
-                  {modoEdicion ? 'Nueva Contraseña (dejar vacío para conservar)' : <>Contraseña <span className="text-red-500">*</span></>}
-                </label>
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={modoEdicion ? '••••••••' : 'Mínimo 6 caracteres'}
-                  required={!modoEdicion}
-                  className="campo font-mono"
-                />
-                {modoEdicion && <p className="mt-1 text-[11px] text-body-color dark:text-body-color-dark">Si escribes una nueva, también se desbloquea el acceso del usuario.</p>}
-              </div>
+                <div>
+                  <label className="block font-bold text-black dark:text-white mb-1">
+                    Rol del Sistema <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    aria-label="Rol del Sistema"
+                    value={rolId}
+                    onChange={(e) => setRolId(e.target.value)}
+                    required
+                    className="campo"
+                  >
+                    <option value="">-- Seleccionar Rol --</option>
+                    {roles.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-              <div className="flex justify-end gap-2 border-t border-stroke pt-4 dark:border-stroke-dark">
-                <Boton
-                  type="button"
-                  onClick={() => setModalUsuario(false)}
-                  variante="secondary"
-                >
-                  Cancelar
-                </Boton>
-                <Boton
-                  type="submit"
-                >
-                  {modoEdicion ? 'Guardar Cambios' : 'Crear Usuario'}
-                </Boton>
-              </div>
-            </form>
-          </div>
-        </div>,
-        document.body,
-      )}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="block font-bold text-black dark:text-white mb-1">
+                      Usuario <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      aria-label="Usuario"
+                      type="text"
+                      value={usuario}
+                      onChange={(e) => setUsuario(e.target.value.toLowerCase().replace(/\s/g, ''))}
+                      placeholder="Ej: crojas"
+                      autoCapitalize="none"
+                      required
+                      className="campo font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-black dark:text-white mb-1">
+                      Correo Electrónico <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      aria-label="Correo Electrónico"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="usuario@greenfield.bo"
+                      required
+                      className="campo"
+                    />
+                  </div>
+                </div>
+                <p className="-mt-2 text-[11px] text-body-color dark:text-body-color-dark">
+                  Con el usuario o con el correo (cualquiera de los dos) y la misma contraseña, la persona entra al
+                  sistema.
+                </p>
 
-      {/* Modal Confirmar Eliminación */}
+                <div>
+                  <label className="block font-bold text-black dark:text-white mb-1">
+                    {modoEdicion ? (
+                      'Nueva Contraseña (dejar vacío para conservar)'
+                    ) : (
+                      <>
+                        Contraseña <span className="text-red-500">*</span>
+                      </>
+                    )}
+                  </label>
+                  <input
+                    type="password"
+                    aria-label={modoEdicion ? 'Nueva contraseña' : 'Contraseña'}
+                    autoComplete="new-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={modoEdicion ? '••••••••' : 'Mínimo 6 caracteres'}
+                    required={!modoEdicion}
+                    className="campo font-mono"
+                  />
+                  {modoEdicion && (
+                    <p className="mt-1 text-[11px] text-body-color dark:text-body-color-dark">
+                      Si escribes una nueva, también se desbloquea el acceso del usuario.
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex justify-end gap-2 border-t border-stroke pt-4 dark:border-stroke-dark">
+                  <Boton type="button" onClick={() => setModalUsuario(false)} variante="secondary">
+                    Cancelar
+                  </Boton>
+                  <Boton type="submit">{modoEdicion ? 'Guardar' : 'Guardar'}</Boton>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )}
+
       <ConfirmModal
         isOpen={confirmEliminar}
         onCancel={() => setConfirmEliminar(false)}
         onConfirm={ejecutarEliminarUsuario}
         title="¿Eliminar Usuario?"
         message={`¿Estás seguro de revocar permanentemente el acceso a ${usuarioAEliminar?.nombre} (${usuarioAEliminar?.email || usuarioAEliminar?.usuario})?`}
-        confirmText="Eliminar Usuario"
+        confirmText="Eliminar"
         confirmVariant="danger"
       />
     </div>

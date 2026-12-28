@@ -8,8 +8,8 @@ import { solicitudService } from '../../../services/vehiculos/solicitudes.servic
 import { useAuth } from '../../../contexts/AuthContext';
 import { useLoading } from '../../../contexts/LoadingContext';
 import { useToast } from '../../../contexts/ToastContext';
+import { comoErrorApp } from '../../../utils/errores';
 
-/** El comercial llena la "Solicitud de Mantenimiento y Reparación de vehículo" */
 export const SolicitudMantenimientoPage: React.FC = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -26,7 +26,6 @@ export const SolicitudMantenimientoPage: React.FC = () => {
     document.title = 'Solicitud de mantenimiento | Mi Vehículo';
     Promise.all([solicitudService.preparar(id!), solicitudService.opciones(), solicitudService.miVehiculo()])
       .then(([b, o, mi]) => {
-        // Solo cuenta la de ESTE vehículo: con otro vehículo la persona puede pedir normalmente
         if (mi.solicitudes.some((s) => String(s.activo_id) === String(id) && EN_TRAMITE.includes(s.estado))) {
           toast.warning('Este vehículo ya tiene una solicitud en trámite');
           navigate(volver, { replace: true });
@@ -63,9 +62,15 @@ export const SolicitudMantenimientoPage: React.FC = () => {
               showLoading('Enviando solicitud');
               try {
                 await solicitudService.crear(id!, d);
-                toast.success(d.es_menor ? 'Servicio menor enviado' : 'Solicitud enviada', d.es_menor ? 'No necesita aprobación: ya puedes llevar el vehículo al taller.' : 'El operador la revisará y te avisará aquí.');
+                toast.success(
+                  d.es_menor ? 'Servicio menor enviado' : 'Solicitud enviada',
+                  d.es_menor
+                    ? 'No necesita aprobación: ya puedes llevar el vehículo al taller.'
+                    : 'El operador la revisará y te avisará aquí.',
+                );
                 navigate(volver, { replace: true });
-              } catch (e: any) {
+              } catch (causa) {
+                const e = comoErrorApp(causa);
                 toast.error('No se pudo enviar', e.message || 'Revisa los datos e intenta de nuevo');
               } finally {
                 hideLoading();

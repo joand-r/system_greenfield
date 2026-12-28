@@ -4,6 +4,7 @@ import { UploadService } from '../../../upload/services/upload.service';
 import { ActivoRepository } from '../repositories/activo.repository';
 import { CreateActivoDto } from '../dto/create-activo.dto';
 import { QueryActivoDto } from '../dto/query-activo.dto';
+import { comoErrorPg } from '@/common/tipos/errores';
 
 @Injectable()
 export class ActivoService {
@@ -14,16 +15,13 @@ export class ActivoService {
     private readonly uploadService: UploadService,
   ) {}
 
-  /**
-   * Si la imagen del activo cambió (o se quitó, o el activo se eliminó), borra la anterior de Cloudinary para no llenar el espacio.
-   * Se hace DESPUÉS de guardar en la base y nunca rompe la operación; no borra si otro activo usa la misma imagen.
-   */
   private async liberarImagen(anterior: string | null, actual: string | null | undefined, activoId: number) {
     if (!anterior || anterior === actual) return;
     try {
       if (await this.activoRepository.imagenEnUso(anterior, activoId)) return;
       await this.uploadService.eliminarImagen(anterior, CARPETAS_IMAGEN.ACTIVOS);
-    } catch (error: any) {
+    } catch (causa) {
+      const error = comoErrorPg(causa);
       this.logger.error(`No se pudo liberar la imagen anterior del activo ${activoId}: ${error?.message}`);
     }
   }
@@ -44,7 +42,7 @@ export class ActivoService {
     return this.activoRepository.create(createActivoDto, usuarioId, ip);
   }
 
-  async update(id: number, updateActivoDto: any, usuarioId?: number, ip?: string) {
+  async update(id: number, updateActivoDto: Partial<CreateActivoDto>, usuarioId?: number, ip?: string) {
     const imagenAnterior = await this.activoRepository.imagenDe(id);
     const activo = await this.activoRepository.update(id, updateActivoDto, usuarioId, ip);
     if (!activo) {

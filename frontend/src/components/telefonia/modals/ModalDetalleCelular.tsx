@@ -1,7 +1,8 @@
 import React from 'react';
 import { CelularLinea, getColorEstadoCelular, getNombreEstadoCelular } from '../../../services/telefonia/linea.service';
 import { TablaDatos } from '../../ui/TablaDatos';
-import { VscDeviceMobile, VscClose } from 'react-icons/vsc';
+import { VscDeviceMobile, VscClose } from 'react-icons/vsc';
+
 import { Boton, BotonIcono } from '../../ui/Boton';
 
 interface ModalDetalleCelularProps {
@@ -10,43 +11,30 @@ interface ModalDetalleCelularProps {
   onClose: () => void;
 }
 
-export const ModalDetalleCelular: React.FC<ModalDetalleCelularProps> = ({
-  isOpen,
-  celular,
-  onClose,
-}) => {
+export const ModalDetalleCelular: React.FC<ModalDetalleCelularProps> = ({ isOpen, celular, onClose }) => {
   if (!isOpen || !celular) return null;
 
   return (
     <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto font-fruitela">
       <div className="relative w-full max-w-2xl max-h-[90vh] flex flex-col rounded-3xl bg-white dark:bg-gray-dark border border-black/10 dark:border-white/10 shadow-2xl overflow-hidden my-auto animate-scaleIn">
-        {/* Header Fijo */}
         <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 px-6 py-4 shrink-0 bg-gray-50/50 dark:bg-white/5">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 text-primary shrink-0">
               <VscDeviceMobile className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-black dark:text-white">
-                Ficha Técnica del Celular
-              </h3>
+              <h3 className="text-base font-bold text-black dark:text-white">Ficha Técnica del Celular</h3>
               <p className="text-xs text-gray-500">
                 {celular.codigo} • {celular.nombre}
               </p>
             </div>
           </div>
-          <BotonIcono
-            type="button"
-            onClick={onClose}
-            etiqueta="Cerrar"
-          >
+          <BotonIcono type="button" onClick={onClose} etiqueta="Cerrar">
             <VscClose className="w-5 h-5" />
           </BotonIcono>
         </div>
 
-        {/* Body Scrollable */}
         <div className="flex-1 overflow-y-auto p-6 space-y-5 text-xs text-black dark:text-white custom-scrollbar">
-          {/* Cabecera del Equipo */}
           <div className="flex items-center justify-between rounded-xl bg-black/5 dark:bg-white/5 p-4 border border-black/5 dark:border-white/10">
             <div className="flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary font-bold">
@@ -63,14 +51,13 @@ export const ModalDetalleCelular: React.FC<ModalDetalleCelularProps> = ({
             </div>
             <span
               className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold border ${getColorEstadoCelular(
-                celular.estado_operativo
+                celular.estado_operativo,
               )}`}
             >
               {getNombreEstadoCelular(celular.estado_operativo)}
             </span>
           </div>
 
-          {/* Hardware & IMEIs */}
           <div>
             <h5 className="font-bold text-black dark:text-white mb-2 uppercase tracking-wider text-[10px] text-gray-500">
               Especificaciones de Hardware
@@ -103,7 +90,6 @@ export const ModalDetalleCelular: React.FC<ModalDetalleCelularProps> = ({
             </div>
           </div>
 
-          {/* Accesorios */}
           {celular.accesorios && (
             <div>
               <h5 className="font-bold text-black dark:text-white mb-2 uppercase tracking-wider text-[10px] text-gray-500">
@@ -115,7 +101,6 @@ export const ModalDetalleCelular: React.FC<ModalDetalleCelularProps> = ({
             </div>
           )}
 
-          {/* Asignación Actual */}
           <div>
             <h5 className="font-bold text-black dark:text-white mb-2 uppercase tracking-wider text-[10px] text-gray-500">
               Línea(s) y Custodia
@@ -153,7 +138,9 @@ export const ModalDetalleCelular: React.FC<ModalDetalleCelularProps> = ({
                             </span>
                           </>
                         ) : (
-                          <span className="italic text-body-color dark:text-body-color-dark">Sin custodio específico</span>
+                          <span className="italic text-body-color dark:text-body-color-dark">
+                            Sin custodio específico
+                          </span>
                         ),
                     },
                   ]}
@@ -192,7 +179,6 @@ export const ModalDetalleCelular: React.FC<ModalDetalleCelularProps> = ({
             )}
           </div>
 
-          {/* Adquisición y Ubicación */}
           <div>
             <h5 className="font-bold text-black dark:text-white mb-2 uppercase tracking-wider text-[10px] text-gray-500">
               Adquisición y Ubicación
@@ -221,7 +207,6 @@ export const ModalDetalleCelular: React.FC<ModalDetalleCelularProps> = ({
             </div>
           </div>
 
-          {/* Información de Baja (si aplica) */}
           {celular.estado_operativo === 'BAJA' && (
             <div className="rounded-xl bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/30 p-4">
               <h5 className="font-bold text-rose-800 dark:text-rose-300 mb-1 uppercase tracking-wider text-[10px]">
@@ -229,9 +214,7 @@ export const ModalDetalleCelular: React.FC<ModalDetalleCelularProps> = ({
               </h5>
               <p className="text-xs text-rose-700 dark:text-rose-400 mb-1">
                 <strong>Fecha de Baja:</strong>{' '}
-                {celular.fecha_baja
-                  ? new Date(celular.fecha_baja).toLocaleDateString('es-BO')
-                  : 'No especificada'}
+                {celular.fecha_baja ? new Date(celular.fecha_baja).toLocaleDateString('es-BO') : 'No especificada'}
               </p>
               <p className="text-xs text-rose-700 dark:text-rose-400">
                 <strong>Motivo:</strong> {celular.motivo_baja || 'No especificado'}
@@ -240,12 +223,8 @@ export const ModalDetalleCelular: React.FC<ModalDetalleCelularProps> = ({
           )}
         </div>
 
-        {/* Footer Fijo */}
         <div className="flex justify-end px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-white/5 shrink-0">
-          <Boton
-            type="button"
-            onClick={onClose}
-          >
+          <Boton type="button" onClick={onClose} variante="secondary">
             Cerrar
           </Boton>
         </div>

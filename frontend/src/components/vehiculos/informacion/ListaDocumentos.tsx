@@ -10,7 +10,6 @@ interface Props {
   onEliminar?: (d: DocumentoVehiculo) => void;
 }
 
-/** Documentos del vehículo */
 export const ListaDocumentos: React.FC<Props> = ({ documentos, onVer, onDescargar, onEliminar }) =>
   documentos.length === 0 ? (
     <div className="flex min-h-[160px] flex-col items-center justify-center gap-2 text-center text-black/50 dark:text-white/40">
@@ -20,7 +19,13 @@ export const ListaDocumentos: React.FC<Props> = ({ documentos, onVer, onDescarga
   ) : (
     <div className="space-y-3">
       {documentos.map((d) => (
-        <TarjetaDocumento key={String(d.id)} doc={d} onVer={() => onVer(d)} onDescargar={() => onDescargar(d)} onEliminar={onEliminar && (() => onEliminar(d))} />
+        <TarjetaDocumento
+          key={String(d.id)}
+          doc={d}
+          onVer={() => onVer(d)}
+          onDescargar={() => onDescargar(d)}
+          onEliminar={onEliminar && (() => onEliminar(d))}
+        />
       ))}
     </div>
   );

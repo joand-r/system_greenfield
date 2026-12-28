@@ -1,13 +1,14 @@
-import React from "react";
-import { Telefonia } from "@/services/telefonia/linea.service";
-import { MdPrint } from "react-icons/md";
-import { CampoBusqueda } from "@/components/ui/CampoBusqueda";
+import React from 'react';
+import { Telefonia } from '@/services/telefonia/linea.service';
+import { MdPrint } from 'react-icons/md';
+import { CampoBusqueda } from '@/components/ui/CampoBusqueda';
+
 import { Boton } from '../../ui/Boton';
 import { Segmento } from '../../ui/Controles';
 
 interface LineasFilterBarProps {
-  vistaTab: "todas" | "activas" | "disponibles" | "bajas";
-  onTabChange: (tab: "todas" | "activas" | "disponibles" | "bajas") => void;
+  vistaTab: 'todas' | 'activas' | 'disponibles' | 'bajas';
+  onTabChange: (tab: 'todas' | 'activas' | 'disponibles' | 'bajas') => void;
   counts: {
     total: number;
     activas: number;
@@ -16,8 +17,8 @@ interface LineasFilterBarProps {
   };
   busqueda: string;
   onBusquedaChange: (val: string) => void;
-  filtroTelefonia: number | "";
-  onTelefoniaChange: (val: number | "") => void;
+  filtroTelefonia: number | '';
+  onTelefoniaChange: (val: number | '') => void;
   telefonias: Telefonia[];
   filtroEstado: string;
   onEstadoChange: (val: string) => void;
@@ -38,23 +39,25 @@ export const LineasFilterBar: React.FC<LineasFilterBarProps> = ({
   onPrint,
 }) => {
   const pestanas = [
-    { id: "todas", label: `Todas (${counts.total})` },
-    { id: "activas", label: `Activas (${counts.activas})` },
-    { id: "disponibles", label: `Disponibles / Stock (${counts.disponibles})` },
-    { id: "bajas", label: `De Baja (${counts.bajas})` },
+    { id: 'todas', label: `Todas (${counts.total})` },
+    { id: 'activas', label: `Activas (${counts.activas})` },
+    { id: 'disponibles', label: `Disponibles / Stock (${counts.disponibles})` },
+    { id: 'bajas', label: `De Baja (${counts.bajas})` },
   ] as const;
 
   return (
     <div className="space-y-6 font-fruitela">
-      <CampoBusqueda tamano="grande" value={busqueda} onChange={onBusquedaChange} placeholder="Buscar por número, persona o equipo..." />
+      <CampoBusqueda
+        tamano="grande"
+        value={busqueda}
+        onChange={onBusquedaChange}
+        placeholder="Buscar por número, persona o equipo..."
+      />
 
       <div className="tarjeta flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-1.5 rounded-xl bg-gray-light p-1 dark:bg-gray-dark">
           {pestanas.map((tab) => (
-            <Segmento rol="toggle" activo={vistaTab === tab.id}
-              key={tab.id}
-              onClick={() => onTabChange(tab.id)}
-            >
+            <Segmento rol="toggle" activo={vistaTab === tab.id} key={tab.id} onClick={() => onTabChange(tab.id)}>
               {tab.label}
             </Segmento>
           ))}
@@ -63,7 +66,7 @@ export const LineasFilterBar: React.FC<LineasFilterBarProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={filtroTelefonia}
-            onChange={(e) => onTelefoniaChange(e.target.value ? Number(e.target.value) : "")}
+            onChange={(e) => onTelefoniaChange(e.target.value ? Number(e.target.value) : '')}
             className="campo campo-sm"
             aria-label="Filtrar por telefonía"
           >
@@ -75,7 +78,12 @@ export const LineasFilterBar: React.FC<LineasFilterBarProps> = ({
             ))}
           </select>
 
-          <select value={filtroEstado} onChange={(e) => onEstadoChange(e.target.value)} className="campo campo-sm" aria-label="Filtrar por estado">
+          <select
+            value={filtroEstado}
+            onChange={(e) => onEstadoChange(e.target.value)}
+            className="campo campo-sm"
+            aria-label="Filtrar por estado"
+          >
             <option value="">Todos los estados</option>
             <option value="ACTIVA">Activa</option>
             <option value="DISPONIBLE">Disponible (Stock)</option>

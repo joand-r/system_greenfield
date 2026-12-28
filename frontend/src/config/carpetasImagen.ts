@@ -1,4 +1,3 @@
-/** Carpetas de Cloudinary (deben coincidir con backend/src/config/carpetas-imagen.config.ts). */
 export const CARPETAS_IMAGEN = {
   ACTIVOS: 'greenfield/activos',
   ACTIVIDAD_VEHICULAR: 'greenfield/actividad-vehicular',
@@ -6,4 +5,5 @@ export const CARPETAS_IMAGEN = {
   ACTIVIDAD_VEHICULAR_LICENCIAS: 'greenfield/actividad-vehicular/licencias',
   ACTIVIDAD_VEHICULAR_SOLICITUDES: 'greenfield/actividad-vehicular/solicitudes',
   PERSONAL: 'agrosem/personal',
+  RECEPCION_DOCUMENTOS: 'greenfield/recepcion/documentos',
 } as const;

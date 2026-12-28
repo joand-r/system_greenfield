@@ -5,7 +5,6 @@ import { DatabaseService } from '@/database/database.service';
 export class OrganizacionRepository {
   constructor(private readonly db: DatabaseService) {}
 
-  /** Departamentos con sus cargos y cuánto personal tiene cada uno */
   async findAll() {
     const result = await this.db.query(`
       SELECT d.id, d.nombre, d.estado,

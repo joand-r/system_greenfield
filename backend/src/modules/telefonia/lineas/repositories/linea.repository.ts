@@ -1,3 +1,5 @@
+import type { DatosLinea, EstadoCelularDto } from '../dto/create-linea.dto';
+import type { Fila } from '@/database/fila';
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { DatabaseService } from '@/database/database.service';
 import { AuditoriaService } from '@/database/auditoria.service';
@@ -15,7 +17,7 @@ export class LineaRepository {
     estado?: string;
     personal_id?: string;
     plan_id?: string;
-  }): Promise<any[]> {
+  }): Promise<Fila[]> {
     let query = `
       WITH lineas_con_slot AS (
         SELECT 
@@ -58,7 +60,7 @@ export class LineaRepository {
       LEFT JOIN marca m ON a.marca_id = m.id
       WHERE 1=1
     `;
-    const params: any[] = [];
+    const params: unknown[] = [];
     let paramCount = 1;
 
     if (paramsFilter.search && paramsFilter.search.trim() !== '') {
@@ -108,7 +110,7 @@ export class LineaRepository {
     return result.rows;
   }
 
-  async findById(id: number): Promise<any> {
+  async findById(id: number): Promise<Fila> {
     const query = `
       WITH lineas_con_slot AS (
         SELECT 
@@ -155,7 +157,7 @@ export class LineaRepository {
     return result.rows[0] || null;
   }
 
-  async create(dto: any, usuarioId?: number, ip?: string): Promise<any> {
+  async create(dto: DatosLinea, usuarioId?: number, ip?: string): Promise<Fila> {
     const client = await this.db.getPool().connect();
     try {
       const { numero, activo_id, plan_id, personal_id, estado, fecha_asignacion, observaciones } = dto;
@@ -198,7 +200,7 @@ export class LineaRepository {
         );
         if (lineasAsignadasCheck.rows.length >= maxLineas) {
           await client.query('ROLLBACK');
-          const numLineasOcupadas = lineasAsignadasCheck.rows.map((l: any) => `#${l.numero}`).join(', ');
+          const numLineasOcupadas = lineasAsignadasCheck.rows.map((l) => `#${l.numero}`).join(', ');
           if (maxLineas === 1) {
             throw new BadRequestException(
               `El equipo celular [${cel.codigo}] ya está asignado a la línea ${numLineasOcupadas} y cuenta con 1 solo IMEI (Single SIM). No puede asignarse a más líneas.`,
@@ -225,7 +227,7 @@ export class LineaRepository {
          VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
         [
           numero.trim(),
-          activo_id ? parseInt(activo_id, 10) : null,
+          activo_id ? parseInt(String(activo_id), 10) : null,
           plan_id,
           personal_id || null,
           estadoFinal,
@@ -253,7 +255,7 @@ export class LineaRepository {
           nuevaLinea.id,
           personal_id || null,
           plan_id,
-          activo_id ? parseInt(activo_id, 10) : null,
+          activo_id ? parseInt(String(activo_id), 10) : null,
           personal_id ? 'Registro y asignación inicial de línea' : 'Registro de línea disponible en stock',
           usuarioId || null,
         ],
@@ -278,7 +280,7 @@ export class LineaRepository {
     }
   }
 
-  async update(id: number, dto: any, usuarioId?: number, ip?: string): Promise<any> {
+  async update(id: number, dto: DatosLinea, usuarioId?: number, ip?: string): Promise<Fila> {
     const client = await this.db.getPool().connect();
     try {
       const { numero, activo_id, personal_id, plan_id, estado, observaciones } = dto;
@@ -304,7 +306,7 @@ export class LineaRepository {
       const nuevoActivoId =
         activo_id !== undefined
           ? activo_id
-            ? parseInt(activo_id, 10)
+            ? parseInt(String(activo_id), 10)
             : null
           : prevResult.rows[0].activo_id
             ? parseInt(prevResult.rows[0].activo_id, 10)
@@ -314,19 +316,17 @@ export class LineaRepository {
       let nuevoPersonalId =
         personal_id !== undefined
           ? personal_id
-            ? parseInt(personal_id, 10)
+            ? parseInt(String(personal_id), 10)
             : null
           : prevResult.rows[0].personal_id
             ? parseInt(prevResult.rows[0].personal_id, 10)
             : null;
-      const anteriorPersonalId = prevResult.rows[0].personal_id
-        ? parseInt(prevResult.rows[0].personal_id, 10)
-        : null;
+      const anteriorPersonalId = prevResult.rows[0].personal_id ? parseInt(prevResult.rows[0].personal_id, 10) : null;
 
       const nuevoPlanId =
         plan_id !== undefined
           ? plan_id
-            ? parseInt(plan_id, 10)
+            ? parseInt(String(plan_id), 10)
             : prevResult.rows[0].plan_id
           : prevResult.rows[0].plan_id;
 
@@ -372,7 +372,7 @@ export class LineaRepository {
         );
         if (lineasAsignadasCheck.rows.length >= maxLineas) {
           await client.query('ROLLBACK');
-          const numLineasOcupadas = lineasAsignadasCheck.rows.map((l: any) => `#${l.numero}`).join(', ');
+          const numLineasOcupadas = lineasAsignadasCheck.rows.map((l) => `#${l.numero}`).join(', ');
           if (maxLineas === 1) {
             throw new BadRequestException(
               `El equipo celular [${cel.codigo}] ya está asignado a la línea ${numLineasOcupadas} y cuenta con 1 solo IMEI (Single SIM). No puede asignarse a más líneas.`,
@@ -608,7 +608,6 @@ export class LineaRepository {
     }
   }
 
-  // ACCIONES
   async transferir(id: number, personalNuevoId: number, motivo?: string, usuarioId?: number, ip?: string) {
     const client = await this.db.getPool().connect();
     try {
@@ -786,7 +785,7 @@ export class LineaRepository {
         );
         if (lineasAsignadasCheck.rows.length >= maxLineas) {
           await client.query('ROLLBACK');
-          const numLineasOcupadas = lineasAsignadasCheck.rows.map((l: any) => `#${l.numero}`).join(', ');
+          const numLineasOcupadas = lineasAsignadasCheck.rows.map((l) => `#${l.numero}`).join(', ');
           if (maxLineas === 1) {
             throw new BadRequestException(
               `El equipo celular [${cel.codigo}] ya está asignado a la línea ${numLineasOcupadas} y cuenta con 1 solo IMEI (Single SIM). No puede asignarse a más líneas.`,
@@ -942,7 +941,6 @@ export class LineaRepository {
     }
   }
 
-  // CELULARES
   async getCelularesLineas(filters: {
     search?: string;
     estado_operativo?: string;
@@ -961,8 +959,8 @@ export class LineaRepository {
         a.clasificacion,
         a.imagen,
         a.descripcion,
-        a.fecha_adquision,
-        a.costo_adquision,
+        a.fecha_adquisicion AS fecha_adquision,
+        a.costo_adquisicion AS costo_adquision,
         a.lugar_id,
         l.nombre as lugar_nombre,
         a.marca_id,
@@ -1023,7 +1021,7 @@ export class LineaRepository {
       WHERE a.tipo_activo = 'CELULAR'
     `;
 
-    const params: any[] = [];
+    const params: unknown[] = [];
     let paramCount = 1;
 
     if (filters.search && filters.search.trim() !== '') {
@@ -1088,8 +1086,8 @@ export class LineaRepository {
         a.clasificacion,
         a.imagen,
         a.descripcion,
-        a.fecha_adquision,
-        a.costo_adquision,
+        a.fecha_adquisicion AS fecha_adquision,
+        a.costo_adquisicion AS costo_adquision,
         a.lugar_id,
         l.nombre as lugar_nombre,
         a.marca_id,
@@ -1154,7 +1152,7 @@ export class LineaRepository {
     return result.rows[0] || null;
   }
 
-  async actualizarEstadoCelular(id: number, dto: { estado_operativo: string; accesorios?: string; motivo?: string }, usuarioId?: number, ip?: string) {
+  async actualizarEstadoCelular(id: number, dto: EstadoCelularDto, usuarioId?: number, ip?: string) {
     const client = await this.db.getPool().connect();
     try {
       const { estado_operativo, accesorios, motivo } = dto;
@@ -1251,7 +1249,6 @@ export class LineaRepository {
     }
   }
 
-  // HISTORIAL Y ESTADÍSTICAS
   async getHistorialLinea(id: number) {
     const result = await this.db.query(
       `SELECT 

@@ -4,7 +4,6 @@ import { movimientoService } from '../../services/activos/movimiento.service';
 import { HistorialItem, HistorialTimeline } from './HistorialTimeline';
 import { movimientoToItem, ordenarPorFechaDesc } from './adapters';
 
-/** Historial de movimientos de un activo (se carga solo al mostrarse) */
 export const HistorialActivo: React.FC<{ activoId: number | string }> = ({ activoId }) => {
   const [items, setItems] = useState<HistorialItem[]>([]);
   const [cargando, setCargando] = useState(true);

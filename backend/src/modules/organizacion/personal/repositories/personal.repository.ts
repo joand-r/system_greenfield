@@ -1,3 +1,5 @@
+import type { CreatePersonalDto } from '../dto/create-personal.dto';
+import type { Fila } from '@/database/fila';
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { DatabaseService } from '@/database/database.service';
 import { AuditoriaService } from '@/database/auditoria.service';
@@ -21,17 +23,17 @@ export class PersonalRepository {
     private readonly auditoria: AuditoriaService,
   ) {}
 
-  async findAll(): Promise<any[]> {
+  async findAll(): Promise<Fila[]> {
     const result = await this.db.query('SELECT * FROM v_personal ORDER BY nombre ASC');
     return result.rows;
   }
 
-  async findById(id: number): Promise<any> {
+  async findById(id: number): Promise<Fila> {
     const result = await this.db.query('SELECT * FROM v_personal WHERE id = $1', [id]);
     return result.rows[0] || null;
   }
 
-  async create(dto: any, usuarioId?: number, ip?: string): Promise<PersonalEntity> {
+  async create(dto: CreatePersonalDto, usuarioId?: number, ip?: string): Promise<PersonalEntity> {
     const client = await this.db.getPool().connect();
     try {
       await client.query('BEGIN');
@@ -69,7 +71,12 @@ export class PersonalRepository {
     }
   }
 
-  async update(id: number, dto: any, usuarioId?: number, ip?: string): Promise<PersonalEntity | null> {
+  async update(
+    id: number,
+    dto: Partial<CreatePersonalDto>,
+    usuarioId?: number,
+    ip?: string,
+  ): Promise<PersonalEntity | null> {
     const client = await this.db.getPool().connect();
     try {
       await client.query('BEGIN');
@@ -89,7 +96,7 @@ export class PersonalRepository {
              updated_at = CURRENT_TIMESTAMP
          WHERE id = $9 RETURNING id`,
         [
-          dto.nombre.trim(),
+          dto.nombre!.trim(),
           dto.cargo_id ?? null,
           dto.departamento?.trim() || null,
           dto.cargo?.trim() || null,
@@ -122,7 +129,6 @@ export class PersonalRepository {
     }
   }
 
-  /** El personal no se elimina (historial): se conserva y se pasa a estado INACTIVO */
   async delete(id: number, _usuarioId?: number, _ip?: string): Promise<boolean> {
     const existe = await this.db.query('SELECT 1 FROM personal WHERE id = $1', [id]);
     if (existe.rows.length === 0) return false;

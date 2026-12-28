@@ -7,15 +7,19 @@ import { CampoFormulario } from '../../../components/ui/CampoFormulario';
 import { SkeletonFormulario } from '../../../components/ui/Skeleton';
 import { SelectorVehiculo } from '../../../components/vehiculos/registro';
 import { FormularioSolicitud, EN_TRAMITE } from '../../../components/vehiculos/solicitudes';
-import type { OpcionesSolicitud, PrepararSolicitud, SolicitudMantenimiento } from '../../../components/vehiculos/solicitudes';
+import type {
+  OpcionesSolicitud,
+  PrepararSolicitud,
+  SolicitudMantenimiento,
+} from '../../../components/vehiculos/solicitudes';
 import type { VehiculoControl } from '../../../components/vehiculos';
 import { solicitudService } from '../../../services/vehiculos/solicitudes.service';
 import { vehiculoService } from '../../../services/vehiculos/vehiculos.service';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useLoading } from '../../../contexts/LoadingContext';
 import { useToast } from '../../../contexts/ToastContext';
+import { comoErrorApp } from '../../../utils/errores';
 
-/** El camino completo de un mantenimiento: es el mismo que sigue la solicitud de un comercial */
 const PASOS = [
   { id: 1, title: 'Datos' },
   { id: 2, title: 'Imprimir y firmar' },
@@ -24,11 +28,6 @@ const PASOS = [
   { id: 5, title: 'Factura' },
 ];
 
-/**
- * Registrar un mantenimiento (Nuevo evento → Mantenimiento).
- * El encargado llena la misma hoja que llena un comercial; al registrarla se genera el PDF para imprimir y firmar,
- * y desde ahí sigue: validar y agendar → ingreso al taller → retorno del taller → validación de la factura.
- */
 export const NuevoMantenimientoPage: React.FC = () => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -42,15 +41,20 @@ export const NuevoMantenimientoPage: React.FC = () => {
   const [abierta, setAbierta] = useState<SolicitudMantenimiento | null>(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
-  const volver = params.get('vehiculo') ? `/admin/panel/vehiculos/control/${params.get('vehiculo')}` : '/admin/panel/vehiculos/control';
+  const volver = params.get('vehiculo')
+    ? `/admin/panel/vehiculos/control/${params.get('vehiculo')}`
+    : '/admin/panel/vehiculos/control';
 
   useEffect(() => {
     document.title = 'Registrar mantenimiento | Control Vehicular';
     const id = params.get('vehiculo');
-    if (id) vehiculoService.obtenerVehiculo(id).then(setVehiculo).catch(() => undefined);
+    if (id)
+      vehiculoService
+        .obtenerVehiculo(id)
+        .then(setVehiculo)
+        .catch(() => undefined);
   }, []);
 
-  // Al elegir el vehículo se arma la hoja: sus datos, su último mantenimiento y las opciones (talleres y servicios)
   useEffect(() => {
     setBase(null);
     setAbierta(null);
@@ -58,7 +62,11 @@ export const NuevoMantenimientoPage: React.FC = () => {
     if (!vehiculo) return;
     let vivo = true;
     setCargando(true);
-    Promise.all([solicitudService.prepararEncargado(vehiculo.id), vehiculoService.opciones(), solicitudService.listar({ activo_id: vehiculo.id })])
+    Promise.all([
+      solicitudService.prepararEncargado(vehiculo.id),
+      vehiculoService.opciones(),
+      solicitudService.listar({ activo_id: vehiculo.id }),
+    ])
       .then(([b, o, sol]) => {
         if (!vivo) return;
         setBase(b);
@@ -80,7 +88,9 @@ export const NuevoMantenimientoPage: React.FC = () => {
 
       <div>
         <h1 className="font-titulo text-2xl font-bold text-black dark:text-white">Registrar mantenimiento</h1>
-        <p className="text-xs text-body-color dark:text-body-color-dark">Solicitud de Mantenimiento y Reparación de vehículo: la misma hoja que llena un comercial.</p>
+        <p className="text-xs text-body-color dark:text-body-color-dark">
+          Solicitud de Mantenimiento y Reparación de vehículo: la misma hoja que llena un comercial.
+        </p>
       </div>
 
       <div className="tarjeta px-5 py-3">
@@ -95,17 +105,32 @@ export const NuevoMantenimientoPage: React.FC = () => {
         {error ? (
           <p className="text-center text-sm font-semibold text-body-color dark:text-body-color-dark">{error}</p>
         ) : !vehiculo ? (
-          <p className="text-xs text-body-color dark:text-body-color-dark">Elige el vehículo para armar la hoja con sus datos.</p>
+          <p className="text-xs text-body-color dark:text-body-color-dark">
+            Elige el vehículo para armar la hoja con sus datos.
+          </p>
         ) : cargando || !base || !opciones ? (
           <SkeletonFormulario campos={5} />
         ) : abierta ? (
-          <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs font-semibold text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
-            <span className="flex items-start gap-2"><VscWarning className="mt-0.5 h-4 w-4 shrink-0" />Este vehículo ya tiene la solicitud {abierta.codigo} en trámite. Termínala antes de registrar otra.</span>
-            <Link to={`/admin/panel/vehiculos/control/solicitud/${abierta.id}`} className="btn btn-md btn-primary">Ver solicitud<VscArrowRight className="h-4 w-4" /></Link>
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs font-semibold text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300"
+          >
+            <span className="flex items-start gap-2">
+              <VscWarning className="mt-0.5 h-4 w-4 shrink-0" />
+              Este vehículo ya tiene la solicitud {abierta.codigo} en trámite. Termínala antes de registrar otra.
+            </span>
+            <Link to={`/admin/panel/vehiculos/control/solicitud/${abierta.id}`} className="btn btn-md btn-primary">
+              Ver solicitud
+              <VscArrowRight className="h-4 w-4" />
+            </Link>
           </div>
         ) : enTaller ? (
-          <div role="status" className="flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs font-semibold text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
-            <VscWarning className="mt-0.5 h-4 w-4 shrink-0" />Este vehículo ya está en el taller. Registra primero su retorno.
+          <div
+            role="status"
+            className="flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs font-semibold text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300"
+          >
+            <VscWarning className="mt-0.5 h-4 w-4 shrink-0" />
+            Este vehículo ya está en el taller. Registra primero su retorno.
           </div>
         ) : (
           <FormularioSolicitud
@@ -121,9 +146,18 @@ export const NuevoMantenimientoPage: React.FC = () => {
               showLoading('Registrando mantenimiento');
               try {
                 const creada = await solicitudService.crearComoEncargado(vehiculo.id, d);
-                toast.success(d.es_menor ? 'Servicio menor registrado' : 'Mantenimiento registrado', d.es_menor ? 'No necesita hoja ni firma: registra el ingreso al taller cuando llegue.' : 'Imprime la hoja y consigue la firma.');
-                navigate(`/admin/panel/vehiculos/control/solicitud/${creada.id}`, { replace: true, state: { vistaPrevia: !d.es_menor } });
-              } catch (e: any) {
+                toast.success(
+                  d.es_menor ? 'Servicio menor registrado' : 'Mantenimiento registrado',
+                  d.es_menor
+                    ? 'No necesita hoja ni firma: registra el ingreso al taller cuando llegue.'
+                    : 'Imprime la hoja y consigue la firma.',
+                );
+                navigate(`/admin/panel/vehiculos/control/solicitud/${creada.id}`, {
+                  replace: true,
+                  state: { vistaPrevia: !d.es_menor },
+                });
+              } catch (causa) {
+                const e = comoErrorApp(causa);
                 toast.error('No se pudo registrar', e.message || 'Revisa los datos e intenta de nuevo');
               } finally {
                 hideLoading();

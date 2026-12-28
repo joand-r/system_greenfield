@@ -17,7 +17,6 @@ export class InformacionVehicularRepository {
     private readonly auditoria: AuditoriaService,
   ) {}
 
-  /** Vehículos con sus documentos (solo nombre y tamaño, sin el archivo) */
   async vehiculos(q?: string) {
     const t = (q || '').trim();
     const r = await this.db.query(
@@ -41,7 +40,6 @@ export class InformacionVehicularRepository {
     return r.rows[0] || null;
   }
 
-  /** Documentos de un vehículo (sin el contenido del archivo) */
   async documentos(activoId: number) {
     const r = await this.db.query(
       `SELECT d.id, d.activo_id, d.nombre, d.archivo_nombre, d.tamano_bytes, u.nombre AS subido_por, d.created_at
@@ -53,13 +51,14 @@ export class InformacionVehicularRepository {
     return r.rows;
   }
 
-  /** ¿Esa actividad es una entrega de ese vehículo? */
   async esEntregaDe(actividadId: number, activoId: number) {
-    const r = await this.db.query(`SELECT 1 FROM actividad_entrega e JOIN actividad_vehicular a ON a.id = e.actividad_id WHERE a.id = $1 AND a.activo_id = $2`, [actividadId, activoId]);
+    const r = await this.db.query(
+      `SELECT 1 FROM actividad_entrega e JOIN actividad_vehicular a ON a.id = e.actividad_id WHERE a.id = $1 AND a.activo_id = $2`,
+      [actividadId, activoId],
+    );
     return r.rows.length > 0;
   }
 
-  /** Actas de entrega (PDF) con la persona, la camioneta y si la asignación sigue vigente */
   async actas() {
     const r = await this.db.query(
       `SELECT d.id, d.activo_id, d.actividad_id, d.nombre, d.archivo_nombre, d.tamano_bytes, d.created_at, u.nombre AS subido_por,
@@ -73,9 +72,11 @@ export class InformacionVehicularRepository {
     return r.rows;
   }
 
-  /** Un documento con su archivo */
   async documento(id: number) {
-    const r = await this.db.query('SELECT id, nombre, archivo_nombre, contenido FROM documento_vehiculo WHERE id = $1', [id]);
+    const r = await this.db.query(
+      'SELECT id, nombre, archivo_nombre, contenido FROM documento_vehiculo WHERE id = $1',
+      [id],
+    );
     return r.rows[0] || null;
   }
 
@@ -83,21 +84,48 @@ export class InformacionVehicularRepository {
     const r = await this.db.query(
       `INSERT INTO documento_vehiculo (activo_id, nombre, archivo_nombre, tamano_bytes, contenido, subido_por, actividad_id)
        VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-      [d.activo_id, d.nombre, d.archivo_nombre, d.contenido.length, d.contenido, usuarioId || null, d.actividad_id ?? null],
+      [
+        d.activo_id,
+        d.nombre,
+        d.archivo_nombre,
+        d.contenido.length,
+        d.contenido,
+        usuarioId || null,
+        d.actividad_id ?? null,
+      ],
     );
     const id = r.rows[0].id as number;
     await this.auditoria.registrar(this.db, {
-      usuario_id: usuarioId, accion: 'SUBIR_DOCUMENTO', tabla_afectada: 'documento_vehiculo', registro_id: id,
-      datos_nuevos: { activo_id: d.activo_id, nombre: d.nombre, archivo_nombre: d.archivo_nombre, tamano_bytes: d.contenido.length }, ip,
+      usuario_id: usuarioId,
+      accion: 'SUBIR_DOCUMENTO',
+      tabla_afectada: 'documento_vehiculo',
+      registro_id: id,
+      datos_nuevos: {
+        activo_id: d.activo_id,
+        nombre: d.nombre,
+        archivo_nombre: d.archivo_nombre,
+        tamano_bytes: d.contenido.length,
+      },
+      ip,
     });
     return id;
   }
 
   async eliminar(id: number, usuarioId?: number, ip?: string) {
-    const r = await this.db.query('DELETE FROM documento_vehiculo WHERE id = $1 RETURNING id, activo_id, nombre, archivo_nombre', [id]);
+    const r = await this.db.query(
+      'DELETE FROM documento_vehiculo WHERE id = $1 RETURNING id, activo_id, nombre, archivo_nombre',
+      [id],
+    );
     const fila = r.rows[0];
     if (fila) {
-      await this.auditoria.registrar(this.db, { usuario_id: usuarioId, accion: 'ELIMINAR_DOCUMENTO', tabla_afectada: 'documento_vehiculo', registro_id: id, datos_anteriores: fila, ip });
+      await this.auditoria.registrar(this.db, {
+        usuario_id: usuarioId,
+        accion: 'ELIMINAR_DOCUMENTO',
+        tabla_afectada: 'documento_vehiculo',
+        registro_id: id,
+        datos_anteriores: fila,
+        ip,
+      });
     }
     return fila || null;
   }

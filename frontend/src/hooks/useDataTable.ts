@@ -1,8 +1,8 @@
-import { useState, useMemo, useCallback } from "react";
-import { useDebounce } from "./useDebounce";
-import { usePagination, UsePaginationReturn } from "./usePagination";
+import { useState, useMemo, useCallback } from 'react';
+import { useDebounce } from './useDebounce';
+import { usePagination, UsePaginationReturn } from './usePagination';
 
-export type SortOrder = "asc" | "desc" | null;
+export type SortOrder = 'asc' | 'desc' | null;
 
 export interface UseDataTableOptions<T> {
   data: T[];
@@ -32,10 +32,10 @@ export interface UseDataTableReturn<T> {
   resetSort: () => void;
 }
 
-export function useDataTable<T extends Record<string, any>>({
+export function useDataTable<T extends object>({
   data = [],
   searchFields = [],
-  initialSearch = "",
+  initialSearch = '',
   debounceMs = 250,
   initialPage = 1,
   pageSize = 10,
@@ -50,7 +50,7 @@ export function useDataTable<T extends Record<string, any>>({
   const [sortOrder, setSortOrder] = useState<SortOrder>(initialSortOrder);
 
   const resetSearch = useCallback(() => {
-    setSearchTerm("");
+    setSearchTerm('');
   }, []);
 
   const filteredData = useMemo(() => {
@@ -65,8 +65,8 @@ export function useDataTable<T extends Record<string, any>>({
 
       if (searchFields.length > 0) {
         return searchFields.some((field) => {
-          let val: any = "";
-          if (typeof field === "function") {
+          let val: unknown = '';
+          if (typeof field === 'function') {
             val = field(item);
           } else {
             val = item[field];
@@ -76,7 +76,7 @@ export function useDataTable<T extends Record<string, any>>({
       }
 
       return Object.values(item).some(
-        (val) => val !== null && val !== undefined && String(val).toLowerCase().includes(term)
+        (val) => val !== null && val !== undefined && String(val).toLowerCase().includes(term),
       );
     });
   }, [data, debouncedSearchTerm, searchFields, filterFn]);
@@ -92,13 +92,13 @@ export function useDataTable<T extends Record<string, any>>({
       if (aVal === null || aVal === undefined) return 1;
       if (bVal === null || bVal === undefined) return -1;
 
-      if (typeof aVal === "number" && typeof bVal === "number") {
-        return sortOrder === "asc" ? aVal - bVal : bVal - aVal;
+      if (typeof aVal === 'number' && typeof bVal === 'number') {
+        return sortOrder === 'asc' ? aVal - bVal : bVal - aVal;
       }
 
       const aStr = String(aVal).toLowerCase();
       const bStr = String(bVal).toLowerCase();
-      return sortOrder === "asc" ? aStr.localeCompare(bStr) : bStr.localeCompare(aStr);
+      return sortOrder === 'asc' ? aStr.localeCompare(bStr) : bStr.localeCompare(aStr);
     });
   }, [filteredData, sortKey, sortOrder]);
 
@@ -116,13 +116,13 @@ export function useDataTable<T extends Record<string, any>>({
     setSortKey((prevKey) => {
       if (prevKey === key) {
         setSortOrder((prevOrder) => {
-          if (prevOrder === "asc") return "desc";
-          if (prevOrder === "desc") return null;
-          return "asc";
+          if (prevOrder === 'asc') return 'desc';
+          if (prevOrder === 'desc') return null;
+          return 'asc';
         });
         return key;
       }
-      setSortOrder("asc");
+      setSortOrder('asc');
       return key;
     });
   }, []);

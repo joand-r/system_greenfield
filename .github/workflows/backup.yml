@@ -2,7 +2,7 @@
 #  GitHub Actions — Backup automatizado de PostgreSQL (Neon)
 #
 #  • Copia 1 → Neon (restauración instantánea de solo 6 h en el plan gratis)
-#  • Copia 2 → este workflow (pg_dump → .sql.gz [cifrado] → artefacto de GitHub)
+#  • Copia 2 → este workflow (pg_dump → .sql.gz cifrado → artefacto de GitHub)
 #
 #  Ejecución: cada domingo a las 07:00 UTC (03:00 en Bolivia) y a mano desde Actions.
 #  Guarda UN solo respaldo (db-backup): cada ejecución reemplaza al anterior.
@@ -10,7 +10,7 @@
 #
 #  Secrets necesarios (Settings → Secrets and variables → Actions):
 #    NEON_DATABASE_URL   Cadena DIRECTA de Neon (sin "-pooler" en el host). pg_dump no funciona bien con el pooler.
-#    BACKUP_PASSPHRASE   Clave para cifrar el respaldo (guárdala también fuera de GitHub: sin ella no se puede abrir).
+#    BACKUP_PASSPHRASE   OBLIGATORIO. Clave para cifrar el respaldo (guárdala también fuera de GitHub: sin ella no se puede abrir).
 #
 #  Para abrir un respaldo cifrado:
 #    gpg --decrypt backup_XXXX.sql.gz.gpg | gunzip > respaldo.sql
@@ -59,11 +59,12 @@ jobs:
             *-pooler*) echo "❌ NEON_DATABASE_URL usa el pooler (-pooler). Usa la cadena directa."; exit 1 ;;
           esac
           if [ -z "${BACKUP_PASSPHRASE}" ]; then
-            echo "⚠️  Sin BACKUP_PASSPHRASE: el respaldo se guardará SIN cifrar."
+            echo "❌ Falta el secret BACKUP_PASSPHRASE. El respaldo contiene datos personales y no se guarda sin cifrar."
+            exit 1
           fi
           echo "✅ Secrets presentes"
 
-      # ── 3. Generar el dump comprimido (y cifrado si hay clave) ─────
+      # ── 3. Generar el dump comprimido y cifrado ────────────────────
       - name: Ejecutar pg_dump
         id: dump
         env:
@@ -94,13 +95,11 @@ jobs:
           fi
           echo "✅ Dump válido: ${TABLAS} tablas, $(du -sh "${FILENAME}" | cut -f1)"
 
-          if [ -n "${BACKUP_PASSPHRASE}" ]; then
-            gpg --batch --yes --symmetric --cipher-algo AES256 \
-                --passphrase "${BACKUP_PASSPHRASE}" -o "${FILENAME}.gpg" "${FILENAME}"
-            rm -f "${FILENAME}"
-            FILENAME="${FILENAME}.gpg"
-            echo "🔒 Respaldo cifrado: ${FILENAME}"
-          fi
+          gpg --batch --yes --symmetric --cipher-algo AES256 \
+              --passphrase "${BACKUP_PASSPHRASE}" -o "${FILENAME}.gpg" "${FILENAME}"
+          rm -f "${FILENAME}"
+          FILENAME="${FILENAME}.gpg"
+          echo "🔒 Respaldo cifrado: ${FILENAME}"
 
           echo "backup_file=${FILENAME}" >> "$GITHUB_OUTPUT"
 

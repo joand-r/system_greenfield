@@ -13,21 +13,12 @@ import {
 } from '../../services/telefonia/linea.service';
 import { marcaService, Marca } from '../../services/activos/marca.service';
 import { lugarService, Lugar } from '../../services/activos/lugar.service';
-import { TablaDatos, BotonFila, EstadoPill } from '../../components/ui/TablaDatos';
+import { TablaDatos, BotonFila, EstadoPill, BotonEliminar } from '../../components/ui/TablaDatos';
 import { Pestanas } from '../../components/ui/Pestanas';
 import { tonoEstadoCelular } from '../../utils/tonosEstado';
-import {
-  ModalDetalleCelular,
-  ModalCambiarEstadoCelular,
-  ModalDarBajaCelular,
-} from '../../components/telefonia/modals';
-import {
-  VscDeviceMobile,
-  VscEye,
-  VscSync,
-  VscTrash,
-  VscAdd,
-} from 'react-icons/vsc';
+import { ModalDetalleCelular, ModalCambiarEstadoCelular, ModalDarBajaCelular } from '../../components/telefonia/modals';
+import { VscDeviceMobile, VscEye, VscSync, VscAdd } from 'react-icons/vsc';
+import { comoErrorApp } from '../../utils/errores';
 
 export const CelularesPage: React.FC = () => {
   const { showLoading, hideLoading } = useLoading();
@@ -41,19 +32,16 @@ export const CelularesPage: React.FC = () => {
   const [, setTelefonias] = useState<Telefonia[]>([]);
   const [error, setError] = useState('');
 
-  // Filtros
   const [filtroEstado] = useState<EstadoOperativoCelular | ''>('');
   const [filtroMarca, setFiltroMarca] = useState<number | ''>('');
   const [filtroLugar, setFiltroLugar] = useState<number | ''>('');
   const [vistaTab, setVistaTab] = useState<'todos' | 'disponibles' | 'activos' | 'bajas'>('todos');
 
-  // Modales
   const [modalDetalle, setModalDetalle] = useState(false);
   const [modalCambiarEstado, setModalCambiarEstado] = useState(false);
   const [modalBaja, setModalBaja] = useState(false);
   const [celularSeleccionado, setCelularSeleccionado] = useState<CelularLinea | null>(null);
 
-  // Form states
   const [estadoData, setEstadoData] = useState<{
     estado_operativo: EstadoOperativoCelular;
     accesorios: string;
@@ -93,7 +81,8 @@ export const CelularesPage: React.FC = () => {
       setMarcas(marcasData || []);
       setLugares(lugaresData || []);
       setTelefonias(telefoniasData || []);
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       console.error('Error al cargar datos:', err);
       setError(err.message || 'Error al cargar inventario de celulares');
     } finally {
@@ -131,7 +120,8 @@ export const CelularesPage: React.FC = () => {
       toast.success('Estado actualizado', 'El estado del celular ha sido modificado con éxito');
       setModalCambiarEstado(false);
       cargarDatos();
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       toast.error('Error al actualizar', err.message || 'No se pudo actualizar el estado');
     } finally {
       hideLoading();
@@ -166,7 +156,8 @@ export const CelularesPage: React.FC = () => {
       toast.success('Celular de baja', 'El equipo celular ha sido dado de baja');
       setModalBaja(false);
       cargarDatos();
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       toast.error('Error al dar de baja', err.message || 'No se pudo dar de baja el celular');
     } finally {
       hideLoading();
@@ -191,16 +182,13 @@ export const CelularesPage: React.FC = () => {
         descripcion="Gestión técnica y estado operativo de teléfonos corporativos y asignaciones SIM"
         regresarA="/admin/lineas"
         meta={<>Total dispositivos: {celularesFiltrados.length}</>}
-        // Registrar un celular nuevo es registrar un activo
-        acciones={tienePermiso('activos_registrar') ?
-            <Link
-              to="/admin/activos/registrar"
-              className="btn btn-md btn-primary"
-            >
+        acciones={
+          tienePermiso('activos_registrar') ? (
+            <Link to="/admin/activos/registrar" className="btn btn-md btn-primary">
               <VscAdd className="h-4 w-4" />
-              <span>Registrar Nuevo Celular</span>
+              <span>Nuevo celular</span>
             </Link>
-            : undefined
+          ) : undefined
         }
       />
 
@@ -213,7 +201,11 @@ export const CelularesPage: React.FC = () => {
         filas={celularesFiltrados}
         cargando={cargando}
         clave={(c) => c.id}
-        busqueda={(c) => [c.codigo, c.nombre, c.modelo, c.serie, c.imei_1, c.imei_2, c.personal_nombre, c.linea_numero].filter(Boolean).join(' ')}
+        busqueda={(c) =>
+          [c.codigo, c.nombre, c.modelo, c.serie, c.imei_1, c.imei_2, c.personal_nombre, c.linea_numero]
+            .filter(Boolean)
+            .join(' ')
+        }
         placeholder="Buscar IMEI, código, modelo..."
         iconoVacio={VscDeviceMobile}
         vacio="No se encontraron celulares para los filtros seleccionados"
@@ -232,29 +224,48 @@ export const CelularesPage: React.FC = () => {
               ]}
             />
             <div className="flex flex-wrap items-center gap-2">
-              <select value={filtroMarca} onChange={(e) => setFiltroMarca(e.target.value ? parseInt(e.target.value) : '')} className="campo campo-sm">
+              <select
+                aria-label="Filtrar por marca"
+                value={filtroMarca}
+                onChange={(e) => setFiltroMarca(e.target.value ? parseInt(e.target.value) : '')}
+                className="campo campo-sm"
+              >
                 <option value="">Todas las marcas</option>
                 {marcas.map((m) => (
-                  <option key={m.id} value={m.id}>{m.nombre}</option>
+                  <option key={m.id} value={m.id}>
+                    {m.nombre}
+                  </option>
                 ))}
               </select>
-              <select value={filtroLugar} onChange={(e) => setFiltroLugar(e.target.value ? parseInt(e.target.value) : '')} className="campo campo-sm">
+              <select
+                aria-label="Filtrar por ubicación"
+                value={filtroLugar}
+                onChange={(e) => setFiltroLugar(e.target.value ? parseInt(e.target.value) : '')}
+                className="campo campo-sm"
+              >
                 <option value="">Todas las ubicaciones</option>
                 {lugares.map((l) => (
-                  <option key={l.id} value={l.id}>{l.nombre}</option>
+                  <option key={l.id} value={l.id}>
+                    {l.nombre}
+                  </option>
                 ))}
               </select>
             </div>
           </div>
         }
         columnas={[
-          { titulo: 'Código', render: (c) => <span className="font-mono font-bold text-primary dark:text-white">{c.codigo}</span> },
+          {
+            titulo: 'Código',
+            render: (c) => <span className="font-mono font-bold text-primary dark:text-white">{c.codigo}</span>,
+          },
           {
             titulo: 'Dispositivo',
             render: (c) => (
               <>
                 <p className="font-bold">{c.nombre}</p>
-                <p className="text-[11px] text-body-color dark:text-body-color-dark">{c.marca_nombre} • {c.modelo}</p>
+                <p className="text-[11px] text-body-color dark:text-body-color-dark">
+                  {c.marca_nombre} • {c.modelo}
+                </p>
               </>
             ),
           },
@@ -267,36 +278,52 @@ export const CelularesPage: React.FC = () => {
               </span>
             ),
           },
-          { titulo: 'Ubicación', render: (c) => <span className="text-body-color dark:text-body-color-dark">{c.lugar_nombre || 'N/A'}</span> },
+          {
+            titulo: 'Ubicación',
+            render: (c) => <span className="text-body-color dark:text-body-color-dark">{c.lugar_nombre || 'N/A'}</span>,
+          },
           {
             titulo: 'Línea / Colaborador',
             render: (c) =>
               c.linea_numero ? (
                 <div>
                   <p className="font-mono font-bold text-primary dark:text-white">#{c.linea_numero}</p>
-                  <p className="text-[11px] text-body-color dark:text-body-color-dark">{c.personal_nombre || 'Sin custodio'}</p>
+                  <p className="text-[11px] text-body-color dark:text-body-color-dark">
+                    {c.personal_nombre || 'Sin custodio'}
+                  </p>
                 </div>
               ) : (
                 <span className="italic text-body-color dark:text-body-color-dark">Sin línea asignada</span>
               ),
           },
-          { titulo: 'Estado', render: (c) => <EstadoPill tono={tonoEstadoCelular(c.estado_operativo)}>{getNombreEstadoCelular(c.estado_operativo)}</EstadoPill> },
+          {
+            titulo: 'Estado',
+            render: (c) => (
+              <EstadoPill tono={tonoEstadoCelular(c.estado_operativo)}>
+                {getNombreEstadoCelular(c.estado_operativo)}
+              </EstadoPill>
+            ),
+          },
         ]}
         acciones={(c) => (
           <>
             <BotonFila icono={VscEye} titulo="Ficha Técnica" tono="info" onClick={() => abrirModalDetalle(c)} />
-            {puedeRegistrar && <BotonFila icono={VscSync} titulo="Cambiar Estado Operativo" tono="aviso" onClick={() => abrirModalCambiarEstado(c)} />}
-            {puedeRegistrar && c.estado_operativo !== 'BAJA' && <BotonFila icono={VscTrash} titulo="Dar de Baja Celular" tono="peligro" onClick={() => abrirModalBaja(c)} />}
+            {puedeRegistrar && (
+              <BotonFila
+                icono={VscSync}
+                titulo="Cambiar Estado Operativo"
+                tono="aviso"
+                onClick={() => abrirModalCambiarEstado(c)}
+              />
+            )}
+            {puedeRegistrar && c.estado_operativo !== 'BAJA' && (
+              <BotonEliminar titulo="Dar de Baja Celular" onClick={() => abrirModalBaja(c)} />
+            )}
           </>
         )}
       />
 
-      {/* Modales de Celular */}
-      <ModalDetalleCelular
-        isOpen={modalDetalle}
-        celular={celularSeleccionado}
-        onClose={() => setModalDetalle(false)}
-      />
+      <ModalDetalleCelular isOpen={modalDetalle} celular={celularSeleccionado} onClose={() => setModalDetalle(false)} />
 
       <ModalCambiarEstadoCelular
         isOpen={modalCambiarEstado}

@@ -3,15 +3,18 @@ import { VscGraph } from 'react-icons/vsc';
 import type { Lote, CenterTrials, Fase } from '../../services/trials/trials.service';
 import { USO, hectareas } from './geometria';
 
-/** Tarjeta de vidrio con encabezado: base de todas las tarjetas de datos del módulo */
-export const TarjetaVidrio: React.FC<{ titulo: string; icono?: React.ElementType; derecha?: ReactNode; children: ReactNode; className?: string }> = ({
-  titulo,
-  icono: Icono,
-  derecha,
-  children,
-  className = '',
-}) => (
-  <section className={`vidrio p-4 font-fruitela ${className}`} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+export const TarjetaVidrio: React.FC<{
+  titulo: string;
+  icono?: React.ElementType;
+  derecha?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}> = ({ titulo, icono: Icono, derecha, children, className = '' }) => (
+  <section
+    className={`vidrio p-4 font-fruitela ${className}`}
+    onPointerDown={(e) => e.stopPropagation()}
+    onClick={(e) => e.stopPropagation()}
+  >
     <header className="mb-3 flex items-center justify-between gap-2">
       <h3 className="flex items-center gap-2 font-titulo text-xs font-bold uppercase tracking-wider text-black/70 dark:text-white/70">
         {Icono && <Icono className="text-sm text-primary dark:text-emerald-300" />}
@@ -40,12 +43,12 @@ export const ChipUso: React.FC<{ fase: Fase }> = ({ fase }) => (
   </span>
 );
 
-export const TarjetaResumen: React.FC<{ center: CenterTrials; lote?: Lote | null; lotes: Lote[]; codigoParcela?: string | null }> = ({
-  center,
-  lote,
-  lotes,
-  codigoParcela,
-}) => {
+export const TarjetaResumen: React.FC<{
+  center: CenterTrials;
+  lote?: Lote | null;
+  lotes: Lote[];
+  codigoParcela?: string | null;
+}> = ({ center, lote, lotes, codigoParcela }) => {
   if (!lote) {
     const parcelas = lotes.reduce((a, l) => a + l.parcelas_total, 0);
     return (
@@ -62,7 +65,15 @@ export const TarjetaResumen: React.FC<{ center: CenterTrials; lote?: Lote | null
     );
   }
   return (
-    <TarjetaVidrio titulo="Resumen del lote" icono={VscGraph} derecha={<span className="rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-bold text-white dark:bg-white dark:text-primary">Lote {lote.numero}</span>}>
+    <TarjetaVidrio
+      titulo="Resumen del lote"
+      icono={VscGraph}
+      derecha={
+        <span className="rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-bold text-white dark:bg-white dark:text-primary">
+          Lote {lote.numero}
+        </span>
+      }
+    >
       <p className="mb-3 font-titulo text-lg font-bold leading-tight">{lote.nombre || `Lote ${lote.numero}`}</p>
       <div className="grid grid-cols-2 gap-3">
         <Dato etiqueta="Franjas" valor={lote.n_franjas} />

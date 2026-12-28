@@ -6,7 +6,6 @@ interface Props {
   className?: string;
 }
 
-/** Muestra el recibo tal como saldrá impreso; se redibuja a medida que cambian los datos (por ejemplo, al escribir el concepto) */
 export const ReciboVistaPrevia: React.FC<Props> = ({ datos, className = '' }) => {
   const ref = useRef<HTMLCanvasElement>(null);
   const { numero, fecha, monto, concepto, pago } = datos;
@@ -23,7 +22,6 @@ export const ReciboVistaPrevia: React.FC<Props> = ({ datos, className = '' }) =>
       vigente = false;
       window.clearTimeout(t);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [numero, fecha, monto, concepto, pagoClave]);
 
   return (

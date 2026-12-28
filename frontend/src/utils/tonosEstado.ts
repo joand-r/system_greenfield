@@ -1,7 +1,6 @@
 import type { TonoFila } from '../components/ui/TablaDatos';
 
-/** Color de la barra lateral y la insignia según el estado de un activo o movimiento. */
-export const tonoEstadoActivo = (estado?: string): TonoFila => {
+export const tonoEstadoActivo = (estado?: string | null): TonoFila => {
   switch ((estado || '').toUpperCase()) {
     case 'DISPONIBLE':
     case 'ASIGNADO':
@@ -25,7 +24,6 @@ export const tonoEstadoActivo = (estado?: string): TonoFila => {
   }
 };
 
-/** Estado operativo de un celular. */
 export const tonoEstadoCelular = (estado?: string): TonoFila => {
   switch (estado) {
     case 'DISPONIBLE':
@@ -41,7 +39,6 @@ export const tonoEstadoCelular = (estado?: string): TonoFila => {
   }
 };
 
-/** Estado de una línea telefónica. */
 export const tonoEstadoLinea = (estado?: string): TonoFila => {
   switch (estado) {
     case 'ACTIVA':

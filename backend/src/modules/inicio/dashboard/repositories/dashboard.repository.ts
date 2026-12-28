@@ -7,7 +7,7 @@ export interface FilaMantenimiento {
   placa: string | null;
   vehiculo: string;
   taller: string;
-  inicio: string; // YYYY-MM-DD
+  inicio: string;
   fin: string | null;
   monto: number | null;
   validacion: string;
@@ -17,7 +17,6 @@ export interface FilaMantenimiento {
 export class DashboardRepository {
   constructor(private readonly db: DatabaseService) {}
 
-  /** Mantenimientos no anulados cuyo ingreso cae entre dos fechas (con vehículo y taller) */
   async mantenimientos(desde: string, hasta: string, activoId?: number): Promise<FilaMantenimiento[]> {
     const r = await this.db.query(
       `SELECT a.id::int, a.activo_id::int, v.placa, v.nombre AS vehiculo, t.nombre AS taller,
@@ -38,7 +37,6 @@ export class DashboardRepository {
     return r.rows;
   }
 
-  /** Alertas vigentes (por km y por servicio repetido) con los datos del vehículo */
   async alertas(activoId?: number) {
     const r = await this.db.query(
       `SELECT al.activo_id::int, v.placa, v.nombre AS vehiculo, al.tipo, al.servicio,
@@ -52,7 +50,6 @@ export class DashboardRepository {
     return r.rows;
   }
 
-  /** Cuántos vehículos hay en cada situación */
   async flota(activoId?: number) {
     const r = await this.db.query(
       `SELECT situacion, COUNT(*)::int AS n FROM v_vehiculos_control
@@ -62,7 +59,6 @@ export class DashboardRepository {
     return r.rows as { situacion: string; n: number }[];
   }
 
-  /** Vehículos para el filtro */
   async vehiculos() {
     const r = await this.db.query('SELECT id::int, placa, nombre FROM v_vehiculos_control ORDER BY placa');
     return r.rows;

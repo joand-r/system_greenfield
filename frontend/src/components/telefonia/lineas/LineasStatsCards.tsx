@@ -1,6 +1,6 @@
-import React from "react";
-import { LineasStats } from "@/services/telefonia/linea.service";
-import { VscCallIncoming, VscCheckAll, VscOrganization } from "react-icons/vsc";
+import React from 'react';
+import { LineasStats } from '@/services/telefonia/linea.service';
+import { VscCallIncoming, VscCheckAll, VscOrganization } from 'react-icons/vsc';
 
 interface LineasStatsCardsProps {
   stats: LineasStats;

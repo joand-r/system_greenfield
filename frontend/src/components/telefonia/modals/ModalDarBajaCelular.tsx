@@ -1,6 +1,7 @@
 import React from 'react';
 import { CelularLinea } from '../../../services/telefonia/linea.service';
-import { VscTrash, VscClose } from 'react-icons/vsc';
+import { VscTrash, VscClose } from 'react-icons/vsc';
+
 import { Boton, BotonIcono } from '../../ui/Boton';
 
 interface ModalDarBajaCelularProps {
@@ -35,25 +36,17 @@ export const ModalDarBajaCelular: React.FC<ModalDarBajaCelularProps> = ({
   return (
     <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto font-fruitela">
       <div className="relative w-full max-w-lg max-h-[90vh] flex flex-col rounded-3xl bg-white dark:bg-gray-dark border border-black/10 dark:border-white/10 shadow-2xl overflow-hidden my-auto animate-scaleIn">
-        {/* Header Fijo */}
         <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 px-6 py-4 shrink-0 bg-gray-50/50 dark:bg-white/5">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-500/10 text-rose-600 shrink-0">
               <VscTrash className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-black dark:text-white leading-tight">
-                Dar de Baja Celular
-              </h3>
-              <p className="text-xs text-gray-500 mt-0.5">
-                Desincorporación técnica y retiro del inventario
-              </p>
+              <h3 className="text-base font-bold text-black dark:text-white leading-tight">Dar de Baja Celular</h3>
+              <p className="text-xs text-gray-500 mt-0.5">Desincorporación técnica y retiro del inventario</p>
             </div>
           </div>
-          <BotonIcono
-            onClick={onClose}
-            etiqueta="Cerrar"
-          >
+          <BotonIcono onClick={onClose} etiqueta="Cerrar">
             <VscClose className="w-5 h-5" />
           </BotonIcono>
         </div>
@@ -79,9 +72,7 @@ export const ModalDarBajaCelular: React.FC<ModalDarBajaCelularProps> = ({
               <p className="font-bold text-sm text-black dark:text-white">
                 {celular.codigo} - {celular.marca_nombre} {celular.modelo}
               </p>
-              {celular.serie && (
-                <p className="text-[11px] text-gray-500">Serie: {celular.serie}</p>
-              )}
+              {celular.serie && <p className="text-[11px] text-gray-500">Serie: {celular.serie}</p>}
             </div>
 
             <div>
@@ -89,6 +80,7 @@ export const ModalDarBajaCelular: React.FC<ModalDarBajaCelularProps> = ({
                 Fecha de Baja <span className="text-red-500">*</span>
               </label>
               <input
+                aria-label="Fecha de Baja"
                 type="date"
                 value={bajaData.fecha_baja}
                 onChange={(e) => setBajaData({ ...bajaData, fecha_baja: e.target.value })}
@@ -102,6 +94,7 @@ export const ModalDarBajaCelular: React.FC<ModalDarBajaCelularProps> = ({
                 Motivo de la Baja <span className="text-red-500">*</span>
               </label>
               <textarea
+                aria-label="Motivo de la Baja"
                 rows={3}
                 value={bajaData.motivo_baja}
                 onChange={(e) => setBajaData({ ...bajaData, motivo_baja: e.target.value })}
@@ -112,21 +105,12 @@ export const ModalDarBajaCelular: React.FC<ModalDarBajaCelularProps> = ({
             </div>
           </div>
 
-          {/* Footer Fijo */}
           <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-white/5 shrink-0">
-            <Boton
-              type="button"
-              onClick={onClose}
-              variante="secondary"
-            >
+            <Boton type="button" onClick={onClose} variante="secondary">
               Cancelar
             </Boton>
-            <Boton
-              type="submit"
-              cargando={guardando}
-              variante="danger"
-            >
-              {guardando ? 'Procesando...' : 'Confirmar Baja'}
+            <Boton type="submit" cargando={guardando} variante="danger">
+              {guardando ? 'Procesando…' : 'Confirmar Baja'}
             </Boton>
           </div>
         </form>

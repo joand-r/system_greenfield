@@ -7,12 +7,8 @@ import { movimientoService, Movimiento } from '../../services/activos/movimiento
 import { ModalDetalleMovimiento } from '../../components/activos/modals/ModalDetalleMovimiento';
 import { TablaDatos, BotonFila, EstadoPill } from '../../components/ui/TablaDatos';
 import { tonoEstadoActivo } from '../../utils/tonosEstado';
-import {
-  VscArrowSwap,
-  VscAdd,
-  VscEye,
-  VscLocation,
-} from 'react-icons/vsc';
+import { VscArrowSwap, VscAdd, VscEye, VscLocation } from 'react-icons/vsc';
+import { comoErrorApp } from '../../utils/errores';
 
 export const MovimientosPage: React.FC = () => {
   const toast = useToast();
@@ -35,7 +31,8 @@ export const MovimientosPage: React.FC = () => {
     try {
       const data = await movimientoService.getAll();
       setMovimientos(data || []);
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       console.error('Error al cargar movimientos:', err);
       setError(err.message || 'Error al cargar los movimientos');
       toast.error('Error al cargar', err.message || 'No se pudieron cargar los movimientos');
@@ -50,9 +47,9 @@ export const MovimientosPage: React.FC = () => {
     setModalDetalle(true);
   };
 
-  const formatearFecha = (fecha: string) => {
+  const formatearFecha = (fecha?: string) => {
     try {
-      return new Date(fecha).toLocaleDateString('es-ES', {
+      return new Date(fecha ?? '').toLocaleDateString('es-ES', {
         year: 'numeric',
         month: '2-digit',
         day: '2-digit',
@@ -62,7 +59,6 @@ export const MovimientosPage: React.FC = () => {
     }
   };
 
-
   return (
     <div className="space-y-6 font-fruitela">
       <EncabezadoPagina
@@ -71,15 +67,13 @@ export const MovimientosPage: React.FC = () => {
         descripcion="Auditoría y trazabilidad de transferencias de activos entre sedes o sucursales"
         regresarA="/admin/panel"
         meta={<>Total movimientos registrados: {movimientos.length}</>}
-        acciones={tienePermiso('movimientos_registrar') ?
-            <Link
-              to="/admin/movimientos/registrar"
-              className="btn btn-md btn-primary"
-            >
+        acciones={
+          tienePermiso('movimientos_registrar') ? (
+            <Link to="/admin/movimientos/registrar" className="btn btn-md btn-primary">
               <VscAdd className="h-4 w-4" />
-              <span>Registrar Movimiento</span>
+              <span>Nuevo movimiento</span>
             </Link>
-            : undefined
+          ) : undefined
         }
       />
 
@@ -93,14 +87,19 @@ export const MovimientosPage: React.FC = () => {
         filas={movimientos}
         cargando={cargando}
         clave={(m) => m.id}
-        busqueda={(m) => `${m.activo_nombre ?? ''} ${m.activo_codigo ?? ''} ${m.responsable ?? ''} ${m.lugar_origen_nombre ?? ''} ${m.lugar_destino_nombre ?? ''}`}
+        busqueda={(m) =>
+          `${m.activo_nombre ?? ''} ${m.activo_codigo ?? ''} ${m.responsable ?? ''} ${m.lugar_origen_nombre ?? ''} ${m.lugar_destino_nombre ?? ''}`
+        }
         placeholder="Buscar por activo, código, responsable o lugar..."
         iconoVacio={VscArrowSwap}
         vacio="No se encontraron movimientos registrados"
         nombre="movimientos"
         colorFila={(m) => tonoEstadoActivo(m.estado)}
         columnas={[
-          { titulo: 'Fecha', render: (m) => <span className="font-mono font-semibold">{formatearFecha(m.fecha_movimiento)}</span> },
+          {
+            titulo: 'Fecha',
+            render: (m) => <span className="font-mono font-semibold">{formatearFecha(m.fecha_movimiento)}</span>,
+          },
           {
             titulo: 'Activo',
             render: (m) => (
@@ -128,13 +127,18 @@ export const MovimientosPage: React.FC = () => {
               </span>
             ),
           },
-          { titulo: 'Responsable', render: (m) => <span className="font-medium">{m.responsable || 'Sin responsable'}</span> },
-          { titulo: 'Estado Resultante', render: (m) => <EstadoPill tono={tonoEstadoActivo(m.estado)}>{m.estado}</EstadoPill> },
+          {
+            titulo: 'Responsable',
+            render: (m) => <span className="font-medium">{m.responsable || 'Sin responsable'}</span>,
+          },
+          {
+            titulo: 'Estado Resultante',
+            render: (m) => <EstadoPill tono={tonoEstadoActivo(m.estado)}>{m.estado}</EstadoPill>,
+          },
         ]}
         acciones={(m) => <BotonFila icono={VscEye} titulo="Ver Detalle" tono="info" onClick={() => verDetalle(m)} />}
       />
 
-      {/* Modal Detalle Movimiento */}
       <ModalDetalleMovimiento
         isOpen={modalDetalle}
         onClose={() => setModalDetalle(false)}

@@ -1,14 +1,23 @@
 import React, { useMemo } from 'react';
 import type { Lote } from '../../services/trials/trials.service';
-import { Celda, USO, celdasDeLote, centroide, faseDeFranja, puntoEnPoligono, poligonoFranjas, puntosSvg } from './geometria';
+import {
+  Celda,
+  USO,
+  celdasDeLote,
+  centroide,
+  faseDeFranja,
+  puntoEnPoligono,
+  poligonoFranjas,
+  puntosSvg,
+} from './geometria';
 import type { VistaMapa } from './VisorMapa';
 
 export type CapaMapa = 'lotes' | 'uso';
 
 const ln = { vectorEffect: 'non-scaling-stroke' } as React.CSSProperties;
 
-/** Los lotes quedan casi transparentes; en la capa "Uso del suelo" se pintan las fases de cada franja */
-const rellenoLote = (_l: Lote, capa: CapaMapa): { fill: string; op: number } => (capa === 'uso' ? { fill: '#ffffff', op: 0.1 } : { fill: '#ffffff', op: 0.08 });
+const rellenoLote = (_l: Lote, capa: CapaMapa): { fill: string; op: number } =>
+  capa === 'uso' ? { fill: '#ffffff', op: 0.1 } : { fill: '#ffffff', op: 0.08 };
 
 interface CapaLotesProps {
   lotes: Lote[];
@@ -19,13 +28,24 @@ interface CapaLotesProps {
   onHover?: (id: number | null) => void;
   parcelaSel?: string | null;
   onParcela?: (c: Celda) => void;
-  /** solo para dibujar, sin interacción */
   estatico?: boolean;
 }
 
-/** Capa SVG (en proporción de la imagen): lotes pintados según la capa elegida y, en el lote activo, sus parcelas */
-export const CapaLotes: React.FC<CapaLotesProps> = ({ lotes, capa, seleccionadoId, hoverId, onSelect, onHover, parcelaSel, onParcela, estatico }) => {
-  const orden = useMemo(() => [...lotes].sort((a, b) => Number(a.id === seleccionadoId) - Number(b.id === seleccionadoId)), [lotes, seleccionadoId]);
+export const CapaLotes: React.FC<CapaLotesProps> = ({
+  lotes,
+  capa,
+  seleccionadoId,
+  hoverId,
+  onSelect,
+  onHover,
+  parcelaSel,
+  onParcela,
+  estatico,
+}) => {
+  const orden = useMemo(
+    () => [...lotes].sort((a, b) => Number(a.id === seleccionadoId) - Number(b.id === seleccionadoId)),
+    [lotes, seleccionadoId],
+  );
   const sel = lotes.find((l) => l.id === seleccionadoId);
   const celdas = useMemo(() => (sel ? celdasDeLote(sel) : []), [sel]);
 
@@ -61,12 +81,26 @@ export const CapaLotes: React.FC<CapaLotesProps> = ({ lotes, capa, seleccionadoI
             {capa === 'uso' && (
               <g clipPath={`url(#clip-lote-${l.id})`} style={{ pointerEvents: 'none' }}>
                 {l.fases.map((f) => {
-                  return <polygon key={f.id} points={puntosSvg(poligonoFranjas(l, f.franja_desde, f.franja_hasta))} fill={USO[f.uso].color} fillOpacity={activo && celdas.length ? 0.2 : 0.6} />;
+                  return (
+                    <polygon
+                      key={f.id}
+                      points={puntosSvg(poligonoFranjas(l, f.franja_desde, f.franja_hasta))}
+                      fill={USO[f.uso].color}
+                      fillOpacity={activo && celdas.length ? 0.2 : 0.6}
+                    />
+                  );
                 })}
               </g>
             )}
-            {/* Sombra del borde: un trazo oscuro más ancho (mucho más barato que un filtro de sombra) */}
-            <polygon points={puntosSvg(l.contorno)} fill="none" stroke="#000000" strokeOpacity={0.35} strokeWidth={activo ? 5 : 3.4} strokeLinejoin="round" style={{ ...ln, pointerEvents: 'none' }} />
+            <polygon
+              points={puntosSvg(l.contorno)}
+              fill="none"
+              stroke="#000000"
+              strokeOpacity={0.35}
+              strokeWidth={activo ? 5 : 3.4}
+              strokeLinejoin="round"
+              style={{ ...ln, pointerEvents: 'none' }}
+            />
             <polygon
               points={puntosSvg(l.contorno)}
               fill="none"
@@ -80,7 +114,6 @@ export const CapaLotes: React.FC<CapaLotesProps> = ({ lotes, capa, seleccionadoI
         );
       })}
 
-      {/* Parcelas del lote activo */}
       {sel && celdas.length > 0 && (
         <g clipPath={`url(#clip-lote-${sel.id})`}>
           {celdas.map((c) => {
@@ -109,7 +142,6 @@ export const CapaLotes: React.FC<CapaLotesProps> = ({ lotes, capa, seleccionadoI
   );
 };
 
-/** Etiquetas en pantalla (tamaño fijo): nombre del lote y, al acercar, el código de cada parcela */
 export const EtiquetasMapa: React.FC<{
   v: VistaMapa;
   lotes: Lote[];

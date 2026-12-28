@@ -20,18 +20,24 @@ import { useSolicitudesPendientes } from './useSolicitudesPendientes';
 import { BotonIcono, Boton } from '../ui/Boton';
 import { BotonLibre } from '../ui/Controles';
 
-/** Pantalla del menú que lleva la insignia roja con las solicitudes de mantenimiento por atender */
 const RUTA_SOLICITUDES = '/admin/panel/vehiculos/control/solicitudes';
 
 const Insignia: React.FC<{ n: number; activa: boolean }> = ({ n, activa }) =>
   n > 0 ? (
-    <span aria-label={`${n} por atender`} className={`ml-auto shrink-0 rounded-full px-1.5 text-[10px] font-bold ${activa ? 'bg-white text-red-600' : 'bg-red-500 text-white'}`}>
+    <span
+      aria-label={`${n} por atender`}
+      className={`ml-auto shrink-0 rounded-full px-1.5 text-[10px] font-bold ${activa ? 'bg-white text-red-600' : 'bg-red-500 text-white'}`}
+    >
       {n > 99 ? '99+' : n}
     </span>
   ) : null;
 
-/** Las opciones del módulo en una fila: las que caben se ven y el resto va en un menú "Más". La opción activa siempre queda a la vista. */
-const ListaSeccionesArriba: React.FC<{ secciones: SeccionMenu[]; seccionActiva: string | null; pendientes: number; titulo: string }> = ({ secciones, seccionActiva, pendientes, titulo }) => {
+const ListaSeccionesArriba: React.FC<{
+  secciones: SeccionMenu[];
+  seccionActiva: string | null;
+  pendientes: number;
+  titulo: string;
+}> = ({ secciones, seccionActiva, pendientes, titulo }) => {
   const { pathname } = useLocation();
   const cajaRef = useRef<HTMLDivElement>(null);
   const medidaRef = useRef<HTMLUListElement>(null);
@@ -68,17 +74,23 @@ const ListaSeccionesArriba: React.FC<{ secciones: SeccionMenu[]; seccionActiva: 
     const ro = new ResizeObserver(medir);
     ro.observe(caja);
     return () => ro.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [secciones, seccionActiva, pendientes]);
 
   useEffect(() => setAbierto(false), [pathname]);
   useEffect(() => {
     if (!abierto) return;
-    const fuera = (e: PointerEvent) => { if (!cajaRef.current?.parentElement?.contains(e.target as Node)) setAbierto(false); };
-    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') setAbierto(false); };
+    const fuera = (e: PointerEvent) => {
+      if (!cajaRef.current?.parentElement?.contains(e.target as Node)) setAbierto(false);
+    };
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAbierto(false);
+    };
     document.addEventListener('pointerdown', fuera);
     document.addEventListener('keydown', tecla);
-    return () => { document.removeEventListener('pointerdown', fuera); document.removeEventListener('keydown', tecla); };
+    return () => {
+      document.removeEventListener('pointerdown', fuera);
+      document.removeEventListener('keydown', tecla);
+    };
   }, [abierto]);
 
   const enlace = (s: SeccionMenu, i: number, medida = false) => {
@@ -93,7 +105,9 @@ const ListaSeccionesArriba: React.FC<{ secciones: SeccionMenu[]; seccionActiva: 
           tabIndex={medida ? -1 : undefined}
           aria-current={esActiva && !medida ? 'page' : undefined}
           className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-3 py-1.5 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
-            esActiva ? 'bg-primary text-white shadow-btn' : 'text-black hover:bg-gray-light dark:text-white dark:hover:bg-white/10'
+            esActiva
+              ? 'bg-primary text-white shadow-btn'
+              : 'text-black hover:bg-gray-light dark:text-white dark:hover:bg-white/10'
           }`}
         >
           <SIcon className="h-4 w-4 shrink-0" />
@@ -113,7 +127,11 @@ const ListaSeccionesArriba: React.FC<{ secciones: SeccionMenu[]; seccionActiva: 
         <ul className="flex items-center gap-1" aria-label={`Secciones de ${titulo}`}>
           {secciones.map((s, i) => (ocultas.includes(i) ? null : enlace(s, i)))}
         </ul>
-        <ul ref={medidaRef} aria-hidden className="pointer-events-none invisible absolute left-0 top-0 -z-10 flex h-0 w-max items-center gap-1 overflow-hidden">
+        <ul
+          ref={medidaRef}
+          aria-hidden
+          className="pointer-events-none invisible absolute left-0 top-0 -z-10 flex h-0 w-max items-center gap-1 overflow-hidden"
+        >
           {secciones.map((s, i) => enlace(s, i, true))}
         </ul>
       </div>
@@ -128,10 +146,19 @@ const ListaSeccionesArriba: React.FC<{ secciones: SeccionMenu[]; seccionActiva: 
           >
             Más
             <VscChevronDown className={`h-3.5 w-3.5 transition-transform ${abierto ? 'rotate-180' : ''}`} />
-            {hayPendienteOculta && <span aria-label="Hay solicitudes por atender" className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-red-500" />}
+            {hayPendienteOculta && (
+              <span
+                aria-label="Hay solicitudes por atender"
+                className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-red-500"
+              />
+            )}
           </button>
           {abierto && (
-            <ul role="menu" aria-label={`Más secciones de ${titulo}`} className="absolute right-0 top-full z-10 mt-3 max-h-[70vh] w-60 animate-fadeIn space-y-0.5 overflow-y-auto rounded-2xl border border-black/5 bg-white p-2 shadow-two [scrollbar-width:thin] dark:border-white/10 dark:bg-dark">
+            <ul
+              role="menu"
+              aria-label={`Más secciones de ${titulo}`}
+              className="absolute right-0 top-full z-10 mt-3 max-h-[70vh] w-60 animate-fadeIn space-y-0.5 overflow-y-auto rounded-2xl border border-black/5 bg-white p-2 shadow-two [scrollbar-width:thin] dark:border-white/10 dark:bg-dark"
+            >
               {ocultas.map((i, k) => {
                 const s = secciones[i];
                 const SIcon = s.icon;
@@ -139,13 +166,23 @@ const ListaSeccionesArriba: React.FC<{ secciones: SeccionMenu[]; seccionActiva: 
                 const previa = k > 0 ? secciones[ocultas[k - 1]] : undefined;
                 const cabecera = s.grupo && s.grupo !== previa?.grupo ? s.grupo : null;
                 return (
-                  <li key={s.path} role="none" className={s.atajo ? 'mt-1 border-t border-black/10 pt-1 dark:border-white/10' : undefined}>
-                    {cabecera && <p className="px-2.5 pb-1 pt-2 text-[10px] font-bold uppercase tracking-wider text-body-color/80 dark:text-body-color-dark/80">{cabecera}</p>}
+                  <li
+                    key={s.path}
+                    role="none"
+                    className={s.atajo ? 'mt-1 border-t border-black/10 pt-1 dark:border-white/10' : undefined}
+                  >
+                    {cabecera && (
+                      <p className="px-2.5 pb-1 pt-2 text-[10px] font-bold uppercase tracking-wider text-body-color/80 dark:text-body-color-dark/80">
+                        {cabecera}
+                      </p>
+                    )}
                     <Link
                       role="menuitem"
                       to={s.path}
                       className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
-                        esActiva ? 'bg-primary text-white' : 'text-black hover:bg-gray-light dark:text-white dark:hover:bg-white/10'
+                        esActiva
+                          ? 'bg-primary text-white'
+                          : 'text-black hover:bg-gray-light dark:text-white dark:hover:bg-white/10'
                       }`}
                     >
                       <SIcon className="h-4 w-4 shrink-0" />
@@ -166,7 +203,6 @@ const ListaSeccionesArriba: React.FC<{ secciones: SeccionMenu[]; seccionActiva: 
 
 export type { Dock };
 
-/** Tamaño real (px) que ocupa el conjunto de menús; el layout lo usa para dejarle ese espacio al contenido */
 export interface MedidaMenu {
   ancho: number;
   alto: number;
@@ -175,38 +211,74 @@ export interface MedidaMenu {
 interface SidebarProps {
   dock: Dock;
   onDockChange: (dock: Dock) => void;
-  /** false en pantallas chicas: el menú queda siempre arriba */
   canDock: boolean;
-  /** Menú principal reducido: en vertical solo íconos; arriba, sin textos */
   colapsado: boolean;
   onToggleColapsado: () => void;
-  /** Menú secundario (las opciones del módulo) reducido */
   secundarioColapsado: boolean;
   onToggleSecundario: () => void;
   onMedida: (m: MedidaMenu) => void;
 }
 
-// Zona de acople según dónde se suelta el menú al arrastrarlo
 const zoneAt = (x: number, y: number): Dock => {
   if (y < window.innerHeight * 0.2) return 'top';
   return x < window.innerWidth / 2 ? 'left' : 'right';
 };
 
-export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColapsado, secundarioColapsado, onToggleSecundario, onMedida }: SidebarProps) => {
+export const Sidebar = ({
+  dock,
+  onDockChange,
+  canDock,
+  colapsado,
+  onToggleColapsado,
+  secundarioColapsado,
+  onToggleSecundario,
+  onMedida,
+}: SidebarProps) => {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const { modulos, activo, seccionActiva } = useNavegacion();
-  const pendientes = useSolicitudesPendientes(modulos.some((m) => m.secciones.some((s) => s.path === RUTA_SOLICITUDES)));
+  const pendientes = useSolicitudesPendientes(
+    modulos.some((m) => m.secciones.some((s) => s.path === RUTA_SOLICITUDES)),
+  );
 
   const [dragZone, setDragZone] = useState<Dock | null>(null);
+  const [oculto, setOculto] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const modulosRef = useRef<HTMLElement>(null);
   const { pathname } = useLocation();
 
   const vertical = dock !== 'top';
   const hayPanel = !!activo && activo.secciones.length > 0;
+  const autoOcultar = !canDock && !vertical;
 
-  // Avisar al layout cuánto espacio ocupan los menús (cambia al contraer, al cambiar de módulo o de posición)
+  useLayoutEffect(() => {
+    const nav = modulosRef.current;
+    const marcado = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !marcado) return;
+    const izquierda = marcado.offsetLeft - (nav.clientWidth - marcado.offsetWidth) / 2;
+    nav.scrollTo({ left: Math.max(0, izquierda) });
+  }, [activo?.key, colapsado, dock, modulos.length]);
+
+  useEffect(() => {
+    if (!autoOcultar) {
+      setOculto(false);
+      return;
+    }
+    let ultimo = window.scrollY;
+    const alMover = () => {
+      const y = window.scrollY;
+      const dif = y - ultimo;
+      if (y <= 24) setOculto(false);
+      else if (dif > 8) setOculto(true);
+      else if (dif < -8) setOculto(false);
+      if (Math.abs(dif) > 8) ultimo = y;
+    };
+    window.addEventListener('scroll', alMover, { passive: true });
+    return () => window.removeEventListener('scroll', alMover);
+  }, [autoOcultar]);
+  useEffect(() => setOculto(false), [pathname]);
+
   useEffect(() => {
     const el = rootRef.current;
     if (!el) return;
@@ -233,7 +305,6 @@ export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColaps
     }
   };
 
-  // Arrastrar el menú para acoplarlo a otro lado
   const startDrag = (e: React.PointerEvent) => {
     e.preventDefault();
     setDragZone(dock);
@@ -254,7 +325,6 @@ export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColaps
     window.addEventListener('pointercancel', cancel);
   };
 
-  // Elegir un módulo te lleva a su pantalla principal; ahí aparece su menú secundario
   const irAlModulo = (m: ModuloVisible) => {
     if (activo?.key === m.key) {
       if (secundarioColapsado) onToggleSecundario();
@@ -264,14 +334,17 @@ export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColaps
     navigate(m.entrada);
   };
 
-  // ---------- Estilos compartidos ----------
   const surface = 'border border-black/5 bg-white/90 shadow-two backdrop-blur-xl dark:border-white/10 dark:bg-dark/90';
   const surfaceSolida = 'border border-black/5 bg-white shadow-two dark:border-white/10 dark:bg-dark';
 
   const logo = (size: string) => (
     <Link to="/admin/panel" className={`${size} shrink-0`}>
       <img src="/images/logo/greenfield-negro.png" alt="Logo" className="h-full w-full object-contain dark:hidden" />
-      <img src="/images/logo/greenfield-blanco.png" alt="Logo" className="hidden h-full w-full object-contain dark:block" />
+      <img
+        src="/images/logo/greenfield-blanco.png"
+        alt="Logo"
+        className="hidden h-full w-full object-contain dark:block"
+      />
     </Link>
   );
 
@@ -280,17 +353,24 @@ export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColaps
       active ? 'bg-primary text-white' : 'bg-primary/10 text-primary dark:bg-primary/50 dark:text-white'
     }`;
 
-  // Flecha que apunta hacia donde se esconde el menú (o hacia donde se abre si está contraído)
   const flechaLado = (contraido: boolean) =>
     (dock === 'left') !== contraido ? <VscChevronLeft className="h-4 w-4" /> : <VscChevronRight className="h-4 w-4" />;
 
   const toggleBoton = (
-    <BotonIcono etiqueta={colapsado ? 'Expandir el menú' : 'Contraer el menú'} className="h-8 w-8 rounded-xl p-0"
+    <BotonIcono
+      etiqueta={colapsado ? 'Expandir el menú' : 'Contraer el menú'}
+      className="h-8 w-8 rounded-xl p-0"
       type="button"
       onClick={onToggleColapsado}
       aria-expanded={!colapsado}
     >
-      {vertical ? flechaLado(colapsado) : colapsado ? <VscChevronDown className="h-4 w-4" /> : <VscChevronUp className="h-4 w-4" />}
+      {vertical ? (
+        flechaLado(colapsado)
+      ) : colapsado ? (
+        <VscChevronDown className="h-4 w-4" />
+      ) : (
+        <VscChevronUp className="h-4 w-4" />
+      )}
     </BotonIcono>
   );
 
@@ -317,32 +397,44 @@ export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColaps
       </div>
       {!compacto && (
         <div className={`min-w-0 ${vertical ? 'flex-1' : 'hidden lg:block'}`}>
-          <p className="max-w-[10rem] truncate text-xs font-bold text-black dark:text-white">{user?.nombre || 'Invitado'}</p>
-          <p className="max-w-[10rem] truncate text-[11px] text-body-color dark:text-body-color-dark">{user?.rol || 'Sin sesión'}</p>
+          <p className="max-w-[10rem] truncate text-xs font-bold text-black dark:text-white">
+            {user?.nombre || 'Invitado'}
+          </p>
+          <p className="max-w-[10rem] truncate text-[11px] text-body-color dark:text-body-color-dark">
+            {user?.rol || 'Sin sesión'}
+          </p>
         </div>
       )}
     </div>
   );
 
   const themeButton = (
-    <BotonIcono etiqueta={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'} className="h-8 w-8 rounded-xl p-0" type="button" onClick={toggleTheme}>
+    <BotonIcono
+      etiqueta={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
+      className="h-8 w-8 rounded-xl p-0"
+      type="button"
+      onClick={toggleTheme}
+    >
       <VscColorMode className="h-4 w-4" />
     </BotonIcono>
   );
 
   const sessionButton = (compacto: boolean) => (
-    <Boton variante="primary" className={`whitespace-nowrap text-sm ${compacto ? 'h-9 w-9 shrink-0 !p-0' : `px-3 py-2 ${vertical ? 'w-full' : 'h-9 sm:px-4'}`}`}
+    <Boton
+      variante="primary"
+      className={`whitespace-nowrap text-sm ${compacto ? 'h-9 w-9 shrink-0 !p-0' : `px-3 py-2 ${vertical ? 'w-full' : 'h-9 sm:px-4'}`}`}
       type="button"
       onClick={handleSession}
       title={user ? 'Cerrar sesión' : 'Iniciar sesión'}
       aria-label={user ? 'Cerrar sesión' : 'Iniciar sesión'}
     >
       {user ? <VscSignOut className="h-4 w-4" /> : <VscSignIn className="h-4 w-4" />}
-      {!compacto && <span className={vertical ? '' : 'hidden sm:inline'}>{user ? 'Cerrar sesión' : 'Iniciar sesión'}</span>}
+      {!compacto && (
+        <span className={vertical ? '' : 'hidden sm:inline'}>{user ? 'Cerrar sesión' : 'Iniciar sesión'}</span>
+      )}
     </Boton>
   );
 
-  // ---------- Menú principal ----------
   const principalVertical = (
     <aside
       className={`flex flex-col gap-3 self-stretch rounded-3xl p-3 transition-[width] duration-300 ease-out motion-reduce:transition-none ${colapsado ? 'w-[4.5rem]' : 'w-60'} ${surface}`}
@@ -354,8 +446,15 @@ export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColaps
       </div>
       <div className="flex justify-center">{logo(colapsado ? 'h-10 w-10' : 'h-16 w-16')}</div>
 
-      <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Módulos">
-        {!colapsado && <p className="px-3.5 pb-1 pt-1 text-[11px] font-bold uppercase tracking-wider text-body-color/70 dark:text-body-color-dark/70">Módulos</p>}
+      <nav
+        className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        aria-label="Módulos"
+      >
+        {!colapsado && (
+          <p className="px-3.5 pb-1 pt-1 text-[11px] font-bold uppercase tracking-wider text-body-color/70 dark:text-body-color-dark/70">
+            Módulos
+          </p>
+        )}
         <ul className="space-y-0.5">
           {modulos.map((m) => {
             const Icon = m.icon;
@@ -392,7 +491,9 @@ export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColaps
         {!colapsado ? (
           <>
             <div className="flex w-full items-center justify-between rounded-xl bg-gray-light px-3 py-1 dark:bg-white/5">
-              <span className="text-xs font-semibold text-body-color dark:text-body-color-dark">{theme === 'dark' ? 'Tema oscuro' : 'Tema claro'}</span>
+              <span className="text-xs font-semibold text-body-color dark:text-body-color-dark">
+                {theme === 'dark' ? 'Tema oscuro' : 'Tema claro'}
+              </span>
               {themeButton}
             </div>
             <div className="w-full">{sessionButton(false)}</div>
@@ -407,13 +508,16 @@ export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColaps
     </aside>
   );
 
-  // Arriba: una barra con los módulos en fila (se desliza en celular)
   const principalArriba = (
-    <header className={`flex flex-wrap items-center gap-x-1.5 gap-y-1.5 rounded-2xl p-2 sm:max-w-[calc(100vw-2rem)] sm:flex-nowrap sm:gap-2 ${surface}`} aria-label="Menú principal">
+    <header
+      className={`flex flex-wrap items-center gap-x-1.5 gap-y-1.5 rounded-2xl p-2 sm:max-w-[calc(100vw-2rem)] sm:flex-nowrap sm:gap-2 ${surface}`}
+      aria-label="Menú principal"
+    >
       {grip('hidden h-9 w-5 sm:flex')}
       {logo('h-10 w-10')}
       <nav
-        className={`flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+        ref={modulosRef}
+        className={`flex min-w-0 items-center gap-1 overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
           colapsado ? 'order-none flex-1' : 'order-3 basis-full sm:order-none sm:basis-auto sm:flex-1'
         }`}
         aria-label="Módulos"
@@ -456,12 +560,16 @@ export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColaps
     </header>
   );
 
-  // ---------- Menú secundario: las opciones del módulo, separado y a la medida ----------
   const secundarioVertical =
     hayPanel && activo ? (
       secundarioColapsado ? (
-        <nav aria-label={`Menú de ${activo.title}`} className={`flex max-h-full shrink-0 animate-fadeIn flex-col items-center gap-2 self-start rounded-3xl p-2 ${surfaceSolida}`}>
-          <BotonIcono etiqueta={`Mostrar el menú de ${activo.title}`} className="h-8 w-8 rounded-xl p-0"
+        <nav
+          aria-label={`Menú de ${activo.title}`}
+          className={`flex max-h-full shrink-0 animate-fadeIn flex-col items-center gap-2 self-start rounded-3xl p-2 ${surfaceSolida}`}
+        >
+          <BotonIcono
+            etiqueta={`Mostrar el menú de ${activo.title}`}
+            className="h-8 w-8 rounded-xl p-0"
             type="button"
             onClick={onToggleSecundario}
             aria-expanded={false}
@@ -481,26 +589,44 @@ export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColaps
             <span className={iconBox(true)}>
               <activo.icon className="h-4 w-4" />
             </span>
-            <p className="min-w-0 flex-1 truncate font-titulo text-base font-bold text-black dark:text-white">{activo.title}</p>
-            <BotonIcono etiqueta={`Contraer el menú de ${activo.title}`} className="h-8 w-8 rounded-xl p-0" type="button" onClick={onToggleSecundario} aria-expanded>
+            <p className="min-w-0 flex-1 truncate font-titulo text-base font-bold text-black dark:text-white">
+              {activo.title}
+            </p>
+            <BotonIcono
+              etiqueta={`Contraer el menú de ${activo.title}`}
+              className="h-8 w-8 rounded-xl p-0"
+              type="button"
+              onClick={onToggleSecundario}
+              aria-expanded
+            >
               {flechaLado(false)}
             </BotonIcono>
           </div>
-          <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-0.5 [scrollbar-width:thin]" aria-label={`Secciones de ${activo.title}`}>
+          <ul
+            className="min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-0.5 [scrollbar-width:thin]"
+            aria-label={`Secciones de ${activo.title}`}
+          >
             {activo.secciones.map((s, i) => {
               const SIcon = s.icon;
               const esActiva = seccionActiva === s.path;
               const cabecera = s.grupo && s.grupo !== activo.secciones[i - 1]?.grupo ? s.grupo : null;
               return (
-                <li key={s.path} className={s.atajo ? 'mt-2 border-t border-black/10 pt-2 dark:border-white/10' : undefined}>
+                <li
+                  key={s.path}
+                  className={s.atajo ? 'mt-2 border-t border-black/10 pt-2 dark:border-white/10' : undefined}
+                >
                   {cabecera && (
-                    <p className="px-2.5 pb-1 pt-3 text-[10px] font-bold uppercase tracking-wider text-body-color/80 dark:text-body-color-dark/80">{cabecera}</p>
+                    <p className="px-2.5 pb-1 pt-3 text-[10px] font-bold uppercase tracking-wider text-body-color/80 dark:text-body-color-dark/80">
+                      {cabecera}
+                    </p>
                   )}
                   <Link
                     to={s.path}
                     aria-current={esActiva ? 'page' : undefined}
                     className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
-                      esActiva ? 'bg-primary text-white shadow-btn' : 'text-black hover:bg-gray-light dark:text-white dark:hover:bg-white/10'
+                      esActiva
+                        ? 'bg-primary text-white shadow-btn'
+                        : 'text-black hover:bg-gray-light dark:text-white dark:hover:bg-white/10'
                     }`}
                   >
                     <SIcon className="h-4 w-4 shrink-0" />
@@ -516,7 +642,6 @@ export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColaps
       )
     ) : null;
 
-  // Arriba: otra barra debajo, con las opciones en fila (se desliza en celular)
   const secundarioArriba =
     hayPanel && activo ? (
       <nav
@@ -526,13 +651,27 @@ export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColaps
         <span className={iconBox(true)} title={activo.title}>
           <activo.icon className="h-4 w-4" />
         </span>
+        {secundarioColapsado && (
+          <span className="min-w-0 flex-1 truncate pl-1 font-titulo text-sm font-bold text-black dark:text-white">
+            {activo.title}
+          </span>
+        )}
         {!secundarioColapsado && (
           <>
-            <span className="hidden shrink-0 pr-1 font-titulo text-sm font-bold text-black dark:text-white sm:block">{activo.title}</span>
-            <ListaSeccionesArriba secciones={activo.secciones} seccionActiva={seccionActiva} pendientes={pendientes} titulo={activo.title} />
+            <span className="hidden shrink-0 pr-1 font-titulo text-sm font-bold text-black dark:text-white sm:block">
+              {activo.title}
+            </span>
+            <ListaSeccionesArriba
+              secciones={activo.secciones}
+              seccionActiva={seccionActiva}
+              pendientes={pendientes}
+              titulo={activo.title}
+            />
           </>
         )}
-        <BotonIcono etiqueta={secundarioColapsado ? `Mostrar el menú de ${activo.title}` : `Contraer el menú de ${activo.title}`} className="ml-auto h-8 w-8 rounded-xl p-0"
+        <BotonIcono
+          etiqueta={secundarioColapsado ? `Mostrar el menú de ${activo.title}` : `Contraer el menú de ${activo.title}`}
+          className="ml-auto h-8 w-8 rounded-xl p-0"
           type="button"
           onClick={onToggleSecundario}
           aria-expanded={!secundarioColapsado}
@@ -542,7 +681,6 @@ export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColaps
       </nav>
     ) : null;
 
-  // ---------- Zonas de acople visibles mientras se arrastra ----------
   const zone = (z: Dock, className: string, label: string) => (
     <div
       className={`fixed ${className} flex items-center justify-center rounded-3xl border-2 border-dashed text-sm font-bold transition-colors ${
@@ -572,8 +710,10 @@ export const Sidebar = ({ dock, onDockChange, canDock, colapsado, onToggleColaps
         </div>
       )}
 
-      {/* En vertical, el menú secundario queda al lado del principal pero separado; arriba, debajo */}
-      <div ref={rootRef} className={`pointer-events-none fixed z-50 flex font-fruitela [&>*]:pointer-events-auto ${rootPos}`}>
+      <div
+        ref={rootRef}
+        className={`pointer-events-none fixed z-50 flex font-fruitela transition-transform duration-300 ease-out motion-reduce:transition-none [&>*]:pointer-events-auto ${rootPos} ${oculto ? '-translate-y-[130%]' : ''}`}
+      >
         {vertical ? (
           <>
             {principalVertical}

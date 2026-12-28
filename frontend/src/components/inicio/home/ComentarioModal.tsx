@@ -3,6 +3,7 @@ import { VscClose, VscCheck, VscSend } from 'react-icons/vsc';
 import { comentarioService } from '../../../services/inicio/comentario.service';
 import { useEscapeKey } from '../../../hooks/useEscapeKey';
 import { BotonIcono, Boton } from '../../ui/Boton';
+import { comoErrorApp } from '../../../utils/errores';
 
 const MAX_MENSAJE = 1000;
 
@@ -14,12 +15,11 @@ interface Props {
 const inputClass =
   'w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder-white/40 outline-none transition-colors focus:border-white/30 focus:bg-white/10';
 
-/** Formulario público para enviar comentarios (tiene un campo trampa anti-spam) */
 export const ComentarioModal: React.FC<Props> = ({ abierto, onClose }) => {
   const [nombre, setNombre] = useState('');
   const [email, setEmail] = useState('');
   const [mensaje, setMensaje] = useState('');
-  const [sitio, setSitio] = useState(''); // campo trampa: las personas no lo ven
+  const [sitio, setSitio] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [enviado, setEnviado] = useState(false);
   const [error, setError] = useState('');
@@ -46,9 +46,15 @@ export const ComentarioModal: React.FC<Props> = ({ abierto, onClose }) => {
     }
     setEnviando(true);
     try {
-      await comentarioService.enviar({ nombre: nombre.trim() || undefined, email: email.trim() || undefined, mensaje: mensaje.trim(), sitio });
+      await comentarioService.enviar({
+        nombre: nombre.trim() || undefined,
+        email: email.trim() || undefined,
+        mensaje: mensaje.trim(),
+        sitio,
+      });
       setEnviado(true);
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       setError(err?.message || 'No se pudo enviar el comentario. Intenta de nuevo.');
     } finally {
       setEnviando(false);
@@ -82,7 +88,13 @@ export const ComentarioModal: React.FC<Props> = ({ abierto, onClose }) => {
             </div>
             <p className="text-lg font-bold">¡Gracias por tu comentario!</p>
             <p className="text-sm text-white/60">Lo recibimos y lo vamos a revisar.</p>
-            <Boton variante="primary" tamano="lg" className="mt-2 border border-white/20" type="button" onClick={cerrar}>
+            <Boton
+              variante="primary"
+              tamano="lg"
+              className="mt-2 border border-white/20"
+              type="button"
+              onClick={cerrar}
+            >
               Cerrar
             </Boton>
           </div>
@@ -93,13 +105,29 @@ export const ComentarioModal: React.FC<Props> = ({ abierto, onClose }) => {
                 <label htmlFor="c-nombre" className="mb-1.5 block text-xs font-semibold text-white/70">
                   Nombre (opcional)
                 </label>
-                <input id="c-nombre" type="text" maxLength={100} value={nombre} onChange={(e) => setNombre(e.target.value)} className={inputClass} placeholder="Tu nombre" />
+                <input
+                  id="c-nombre"
+                  type="text"
+                  maxLength={100}
+                  value={nombre}
+                  onChange={(e) => setNombre(e.target.value)}
+                  className={inputClass}
+                  placeholder="Tu nombre"
+                />
               </div>
               <div>
                 <label htmlFor="c-email" className="mb-1.5 block text-xs font-semibold text-white/70">
                   Correo (opcional)
                 </label>
-                <input id="c-email" type="email" maxLength={150} value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} placeholder="tu@correo.com" />
+                <input
+                  id="c-email"
+                  type="email"
+                  maxLength={150}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className={inputClass}
+                  placeholder="tu@correo.com"
+                />
               </div>
             </div>
 
@@ -123,15 +151,35 @@ export const ComentarioModal: React.FC<Props> = ({ abierto, onClose }) => {
               </p>
             </div>
 
-            <input type="text" name="sitio" value={sitio} onChange={(e) => setSitio(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" />
+            <input
+              type="text"
+              name="sitio"
+              value={sitio}
+              onChange={(e) => setSitio(e.target.value)}
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              className="absolute -left-[9999px] h-0 w-0 opacity-0"
+            />
 
-            {error && <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">{error}</p>}
+            {error && (
+              <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+                {error}
+              </p>
+            )}
 
             <div className="flex justify-end gap-2 pt-1">
               <Boton variante="vidrio" className="text-sm" type="button" onClick={cerrar}>
                 Cancelar
               </Boton>
-              <Boton variante="primary" cargando={enviando} textoCargando="Enviando..." icono={VscSend} className="border border-white/20 text-sm" type="submit">
+              <Boton
+                variante="primary"
+                cargando={enviando}
+                textoCargando="Enviando..."
+                icono={VscSend}
+                className="border border-white/20 text-sm"
+                type="submit"
+              >
                 Enviar
               </Boton>
             </div>

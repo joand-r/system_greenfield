@@ -17,17 +17,12 @@ export class ProveedorRepository {
   constructor(private readonly db: DatabaseService) {}
 
   async findAll(): Promise<ProveedorEntity[]> {
-    const result = await this.db.query<ProveedorEntity>(
-      'SELECT * FROM proveedor ORDER BY nombre ASC',
-    );
+    const result = await this.db.query<ProveedorEntity>('SELECT * FROM proveedor ORDER BY nombre ASC');
     return result.rows;
   }
 
   async findById(id: number): Promise<ProveedorEntity | null> {
-    const result = await this.db.query<ProveedorEntity>(
-      'SELECT * FROM proveedor WHERE id = $1',
-      [id],
-    );
+    const result = await this.db.query<ProveedorEntity>('SELECT * FROM proveedor WHERE id = $1', [id]);
     return result.rows[0] || null;
   }
 

@@ -1,1 +1,1 @@
-export type { EstadoPush } from '../../services/notificaciones.service';
+export type { EstadoPush } from '../../services/notificaciones/notificaciones.service';

@@ -22,7 +22,7 @@ export class PlanRepository {
       LEFT JOIN linea l ON l.plan_id = pt.id
       WHERE 1=1
     `;
-    const params: any[] = [];
+    const params: unknown[] = [];
     let paramCount = 1;
 
     if (queryDto.telefonia_id) {
@@ -77,7 +77,7 @@ export class PlanRepository {
           dto.costo ? Number(dto.costo) : 0.0,
           dto.estado || 'DISPONIBLE',
           dto.descripcion || null,
-        ]
+        ],
       );
       const nuevo = result.rows[0];
 
@@ -127,7 +127,7 @@ export class PlanRepository {
           dto.estado || prev.estado,
           dto.descripcion !== undefined ? dto.descripcion : prev.descripcion,
           id,
-        ]
+        ],
       );
       const updated = result.rows[0];
 

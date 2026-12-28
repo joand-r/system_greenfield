@@ -5,15 +5,16 @@ import { ModalBase } from '../../ui/ModalBase';
 import { useToast } from '../../../contexts/ToastContext';
 import { ReciboVistaPrevia } from './ReciboVistaPrevia';
 import { descargarReciboPdf, FORMATO_IMPRESION_TEXTO, imprimirRecibo } from './reciboSalida';
-import type { DatosRecibo } from './reciboCanvas';
+import type { DatosRecibo } from './reciboCanvas';
+
 import { Boton } from '../../ui/Boton';
+import { comoErrorApp } from '../../../utils/errores';
 
 interface Props {
   recibo: DatosRecibo | null;
   onClose: () => void;
 }
 
-/** Ver, imprimir o descargar en PDF un recibo generado (siempre en media carta) */
 export const ReciboModal: React.FC<Props> = ({ recibo, onClose }) => {
   const toast = useToast();
   const [ocupado, setOcupado] = useState(false);
@@ -23,7 +24,8 @@ export const ReciboModal: React.FC<Props> = ({ recibo, onClose }) => {
     setOcupado(true);
     try {
       await accion(recibo);
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorApp(causa);
       toast.error('No se pudo preparar el recibo', e?.message || 'Intenta de nuevo');
     } finally {
       setOcupado(false);
@@ -40,7 +42,9 @@ export const ReciboModal: React.FC<Props> = ({ recibo, onClose }) => {
       onClose={onClose}
       pie={
         <>
-          <Boton type="button" onClick={onClose} variante="secondary">Cerrar</Boton>
+          <Boton type="button" onClick={onClose} variante="secondary">
+            Cerrar
+          </Boton>
           <Boton type="button" cargando={ocupado} onClick={() => ejecutar(descargarReciboPdf)} variante="secondary">
             <VscFilePdf className="h-4 w-4" /> Descargar PDF
           </Boton>

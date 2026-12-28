@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '@/database/database.service';
 
-/** Solo trabaja con usuarios del rol indicado (Comercial): nunca ve ni toca administradores ni otros roles. */
 @Injectable()
 export class UsuariosComercialesRepository {
   constructor(private readonly db: DatabaseService) {}
@@ -36,10 +35,9 @@ export class UsuariosComercialesRepository {
     return r.rows[0] || null;
   }
 
-  /** Guarda la clave temporal (ya cifrada), la marca para cambio obligatorio y deja el acceso desbloqueado */
   async fijarClave(id: number, hash: string) {
     await this.db.query(
-      'UPDATE usuario SET password = $2, debe_cambiar_clave = TRUE, intentos_fallidos = 0, bloqueado_hasta = NULL WHERE id = $1',
+      'UPDATE usuario SET password = $2, debe_cambiar_clave = TRUE, intentos_fallidos = 0, bloqueado_hasta = NULL, sesion_valida_desde = NOW() WHERE id = $1',
       [id, hash],
     );
   }

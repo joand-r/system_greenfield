@@ -16,7 +16,6 @@ export interface PanelData {
   error: string;
 }
 
-/** Carga (una vez) los datos que usa el panel. Si una consulta falla, las demás siguen funcionando. */
 export const usePanelData = (): PanelData => {
   const [data, setData] = useState<PanelData>({
     activos: [],
@@ -41,7 +40,7 @@ export const usePanelData = (): PanelData => {
         vehiculoService.buscarVehiculos(''),
       ]);
       if (!vivo) return;
-      const v = <T,>(x: PromiseSettledResult<T>): T | [] => (x.status === 'fulfilled' ? x.value || [] : []);
+      const v = <T>(x: PromiseSettledResult<T>): T | [] => (x.status === 'fulfilled' ? x.value || [] : []);
       setData({
         activos: v(r[0]) as Activo[],
         lugares: v(r[1]) as Lugar[],
@@ -50,7 +49,9 @@ export const usePanelData = (): PanelData => {
         celulares: v(r[4]) as CelularLinea[],
         vehiculos: v(r[5]) as VehiculoControl[],
         cargando: false,
-        error: r.every((x) => x.status === 'rejected') ? 'No se pudieron cargar los datos. Revisa la conexión con el servidor.' : '',
+        error: r.every((x) => x.status === 'rejected')
+          ? 'No se pudieron cargar los datos. Revisa la conexión con el servidor.'
+          : '',
       });
     })();
     return () => {

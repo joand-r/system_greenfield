@@ -1,6 +1,7 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { AuditoriaService } from '@/database/auditoria.service';
 import { CatalogoVehiculoRepository, CATALOGOS } from '../repositories/catalogo-vehiculo.repository';
+import { comoErrorPg } from '@/common/tipos/errores';
 
 const NOMBRES: Record<string, string> = {
   accesorio: 'Accesorio',
@@ -25,28 +26,41 @@ export class CatalogoVehiculoService {
     return fila;
   }
 
-  async crear(catalogo: string, dto: Record<string, any>, usuarioId?: number, ip?: string) {
+  async crear(catalogo: string, dto: object, usuarioId?: number, ip?: string) {
     try {
       const fila = await this.repo.create(CATALOGOS[catalogo], dto);
       await this.auditoria.registrar(null, {
-        usuario_id: usuarioId, accion: 'INSERT', tabla_afectada: catalogo, registro_id: fila.id, datos_nuevos: fila, ip_usuario: ip,
+        usuario_id: usuarioId,
+        accion: 'INSERT',
+        tabla_afectada: catalogo,
+        registro_id: fila.id,
+        datos_nuevos: fila,
+        ip_usuario: ip,
       });
       return fila;
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorPg(causa);
       if (e.code === '23505') throw new BadRequestException(`Ya existe un registro con ese nombre`);
       throw e;
     }
   }
 
-  async actualizar(catalogo: string, id: number, dto: Record<string, any>, usuarioId?: number, ip?: string) {
+  async actualizar(catalogo: string, id: number, dto: object, usuarioId?: number, ip?: string) {
     const antes = await this.obtener(catalogo, id);
     try {
       const fila = await this.repo.update(CATALOGOS[catalogo], id, dto);
       await this.auditoria.registrar(null, {
-        usuario_id: usuarioId, accion: 'UPDATE', tabla_afectada: catalogo, registro_id: id, datos_anteriores: antes, datos_nuevos: fila, ip_usuario: ip,
+        usuario_id: usuarioId,
+        accion: 'UPDATE',
+        tabla_afectada: catalogo,
+        registro_id: id,
+        datos_anteriores: antes,
+        datos_nuevos: fila,
+        ip_usuario: ip,
       });
       return fila;
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorPg(causa);
       if (e.code === '23505') throw new BadRequestException(`Ya existe un registro con ese nombre`);
       throw e;
     }
@@ -62,7 +76,12 @@ export class CatalogoVehiculoService {
     }
     await this.repo.delete(CATALOGOS[catalogo], id);
     await this.auditoria.registrar(null, {
-      usuario_id: usuarioId, accion: 'DELETE', tabla_afectada: catalogo, registro_id: id, datos_anteriores: antes, ip_usuario: ip,
+      usuario_id: usuarioId,
+      accion: 'DELETE',
+      tabla_afectada: catalogo,
+      registro_id: id,
+      datos_anteriores: antes,
+      ip_usuario: ip,
     });
     return { message: `${NOMBRES[catalogo]} eliminado exitosamente` };
   }

@@ -7,7 +7,6 @@ export interface LugarEntity {
   tipo: TipoLugar;
   created_at?: Date;
   updated_at?: Date;
-  // Datos del center (solo si tipo = CENTER)
   zona?: string | null;
   superficie_ha?: number | null;
   suelo?: string | null;

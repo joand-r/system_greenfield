@@ -7,14 +7,11 @@ import { PasswordInput } from '../../components/auth';
 import { MarcaGreenfield } from '../../components/marca';
 import { Boton, BotonIcono } from '../../components/ui/Boton';
 import { BotonLink } from '../../components/ui/Controles';
+import { comoErrorApp } from '../../utils/errores';
 
 const inputClass =
   'h-12 w-full rounded-full border border-stroke bg-white px-5 text-sm font-medium text-black placeholder-body-color shadow-sm transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-stroke-dark dark:bg-gray-dark/40 dark:text-white dark:focus:border-white/40 dark:focus:ring-white/10';
 
-/**
- * Pantalla obligatoria: la clave actual es temporal (la generó un administrador).
- * La persona elige la suya y recién entonces puede usar el sistema.
- */
 export const CambiarClavePage: React.FC = () => {
   const { user, completarCambioClave, logout } = useAuth();
   const { toggleTheme } = useTheme();
@@ -43,7 +40,8 @@ export const CambiarClavePage: React.FC = () => {
     try {
       await completarCambioClave(nueva);
       toast.success('Contraseña actualizada', 'Ya puedes usar el sistema');
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       setError(err.message || 'No se pudo guardar. Intenta de nuevo');
       setEnviando(false);
     }
@@ -64,9 +62,12 @@ export const CambiarClavePage: React.FC = () => {
         <div className="mt-8 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary dark:bg-white/10 dark:text-white">
           <VscKey className="h-6 w-6" />
         </div>
-        <h1 className="mt-4 font-titulo text-3xl font-bold tracking-tight text-black dark:text-white">Elige tu {etiqueta}</h1>
+        <h1 className="mt-4 font-titulo text-3xl font-bold tracking-tight text-black dark:text-white">
+          Elige tu {etiqueta}
+        </h1>
         <p className="mt-2 text-sm text-body-color dark:text-body-color-dark">
-          Hola{user?.nombre ? `, ${user.nombre.split(' ')[0]}` : ''}. Entraste con una clave temporal. Elige tu {etiqueta} nuevo para continuar: solo tú lo conocerás.
+          Hola{user?.nombre ? `, ${user.nombre.split(' ')[0]}` : ''}. Entraste con una clave temporal. Elige tu{' '}
+          {etiqueta} nuevo para continuar: solo tú lo conocerás.
         </p>
 
         {error && (
@@ -99,11 +100,7 @@ export const CambiarClavePage: React.FC = () => {
             className={inputClass}
           />
 
-          <Boton
-            type="submit"
-            cargando={enviando}
-            className="!mt-6 h-12 w-full rounded-full px-6 text-sm"
-          >
+          <Boton type="submit" cargando={enviando} className="!mt-6 h-12 w-full rounded-full px-6 text-sm">
             {enviando ? (
               <VscLoading className="h-5 w-5 animate-spin" />
             ) : (

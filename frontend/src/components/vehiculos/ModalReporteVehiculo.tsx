@@ -6,9 +6,11 @@ import { vehiculoService } from '../../services/vehiculos/vehiculos.service';
 import { FilaActividadReporte } from './FilaActividadReporte';
 import { rotuloActividad } from './reporteVehiculoPersonalizadoPdf';
 import { descargarReporteVehiculo, descargarReportePersonalizado } from './reporteVehiculo';
-import type { ActividadDetalle, ActividadResumen, Id } from './types';
+import type { ActividadDetalle, ActividadResumen, Id } from './types';
+
 import { Boton } from '../ui/Boton';
 import { BotonTarjeta } from '../ui/Controles';
+import { comoErrorApp } from '../../utils/errores';
 
 interface Props {
   isOpen: boolean;
@@ -24,8 +26,17 @@ interface Fila {
 
 type Modo = 'COMPLETO' | 'PERSONALIZADO';
 
-const Opcion: React.FC<{ activa: boolean; titulo: string; texto: string; onClick: () => void }> = ({ activa, titulo, texto, onClick }) => (
-  <BotonTarjeta variante="tarjeta" rol="toggle" activo={activa} className="border-2 p-3"
+const Opcion: React.FC<{ activa: boolean; titulo: string; texto: string; onClick: () => void }> = ({
+  activa,
+  titulo,
+  texto,
+  onClick,
+}) => (
+  <BotonTarjeta
+    variante="tarjeta"
+    rol="toggle"
+    activo={activa}
+    className="border-2 p-3"
     type="button"
     onClick={onClick}
   >
@@ -34,7 +45,6 @@ const Opcion: React.FC<{ activa: boolean; titulo: string; texto: string; onClick
   </BotonTarjeta>
 );
 
-/** Modal del botón "Reporte camioneta": reporte completo o personalizado (actividades e imágenes a elección) */
 export const ModalReporteVehiculo: React.FC<Props> = ({ isOpen, vehiculoId, onClose }) => {
   const toast = useToast();
   const [modo, setModo] = useState<Modo>('COMPLETO');
@@ -67,7 +77,8 @@ export const ModalReporteVehiculo: React.FC<Props> = ({ isOpen, vehiculoId, onCl
     try {
       const d = await vehiculoService.obtenerActividad(id);
       setDetalles((m) => ({ ...m, [id]: d }));
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorApp(causa);
       toast.error('Error', e.message || 'No se pudo cargar la actividad');
     } finally {
       setCargandoDetalle(null);
@@ -75,9 +86,16 @@ export const ModalReporteVehiculo: React.FC<Props> = ({ isOpen, vehiculoId, onCl
   };
 
   const alternarFoto = (clave: number, url: string) =>
-    setFilas((fs) => fs.map((f) => (f.clave === clave ? { ...f, fotos: f.fotos.includes(url) ? f.fotos.filter((x) => x !== url) : [...f.fotos, url] } : f)));
+    setFilas((fs) =>
+      fs.map((f) =>
+        f.clave === clave
+          ? { ...f, fotos: f.fotos.includes(url) ? f.fotos.filter((x) => x !== url) : [...f.fotos, url] }
+          : f,
+      ),
+    );
 
-  const agregarFila = () => setFilas((fs) => [...fs, { clave: Math.max(0, ...fs.map((f) => f.clave)) + 1, actividadId: '', fotos: [] }]);
+  const agregarFila = () =>
+    setFilas((fs) => [...fs, { clave: Math.max(0, ...fs.map((f) => f.clave)) + 1, actividadId: '', fotos: [] }]);
   const quitarFila = (clave: number) => setFilas((fs) => (fs.length > 1 ? fs.filter((f) => f.clave !== clave) : fs));
 
   const elegidas = useMemo(() => filas.filter((f) => f.actividadId && detalles[f.actividadId]), [filas, detalles]);
@@ -88,9 +106,14 @@ export const ModalReporteVehiculo: React.FC<Props> = ({ isOpen, vehiculoId, onCl
     setGenerando(true);
     try {
       if (modo === 'COMPLETO') await descargarReporteVehiculo(vehiculoId);
-      else await descargarReportePersonalizado(vehiculoId, elegidas.map((f) => ({ actividad: detalles[f.actividadId], fotosUrl: f.fotos })));
+      else
+        await descargarReportePersonalizado(
+          vehiculoId,
+          elegidas.map((f) => ({ actividad: detalles[f.actividadId], fotosUrl: f.fotos })),
+        );
       onClose();
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorApp(causa);
       toast.error('Error', e.message || 'No se pudo generar el reporte');
     } finally {
       setGenerando(false);
@@ -110,16 +133,31 @@ export const ModalReporteVehiculo: React.FC<Props> = ({ isOpen, vehiculoId, onCl
           <Boton type="button" onClick={onClose} cargando={generando} variante="secondary">
             Cancelar
           </Boton>
-          <Boton type="button" onClick={generar} cargando={generando} disabled={(modo === 'PERSONALIZADO' && elegidas.length === 0)}>
+          <Boton
+            type="button"
+            onClick={generar}
+            cargando={generando}
+            disabled={modo === 'PERSONALIZADO' && elegidas.length === 0}
+          >
             <VscFilePdf className="h-4 w-4" />
-            {generando ? 'Generando...' : 'Descargar PDF'}
+            {generando ? 'Generando…' : 'Descargar PDF'}
           </Boton>
         </>
       }
     >
       <div className="grid gap-2 sm:grid-cols-2">
-        <Opcion activa={modo === 'COMPLETO'} titulo="Reporte completo" texto="Datos de la camioneta y todo su historial." onClick={() => setModo('COMPLETO')} />
-        <Opcion activa={modo === 'PERSONALIZADO'} titulo="Reporte personalizado" texto="Solo las actividades que elijas, con las imágenes que quieras." onClick={() => setModo('PERSONALIZADO')} />
+        <Opcion
+          activa={modo === 'COMPLETO'}
+          titulo="Reporte completo"
+          texto="Datos de la camioneta y todo su historial."
+          onClick={() => setModo('COMPLETO')}
+        />
+        <Opcion
+          activa={modo === 'PERSONALIZADO'}
+          titulo="Reporte personalizado"
+          texto="Solo las actividades que elijas, con las imágenes que quieras."
+          onClick={() => setModo('PERSONALIZADO')}
+        />
       </div>
 
       {modo === 'PERSONALIZADO' && (

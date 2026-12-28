@@ -1,6 +1,7 @@
-import React from "react";
-import { Proveedor } from "@/services/activos/proveedor.service";
-import { VscBriefcase, VscClose } from "react-icons/vsc";
+import React from 'react';
+import { Proveedor } from '@/services/activos/proveedor.service';
+import { VscBriefcase, VscClose } from 'react-icons/vsc';
+
 import { Boton, BotonIcono } from '../../ui/Boton';
 
 export interface DatosProveedor {
@@ -43,18 +44,18 @@ export const ModalCrearEditarProveedor: React.FC<ModalCrearEditarProveedorProps>
             </div>
             <div>
               <h3 className="text-base font-bold text-black dark:text-white leading-tight">
-                {modoEdicion ? `Editar Proveedor ${proveedor ? `[#${proveedor.id}]` : ""}` : "Registrar Nuevo Proveedor"}
+                {modoEdicion
+                  ? `Editar Proveedor ${proveedor ? `[#${proveedor.id}]` : ''}`
+                  : 'Registrar Nuevo Proveedor'}
               </h3>
               <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                {modoEdicion ? "Modifica los datos fiscales o de contacto" : "Registra un nuevo proveedor de bienes o servicios"}
+                {modoEdicion
+                  ? 'Modifica los datos fiscales o de contacto'
+                  : 'Registra un nuevo proveedor de bienes o servicios'}
               </p>
             </div>
           </div>
-          <BotonIcono
-            type="button"
-            onClick={onClose}
-            etiqueta="Cerrar"
-          >
+          <BotonIcono type="button" onClick={onClose} etiqueta="Cerrar">
             <VscClose className="h-5 w-5" />
           </BotonIcono>
         </div>
@@ -66,6 +67,7 @@ export const ModalCrearEditarProveedor: React.FC<ModalCrearEditarProveedorProps>
                 Nombre / Razón Social <span className="text-red-500">*</span>
               </label>
               <input
+                aria-label="Nombre / Razón Social"
                 type="text"
                 required
                 placeholder="Ej: Distribuidora Central S.R.L."
@@ -80,6 +82,7 @@ export const ModalCrearEditarProveedor: React.FC<ModalCrearEditarProveedorProps>
                 NIT / Documento Fiscal <span className="font-normal text-gray-400">(opcional)</span>
               </label>
               <input
+                aria-label="NIT / Documento Fiscal"
                 type="text"
                 placeholder="Ej: 1023456789"
                 value={formData.nit}
@@ -112,18 +115,11 @@ export const ModalCrearEditarProveedor: React.FC<ModalCrearEditarProveedorProps>
           </div>
 
           <div className="flex justify-end items-center gap-2 border-t border-gray-200 dark:border-gray-800 px-6 py-4 text-xs bg-gray-50/50 dark:bg-white/5">
-            <Boton
-              type="button"
-              onClick={onClose}
-              variante="secondary"
-            >
+            <Boton type="button" onClick={onClose} variante="secondary">
               Cancelar
             </Boton>
-            <Boton
-              type="submit"
-              cargando={guardando}
-            >
-              {guardando ? "Guardando..." : modoEdicion ? "Guardar Cambios" : "Registrar Proveedor"}
+            <Boton type="submit" cargando={guardando}>
+              {guardando ? 'Guardando…' : modoEdicion ? 'Guardar' : 'Guardar'}
             </Boton>
           </div>
         </form>

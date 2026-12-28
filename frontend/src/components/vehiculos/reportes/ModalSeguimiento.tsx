@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { VscEdit } from 'react-icons/vsc';
 import { ModalBase } from '../../ui/ModalBase';
 import { CampoFormulario } from '../../ui/CampoFormulario';
-import type { FilaDetalleCamioneta, GuardarSeguimiento } from './types';
+import type { FilaDetalleCamioneta, GuardarSeguimiento } from './types';
+
 import { Boton } from '../../ui/Boton';
 
 interface Props {
@@ -12,7 +13,6 @@ interface Props {
   onGuardar: (d: GuardarSeguimiento) => void;
 }
 
-/** Lo que completa el operador de una camioneta: fecha estimada de entrega, observaciones y "Se quedó en" (con el jefe) */
 export const ModalSeguimiento: React.FC<Props> = ({ fila, guardando, onClose, onGuardar }) => {
   const [entrega, setEntrega] = useState('');
   const [observaciones, setObservaciones] = useState('');
@@ -29,7 +29,9 @@ export const ModalSeguimiento: React.FC<Props> = ({ fila, guardando, onClose, on
     e.preventDefault();
     if (!fila) return;
     onGuardar({
-      ...(fila.origen === 'MANTENIMIENTO' ? { actividad_id: fila.actividad_id! } : { solicitud_id: fila.solicitud_id! }),
+      ...(fila.origen === 'MANTENIMIENTO'
+        ? { actividad_id: fila.actividad_id! }
+        : { solicitud_id: fila.solicitud_id! }),
       fecha_entrega_estimada: entrega || null,
       observaciones: observaciones.trim() || null,
       se_quedo_en: seQuedoEn.trim() || null,
@@ -46,19 +48,41 @@ export const ModalSeguimiento: React.FC<Props> = ({ fila, guardando, onClose, on
       onSubmit={enviar}
       pie={
         <>
-          <Boton type="button" onClick={onClose} variante="secondary">Cancelar</Boton>
-          <Boton type="submit" cargando={guardando}>{guardando ? 'Guardando...' : 'Guardar'}</Boton>
+          <Boton type="button" onClick={onClose} variante="secondary">
+            Cancelar
+          </Boton>
+          <Boton type="submit" cargando={guardando}>
+            {guardando ? 'Guardando…' : 'Guardar'}
+          </Boton>
         </>
       }
     >
       <CampoFormulario etiqueta="Fecha estimada de entrega">
-        <input type="date" className="campo" value={entrega} min={fila?.fecha_ingreso || undefined} onChange={(e) => setEntrega(e.target.value)} />
+        <input
+          type="date"
+          className="campo"
+          value={entrega}
+          min={fila?.fecha_ingreso || undefined}
+          onChange={(e) => setEntrega(e.target.value)}
+        />
       </CampoFormulario>
       <CampoFormulario etiqueta="Se quedó en (con el jefe)">
-        <textarea rows={3} maxLength={1000} className="campo resize-none" value={seQuedoEn} onChange={(e) => setSeQuedoEn(e.target.value)} />
+        <textarea
+          rows={3}
+          maxLength={1000}
+          className="campo resize-none"
+          value={seQuedoEn}
+          onChange={(e) => setSeQuedoEn(e.target.value)}
+        />
       </CampoFormulario>
       <CampoFormulario etiqueta="Observaciones">
-        <textarea rows={3} maxLength={1000} className="campo resize-none" value={observaciones} onChange={(e) => setObservaciones(e.target.value)} />
+        <textarea
+          rows={3}
+          maxLength={1000}
+          className="campo resize-none"
+          value={observaciones}
+          onChange={(e) => setObservaciones(e.target.value)}
+        />
       </CampoFormulario>
     </ModalBase>
   );

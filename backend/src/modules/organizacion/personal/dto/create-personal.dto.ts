@@ -5,12 +5,10 @@ export class CreatePersonalDto {
   @IsString()
   nombre: string;
 
-  /** Cargo elegido del catálogo (Gestión → Departamentos y cargos) */
   @IsOptional()
   @IsInt()
   cargo_id?: number;
 
-  /** Alternativa: por nombre (se busca o crea en el catálogo) */
   @IsOptional()
   @IsString()
   departamento?: string;
@@ -23,7 +21,6 @@ export class CreatePersonalDto {
   @IsString()
   ci?: string;
 
-  /** Zona asignada (se imprime en el acta de entrega de vehículo) */
   @IsOptional()
   @IsString()
   zona?: string;

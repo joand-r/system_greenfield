@@ -16,29 +16,22 @@ import {
   getNombreClasificacion,
   CLASIFICACIONES,
   getColorClasificacion,
+  type DatosEspecificosEntrada,
 } from '../../services/activos/activo.service';
 import { lugarService, Lugar } from '../../services/activos/lugar.service';
 import { marcaService, Marca } from '../../services/activos/marca.service';
 import { proveedorService, Proveedor } from '../../services/activos/proveedor.service';
-import { uploadService } from '../../services/upload.service';
+import { uploadService } from '../../services/upload/upload.service';
 import { CARPETAS_IMAGEN } from '../../config';
 import InfoModal from '../../components/ui/InfoModal';
 import { ModalDetalleActivo } from '../../components/activos/modals/ModalDetalleActivo';
 import { ModalEditarActivo, EditActivoFormData } from '../../components/activos/modals/ModalEditarActivo';
-import { TablaDatos, BotonFila, EstadoPill } from '../../components/ui/TablaDatos';
+import { TablaDatos, BotonFila, EstadoPill, BotonEditar, BotonEliminar } from '../../components/ui/TablaDatos';
 import { Pestanas } from '../../components/ui/Pestanas';
 import { tonoEstadoActivo } from '../../utils/tonosEstado';
-import {
-  VscPackage,
-  VscAdd,
-  VscEye,
-  VscEdit,
-  VscTrash,
-  VscLocation,
-  VscTag,
-  VscClose,
-} from 'react-icons/vsc';
+import { VscPackage, VscAdd, VscEye, VscLocation, VscTag, VscClose } from 'react-icons/vsc';
 import { BotonIcono } from '../../components/ui/Boton';
+import { comoErrorApp } from '../../utils/errores';
 
 export const ActivosPage: React.FC = () => {
   const { showLoading, hideLoading } = useLoading();
@@ -57,7 +50,6 @@ export const ActivosPage: React.FC = () => {
   const [modalInfo, setModalInfo] = useState(false);
   const [imagenFullscreen, setImagenFullscreen] = useState(false);
 
-  // Modo Edición
   const [modoEditar, setModoEditar] = useState(false);
   const [cargandoEdit, setCargandoEdit] = useState(false);
   const [editLugares, setEditLugares] = useState<Lugar[]>([]);
@@ -79,11 +71,35 @@ export const ActivosPage: React.FC = () => {
   });
   const [editImagenPreview, setEditImagenPreview] = useState('');
   const [editSubiendoImagen, setEditSubiendoImagen] = useState(false);
-  const [editCamposEquipoTec, setEditCamposEquipoTec] = useState({ modelo: '', procesador: '', memoria: '', capacidad_disco: '' });
-  const [editCamposCelular, setEditCamposCelular] = useState({ modelo: '', procesador: '', memoria: '', capacidad_disco: '', imei_1: '', imei_2: '' });
-  const [editCamposMotorizado, setEditCamposMotorizado] = useState({ tipo_vehiculo: '', modelo: '', anho: '', motor: '', chasis: '', color: '', placa: '' });
+  const [editCamposEquipoTec, setEditCamposEquipoTec] = useState({
+    modelo: '',
+    procesador: '',
+    memoria: '',
+    capacidad_disco: '',
+  });
+  const [editCamposCelular, setEditCamposCelular] = useState({
+    modelo: '',
+    procesador: '',
+    memoria: '',
+    capacidad_disco: '',
+    imei_1: '',
+    imei_2: '',
+  });
+  const [editCamposMotorizado, setEditCamposMotorizado] = useState({
+    tipo_vehiculo: '',
+    modelo: '',
+    anho: '',
+    motor: '',
+    chasis: '',
+    color: '',
+    placa: '',
+  });
   const [editCamposTerreno, setEditCamposTerreno] = useState({ folio: '', nro_registro: '', area: '', ubicacion: '' });
-  const [editCamposContenedor, setEditCamposContenedor] = useState({ tipo_contenedor: '', dimensiones: '', codigo_identificador: '' });
+  const [editCamposContenedor, setEditCamposContenedor] = useState({
+    tipo_contenedor: '',
+    dimensiones: '',
+    codigo_identificador: '',
+  });
   const [editCamposEquipamientoEstacion, setEditCamposEquipamientoEstacion] = useState({ tipo_equipamiento: '' });
   const [editCamposEquipamientoVehiculo, setEditCamposEquipamientoVehiculo] = useState({ tipo_equipamiento: '' });
 
@@ -92,7 +108,8 @@ export const ActivosPage: React.FC = () => {
     try {
       const data = await activoService.getAll({ vista: v });
       setActivos(data || []);
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       console.error('Error al cargar activos:', err);
       setError(err.message || 'Error al cargar los activos');
       setActivos([]);
@@ -121,9 +138,7 @@ export const ActivosPage: React.FC = () => {
     try {
       const completo = await activoService.getById(activo.id);
       setActivoSeleccionado(completo);
-    } catch {
-      // fallback to partial
-    }
+    } catch {}
   };
 
   const cerrarModal = () => {
@@ -134,14 +149,9 @@ export const ActivosPage: React.FC = () => {
     setEditImagenPreview('');
   };
 
-  /**
-   * Recibe el activo a editar: no se puede leer de `activoSeleccionado` porque, al hacer clic en el lápiz de una fila,
-   * ese estado todavía tiene el activo ANTERIOR (React lo actualiza después) y el formulario se llenaba con datos ajenos.
-   */
   const iniciarEdicion = async (objetivo: Activo | null) => {
     if (!objetivo) return;
     setActivoSeleccionado(objetivo);
-    // Sin restos del activo editado antes: el formulario arranca limpio mientras carga
     setEditFormData((prev) => ({ ...prev, imagen: '' }));
     setEditImagenPreview('');
     setCargandoEdit(true);
@@ -149,7 +159,6 @@ export const ActivosPage: React.FC = () => {
     try {
       const activo = await activoService.getById(objetivo.id);
       setEditFormData({
-        codigo: activo.codigo || '',
         nombre: activo.nombre || '',
         clasificacion: (activo.clasificacion || 'FIJO') as ClasificacionActivo,
         imagen: activo.imagen || '',
@@ -166,9 +175,14 @@ export const ActivosPage: React.FC = () => {
       setEditImagenPreview(activo.imagen || '');
 
       if (activo.datos_especificos) {
-        const d = activo.datos_especificos as any;
+        const d = activo.datos_especificos as unknown as Record<string, string | null | undefined>;
         if (activo.tipo_activo === 'EQUIPO_TECNOLOGICO') {
-          setEditCamposEquipoTec({ modelo: d.modelo || '', procesador: d.procesador || '', memoria: d.memoria || '', capacidad_disco: d.capacidad_disco || '' });
+          setEditCamposEquipoTec({
+            modelo: d.modelo || '',
+            procesador: d.procesador || '',
+            memoria: d.memoria || '',
+            capacidad_disco: d.capacidad_disco || '',
+          });
         } else if (activo.tipo_activo === 'CELULAR') {
           setEditCamposCelular({
             modelo: d.modelo || '',
@@ -179,9 +193,22 @@ export const ActivosPage: React.FC = () => {
             imei_2: d.imei_2 || '',
           });
         } else if (activo.tipo_activo === 'VEHICULO' || activo.tipo_activo === 'MAQUINARIA') {
-          setEditCamposMotorizado({ tipo_vehiculo: d.tipo_vehiculo || '', modelo: d.modelo || '', anho: d.anho?.toString() || '', motor: d.motor || '', chasis: d.chasis || '', color: d.color || '', placa: d.placa || '' });
+          setEditCamposMotorizado({
+            tipo_vehiculo: d.tipo_vehiculo || '',
+            modelo: d.modelo || '',
+            anho: d.anho?.toString() || '',
+            motor: d.motor || '',
+            chasis: d.chasis || '',
+            color: d.color || '',
+            placa: d.placa || '',
+          });
         } else if (activo.tipo_activo === 'TERRENO') {
-          setEditCamposTerreno({ folio: d.folio || '', nro_registro: d.nro_registro || '', area: d.area?.toString() || '', ubicacion: d.ubicacion || '' });
+          setEditCamposTerreno({
+            folio: d.folio || '',
+            nro_registro: d.nro_registro || '',
+            area: d.area?.toString() || '',
+            ubicacion: d.ubicacion || '',
+          });
         } else if (activo.tipo_activo === 'CONTENEDOR') {
           setEditCamposContenedor({
             tipo_contenedor: d.tipo_contenedor || '',
@@ -196,7 +223,11 @@ export const ActivosPage: React.FC = () => {
       }
 
       if (editLugares.length === 0) {
-        const [lug, mar, prov] = await Promise.all([lugarService.getAll(), marcaService.getAll(), proveedorService.getAll()]);
+        const [lug, mar, prov] = await Promise.all([
+          lugarService.getAll(),
+          marcaService.getAll(),
+          proveedorService.getAll(),
+        ]);
         setEditLugares(lug || []);
         setEditMarcas(mar || []);
         setEditProveedores(prov || []);
@@ -212,7 +243,7 @@ export const ActivosPage: React.FC = () => {
   const handleEditImagenChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const input = e.target;
     const file = input.files?.[0];
-    input.value = ''; // permite volver a elegir el mismo archivo si falló
+    input.value = '';
     if (!file) return;
     if (!file.type.startsWith('image/')) {
       toast.error('Archivo inválido', 'Selecciona una imagen válida');
@@ -226,12 +257,13 @@ export const ActivosPage: React.FC = () => {
 
     setEditSubiendoImagen(true);
     try {
-      const base64 = await compressImage(file); // se reduce en el navegador (máx. 4 MB) antes de subir
+      const base64 = await compressImage(file);
       setEditImagenPreview(base64);
       const result = await uploadService.uploadImage(base64, CARPETAS_IMAGEN.ACTIVOS);
-      setEditFormData(prev => ({ ...prev, imagen: result.url }));
+      setEditFormData((prev) => ({ ...prev, imagen: result.url }));
       toast.success('Imagen subida', 'La imagen se ha subido correctamente');
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       toast.error('Error al subir', err.message || 'No se pudo subir la imagen');
       setEditImagenPreview('');
     } finally {
@@ -249,7 +281,7 @@ export const ActivosPage: React.FC = () => {
     showLoading();
     try {
       const tipo = activoSeleccionado.tipo_activo;
-      let datos_especificos: any = null;
+      let datos_especificos: DatosEspecificosEntrada = null;
       if (tipo === 'EQUIPO_TECNOLOGICO') {
         datos_especificos = {
           modelo: editCamposEquipoTec.modelo || null,
@@ -300,7 +332,6 @@ export const ActivosPage: React.FC = () => {
       }
 
       await activoService.update(activoSeleccionado.id, {
-        codigo: tipo === 'MAQUINARIA' ? (editFormData.codigo ?? '').trim() : undefined,
         nombre: editFormData.nombre,
         clasificacion: editFormData.clasificacion,
         imagen: editFormData.imagen || undefined,
@@ -322,7 +353,8 @@ export const ActivosPage: React.FC = () => {
       const actualizado = await activoService.getById(activoSeleccionado.id);
       setActivoSeleccionado(actualizado);
       cargarActivos(vista);
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       hideLoading();
       toast.error('Error al actualizar', err.message || 'No se pudo actualizar el activo');
     }
@@ -360,15 +392,13 @@ export const ActivosPage: React.FC = () => {
         descripcion="Gestiona el inventario de activos de la empresa"
         regresarA="/admin/panel"
         meta={<>Total registrados: {activosFiltrados.length}</>}
-        acciones={puedeRegistrar ?
-            <Link
-              to="/admin/activos/registrar"
-              className="btn btn-md btn-primary"
-            >
+        acciones={
+          puedeRegistrar ? (
+            <Link to="/admin/activos/registrar" className="btn btn-md btn-primary">
               <VscAdd className="h-4 w-4" />
-              <span>Registrar Nuevo Activo</span>
+              <span>Nuevo activo</span>
             </Link>
-            : undefined
+          ) : undefined
         }
       />
 
@@ -400,23 +430,40 @@ export const ActivosPage: React.FC = () => {
               ]}
             />
             <div className="flex flex-wrap items-center gap-2">
-              <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value as TipoActivo | '')} className="campo campo-sm">
+              <select
+                aria-label="Filtrar por tipo"
+                value={filtroTipo}
+                onChange={(e) => setFiltroTipo(e.target.value as TipoActivo | '')}
+                className="campo campo-sm"
+              >
                 <option value="">Todos los tipos</option>
                 {tiposActivos.map((tipo) => (
-                  <option key={tipo} value={tipo}>{getNombreTipoActivo(tipo)}</option>
+                  <option key={tipo} value={tipo}>
+                    {getNombreTipoActivo(tipo)}
+                  </option>
                 ))}
               </select>
-              <select value={filtroClasificacion} onChange={(e) => setFiltroClasificacion(e.target.value as ClasificacionActivo | '')} className="campo campo-sm">
+              <select
+                aria-label="Filtrar por clasificación"
+                value={filtroClasificacion}
+                onChange={(e) => setFiltroClasificacion(e.target.value as ClasificacionActivo | '')}
+                className="campo campo-sm"
+              >
                 <option value="">Todas las clasificaciones</option>
                 {CLASIFICACIONES.map((op) => (
-                  <option key={op.valor} value={op.valor}>{op.nombre}</option>
+                  <option key={op.valor} value={op.valor}>
+                    {op.nombre}
+                  </option>
                 ))}
               </select>
             </div>
           </div>
         }
         columnas={[
-          { titulo: 'Código', render: (a) => <span className="font-mono font-bold text-primary dark:text-white">{a.codigo}</span> },
+          {
+            titulo: 'Código',
+            render: (a) => <span className="font-mono font-bold text-primary dark:text-white">{a.codigo}</span>,
+          },
           {
             titulo: 'Nombre',
             render: (a) => (
@@ -431,18 +478,38 @@ export const ActivosPage: React.FC = () => {
             ),
           },
           ...(filtroTipo === 'VEHICULO'
-            ? [{
-                titulo: 'Placa',
-                render: (a: Activo) =>
-                  a.placa ? (
-                    <span className="whitespace-nowrap rounded-md border border-black/15 bg-white px-2 py-0.5 font-mono text-xs font-bold uppercase tracking-wider text-black dark:border-white/20 dark:bg-white/10 dark:text-white">{a.placa}</span>
-                  ) : (
-                    <span className="text-body-color/50 dark:text-body-color-dark/50">—</span>
-                  ),
-              }]
+            ? [
+                {
+                  titulo: 'Placa',
+                  render: (a: Activo) =>
+                    a.placa ? (
+                      <span className="whitespace-nowrap rounded-md border border-black/15 bg-white px-2 py-0.5 font-mono text-xs font-bold uppercase tracking-wider text-black dark:border-white/20 dark:bg-white/10 dark:text-white">
+                        {a.placa}
+                      </span>
+                    ) : (
+                      <span className="text-body-color/50 dark:text-body-color-dark/50">—</span>
+                    ),
+                },
+              ]
             : []),
-          { titulo: 'Tipo', render: (a) => <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary dark:bg-primary/20 dark:text-white">{getNombreTipoActivo(a.tipo_activo)}</span> },
-          { titulo: 'Clasificación', render: (a) => <span className={`rounded-md border px-2 py-0.5 text-[11px] font-bold ${getColorClasificacion(a.clasificacion)}`}>{getNombreClasificacion(a.clasificacion)}</span> },
+          {
+            titulo: 'Tipo',
+            render: (a) => (
+              <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary dark:bg-primary/20 dark:text-white">
+                {getNombreTipoActivo(a.tipo_activo)}
+              </span>
+            ),
+          },
+          {
+            titulo: 'Clasificación',
+            render: (a) => (
+              <span
+                className={`rounded-md border px-2 py-0.5 text-[11px] font-bold ${getColorClasificacion(a.clasificacion)}`}
+              >
+                {getNombreClasificacion(a.clasificacion)}
+              </span>
+            ),
+          },
           {
             titulo: 'Ubicación',
             render: (a) => (
@@ -461,18 +528,22 @@ export const ActivosPage: React.FC = () => {
               </span>
             ),
           },
-          { titulo: 'Estado', render: (a) => <EstadoPill tono={tonoEstadoActivo(a.estado)}>{getNombreEstadoActivo(a.estado || '')}</EstadoPill> },
+          {
+            titulo: 'Estado',
+            render: (a) => (
+              <EstadoPill tono={tonoEstadoActivo(a.estado)}>{getNombreEstadoActivo(a.estado || '')}</EstadoPill>
+            ),
+          },
         ]}
         acciones={(a) => (
           <>
             <BotonFila icono={VscEye} titulo="Ver Detalle" tono="info" onClick={() => verDetalle(a)} />
-            {puedeRegistrar && <BotonFila icono={VscEdit} titulo="Editar Activo" tono="aviso" onClick={() => iniciarEdicion(a)} />}
-            {puedeRegistrar && <BotonFila icono={VscTrash} titulo="Eliminar Activo" tono="peligro" onClick={() => setModalInfo(true)} />}
+            {puedeRegistrar && <BotonEditar titulo="Editar Activo" onClick={() => iniciarEdicion(a)} />}
+            {puedeRegistrar && <BotonEliminar titulo="Eliminar Activo" onClick={() => setModalInfo(true)} />}
           </>
         )}
       />
 
-      {/* Modal Detalle Activo */}
       <ModalDetalleActivo
         isOpen={modalAbierto && !modoEditar}
         onClose={cerrarModal}
@@ -481,7 +552,6 @@ export const ActivosPage: React.FC = () => {
         onVerImagenFullscreen={() => setImagenFullscreen(true)}
       />
 
-      {/* Modal Editar Activo */}
       <ModalEditarActivo
         isOpen={modoEditar}
         activo={activoSeleccionado}
@@ -513,7 +583,6 @@ export const ActivosPage: React.FC = () => {
         onClose={cerrarModal}
       />
 
-      {/* Modal Info Eliminación */}
       <InfoModal
         isOpen={modalInfo}
         onClose={() => setModalInfo(false)}
@@ -521,14 +590,16 @@ export const ActivosPage: React.FC = () => {
         message="Por políticas de auditoría interna y trazabilidad contable, los activos registrados no pueden ser eliminados permanentemente del sistema. Si un activo ya no está operativo, por favor utiliza el módulo de Movimientos para darlo de baja."
       />
 
-      {/* Modal Imagen Pantalla Completa */}
       {imagenFullscreen && activoSeleccionado?.imagen && (
         <div
           className="fixed inset-0 z-[999999] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-scaleIn"
           onClick={() => setImagenFullscreen(false)}
         >
           <div className="relative max-w-4xl max-h-[90vh] flex flex-col items-center">
-            <BotonIcono etiqueta="Cerrar" tono="claro" className="absolute -top-10 right-0 p-2 text-white"
+            <BotonIcono
+              etiqueta="Cerrar"
+              tono="claro"
+              className="absolute -top-10 right-0 p-2 text-white"
               onClick={() => setImagenFullscreen(false)}
             >
               <VscClose className="w-6 h-6" />

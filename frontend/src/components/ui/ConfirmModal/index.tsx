@@ -1,5 +1,6 @@
 import React from 'react';
-import { VscWarning, VscInfo } from 'react-icons/vsc';
+import { VscWarning, VscInfo } from 'react-icons/vsc';
+
 import { Boton } from '../Boton';
 
 interface ConfirmModalProps {
@@ -51,19 +52,12 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
         <div className="px-6 py-6">
           {variantIcons[confirmVariant]}
           <div className="mt-4 text-center">
-            <h3 className="text-xl font-bold text-black dark:text-white mb-2">
-              {title}
-            </h3>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              {message}
-            </p>
+            <h3 className="text-xl font-bold text-black dark:text-white mb-2">{title}</h3>
+            <p className="text-sm text-gray-500 dark:text-gray-400">{message}</p>
           </div>
         </div>
         <div className="flex gap-3 border-t border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50 px-6 py-4 rounded-b-2xl">
-          <Boton
-            onClick={onCancel}
-            variante="secondary" tamano="lg" className="flex-1"
-          >
+          <Boton onClick={onCancel} variante="secondary" tamano="lg" className="flex-1">
             {cancelText}
           </Boton>
           <Boton onClick={onConfirm} variante={variantBoton[confirmVariant]} tamano="lg" className="flex-1">

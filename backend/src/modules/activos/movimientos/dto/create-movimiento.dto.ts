@@ -14,7 +14,7 @@ export class CreateMovimientoDto {
   lugar_destino_id?: number;
 
   @IsOptional()
-  fecha_movimiento?: any;
+  fecha_movimiento?: unknown;
 
   @IsNotEmpty({ message: 'El responsable es requerido' })
   @IsString()

@@ -5,20 +5,16 @@ import { JwtAuthGuard } from '@/common/guards/jwt-auth.guard';
 import { ModuloGuard } from '@/common/guards/modulo.guard';
 import { Modulo } from '@/common/decorators/modulo.decorator';
 
-/**
- * Mapa del center. Leer requiere el permiso `trials`; modificar (imagen, lotes, fases, campañas) requiere `trials_config`.
- */
 @Controller('trials')
 @UseGuards(JwtAuthGuard, ModuloGuard)
 @Modulo('trials')
 export class MapaController {
   constructor(private readonly service: MapaService) {}
 
-  private ok(data: any) {
+  private ok<T>(data: T) {
     return { success: true, data };
   }
 
-  // ───────────── Lectura ─────────────
   @Get('campanias')
   async campanias() {
     return this.ok(await this.service.campanias());
@@ -34,7 +30,6 @@ export class MapaController {
     return this.ok(await this.service.mapa(id, campaniaId ? Number(campaniaId) : undefined));
   }
 
-  // ───────────── Edición (administrador) ─────────────
   @Post('campanias')
   @Modulo('trials_config')
   async crearCampania(@Body() dto: CampaniaDto) {

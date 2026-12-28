@@ -1,12 +1,12 @@
-import api from '../api';
+import api from '../http/api';
 
 export interface BitacoraEntry {
   id: number;
   accion: string;
   tabla_afectada: string;
   registro_id: number;
-  datos_anteriores: any;
-  datos_nuevos: any;
+  datos_anteriores: unknown;
+  datos_nuevos: unknown;
   ip_usuario: string | null;
   fecha: string;
   usuario_nombre: string | null;
@@ -40,28 +40,29 @@ export interface BackupInfo {
   };
 }
 
+export interface RolAdmin {
+  id: number;
+  nombre: string;
+}
+
 export interface UsuarioAdmin {
   id: number;
   nombre: string;
   email?: string | null;
-  /** Nombre de usuario (sirve, igual que el correo, para entrar) */
   usuario?: string | null;
   bloqueado?: boolean;
   rol: string;
-  /** Persona de Personal a la que está vinculado el usuario (de ella sale su nombre) */
   personal_id?: number | null;
   personal_nombre?: string | null;
   created_at: string;
 }
 
-/** Persona de Personal que se puede vincular a un usuario */
 export interface PersonalVinculable {
   id: number;
   nombre: string;
   cargo?: string | null;
   departamento?: string | null;
   ci?: string | null;
-  /** Usuario que ya la tiene vinculada (null = libre) */
   usuario_id?: number | null;
 }
 
@@ -124,17 +125,17 @@ export const superadminService = {
     return response.data?.data || response.data;
   },
 
-  crearUsuario: async (data: any): Promise<UsuarioAdmin> => {
+  crearUsuario: async (data: object): Promise<UsuarioAdmin> => {
     const response = await api.post('/superadmin/usuarios', data);
     return response.data?.data || response.data;
   },
 
-  actualizarUsuario: async (id: number, data: any): Promise<UsuarioAdmin> => {
+  actualizarUsuario: async (id: number, data: object): Promise<UsuarioAdmin> => {
     const response = await api.put(`/superadmin/usuarios/${id}`, data);
     return response.data?.data || response.data;
   },
 
-  eliminarUsuario: async (id: number): Promise<any> => {
+  eliminarUsuario: async (id: number): Promise<unknown> => {
     const response = await api.delete(`/superadmin/usuarios/${id}`);
     return response.data?.data || response.data;
   },
@@ -144,19 +145,19 @@ export const superadminService = {
     return response.data?.data || response.data;
   },
 
-  getRoles: async (): Promise<any[]> => {
+  getRoles: async (): Promise<RolAdmin[]> => {
     const response = await api.get('/superadmin/roles');
     return response.data?.data || response.data;
   },
 
-  // ── Matriz de permisos ──
   getMatrizRoles: async (): Promise<{ modulos: ModuloPermiso[]; roles: RolPermisos[] }> => {
     const response = await api.get('/superadmin/permisos/roles');
     return response.data?.data || response.data;
   },
 
-  /** Busca usuarios por nombre o correo (máx. 8). No carga la lista completa. */
-  buscarUsuariosPermisos: async (q: string): Promise<{ id: number | string; nombre: string; email: string; rol: string | null }[]> => {
+  buscarUsuariosPermisos: async (
+    q: string,
+  ): Promise<{ id: number | string; nombre: string; email: string; rol: string | null }[]> => {
     const response = await api.get('/superadmin/permisos/usuarios', { params: { q } });
     return response.data?.data || response.data;
   },
@@ -171,7 +172,6 @@ export const superadminService = {
     return response.data;
   },
 
-  /** acceso null = quitar la excepción y volver a heredar del rol */
   setPermisoUsuario: async (usuarioId: number | string, clave: string, acceso: boolean | null) => {
     const response = await api.put(`/superadmin/permisos/usuarios/${usuarioId}/${clave}`, { acceso });
     return response.data;

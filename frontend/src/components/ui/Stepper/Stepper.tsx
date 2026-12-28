@@ -6,29 +6,18 @@ export type StepStatus = 'done' | 'current' | 'pending' | 'error';
 
 export interface StepperStep {
   id: string | number;
-  /** Título del paso */
   title?: React.ReactNode;
-  /** Texto corto bajo el título */
   description?: React.ReactNode;
-  /** Dato secundario (p. ej. la fecha) */
   meta?: React.ReactNode;
-  /** Contenido libre debajo (solo orientación vertical) */
   content?: React.ReactNode;
-  /** Estado explícito. Si no se indica se calcula con `activeStep`. */
   status?: StepStatus;
-  /** Ícono dentro del nodo (opcional) */
   icon?: IconType;
 }
 
 export interface StepperProps {
   steps: StepperStep[];
-  /**
-   * Índice del paso actual (empieza en 0). Los anteriores quedan "done" y los siguientes "pending".
-   * Se ignora en los pasos que traen `status`.
-   */
   activeStep?: number;
   orientation?: 'horizontal' | 'vertical';
-  /** 'dark' fuerza colores para fondos oscuros; 'auto' sigue el tema claro/oscuro de la app */
   tone?: 'auto' | 'dark';
   onStepClick?: (index: number, step: StepperStep) => void;
   className?: string;
@@ -66,11 +55,6 @@ const colores = (tone: 'auto' | 'dark') =>
         errorPunto: 'bg-red-500',
       };
 
-/**
- * Stepper / línea de tiempo reutilizable.
- * - horizontal: nodos unidos por líneas, con título debajo (ideal para progreso por etapas).
- * - vertical: nodos a la izquierda y contenido a la derecha (ideal para historiales).
- */
 export const Stepper: React.FC<StepperProps> = ({
   steps,
   activeStep,
@@ -97,9 +81,18 @@ export const Stepper: React.FC<StepperProps> = ({
     const punto = st === 'error' ? c.errorPunto : c.punto;
     return (
       <span className="relative flex h-7 w-7 shrink-0 items-center justify-center">
-        {st === 'current' && <span className={`absolute inset-0 animate-ping rounded-full border-2 opacity-30 ${anillo}`} aria-hidden="true" />}
+        {st === 'current' && (
+          <span
+            className={`absolute inset-0 animate-ping rounded-full border-2 opacity-30 ${anillo}`}
+            aria-hidden="true"
+          />
+        )}
         <span className={`flex h-7 w-7 items-center justify-center rounded-full border-[3px] bg-transparent ${anillo}`}>
-          {Icono ? <Icono className={`h-3 w-3 ${tone === 'dark' ? 'text-white' : 'text-primary dark:text-white'}`} /> : <span className={`h-2 w-2 rounded-full ${punto}`} />}
+          {Icono ? (
+            <Icono className={`h-3 w-3 ${tone === 'dark' ? 'text-white' : 'text-primary dark:text-white'}`} />
+          ) : (
+            <span className={`h-2 w-2 rounded-full ${punto}`} />
+          )}
         </span>
       </span>
     );
@@ -107,7 +100,12 @@ export const Stepper: React.FC<StepperProps> = ({
 
   const envolver = (i: number, hijo: React.ReactNode) =>
     onStepClick ? (
-      <BotonLibre type="button" onClick={() => onStepClick(i, steps[i])} className="rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:focus-visible:ring-white" aria-label={typeof steps[i].title === 'string' ? (steps[i].title as string) : `Paso ${i + 1}`}>
+      <BotonLibre
+        type="button"
+        onClick={() => onStepClick(i, steps[i])}
+        className="rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:focus-visible:ring-white"
+        aria-label={typeof steps[i].title === 'string' ? (steps[i].title as string) : `Paso ${i + 1}`}
+      >
         {hijo}
       </BotonLibre>
     ) : (
@@ -121,8 +119,17 @@ export const Stepper: React.FC<StepperProps> = ({
           const ultimo = i === steps.length - 1;
           const lineaHecha = estados[i] === 'done' && estados[i + 1] !== 'pending';
           return (
-            <li key={s.id} className={`relative flex gap-4 ${ultimo ? '' : 'pb-6'}`} aria-current={estados[i] === 'current' ? 'step' : undefined}>
-              {!ultimo && <span className={`absolute left-[13px] top-7 bottom-0 w-0.5 rounded-full ${lineaHecha ? c.linea : c.lineaPend}`} aria-hidden="true" />}
+            <li
+              key={s.id}
+              className={`relative flex gap-4 ${ultimo ? '' : 'pb-6'}`}
+              aria-current={estados[i] === 'current' ? 'step' : undefined}
+            >
+              {!ultimo && (
+                <span
+                  className={`absolute left-[13px] top-7 bottom-0 w-0.5 rounded-full ${lineaHecha ? c.linea : c.lineaPend}`}
+                  aria-hidden="true"
+                />
+              )}
               {envolver(i, <Nodo i={i} />)}
               <div className="min-w-0 flex-1 pt-0.5">
                 {(s.title || s.meta) && (
@@ -147,10 +154,19 @@ export const Stepper: React.FC<StepperProps> = ({
         const ultimo = i === steps.length - 1;
         const lineaHecha = estados[i] === 'done' && estados[i + 1] !== 'pending';
         return (
-          <li key={s.id} className={`flex flex-col ${ultimo ? '' : 'flex-1'}`} aria-current={estados[i] === 'current' ? 'step' : undefined}>
+          <li
+            key={s.id}
+            className={`flex flex-col ${ultimo ? '' : 'flex-1'}`}
+            aria-current={estados[i] === 'current' ? 'step' : undefined}
+          >
             <div className="flex items-center">
               {envolver(i, <Nodo i={i} />)}
-              {!ultimo && <span className={`mx-1 h-1 flex-1 rounded-full transition-colors duration-500 ${lineaHecha ? c.linea : c.lineaPend}`} aria-hidden="true" />}
+              {!ultimo && (
+                <span
+                  className={`mx-1 h-1 flex-1 rounded-full transition-colors duration-500 ${lineaHecha ? c.linea : c.lineaPend}`}
+                  aria-hidden="true"
+                />
+              )}
             </div>
             {(s.title || s.description) && (
               <div className="mt-2 max-w-[9rem]">

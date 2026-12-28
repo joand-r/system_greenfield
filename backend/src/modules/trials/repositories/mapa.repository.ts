@@ -6,7 +6,6 @@ import { CampaniaDto, FaseDto, LoteDto } from '../dto/trials.dto';
 export class MapaRepository {
   constructor(private readonly db: DatabaseService) {}
 
-  // ───────────── Campañas ─────────────
   async campanias() {
     const r = await this.db.query(
       `SELECT id, nombre, ciclo, anio, to_char(fecha_inicio, 'YYYY-MM-DD') AS fecha_inicio, to_char(fecha_fin, 'YYYY-MM-DD') AS fecha_fin, estado FROM trials.campania ORDER BY (estado = 'ACTIVA') DESC, anio DESC, ciclo DESC`,
@@ -30,7 +29,6 @@ export class MapaRepository {
     return r.rows[0] || null;
   }
 
-  /** Activa una campaña y cierra la que estaba vigente (solo una a la vez) */
   async activarCampania(id: number) {
     const client = await this.db.getPool().connect();
     try {
@@ -57,8 +55,6 @@ export class MapaRepository {
     return r.rows[0]?.id ?? null;
   }
 
-  // ───────────── Centers ─────────────
-  /** Centers con su imagen y cuántos lotes / parcelas tienen */
   async centers() {
     const r = await this.db.query(`
       SELECT l.id, l.nombre, l.inicial, c.zona, c.superficie_ha::float AS superficie_ha, c.suelo,
@@ -89,7 +85,6 @@ export class MapaRepository {
     return (r.rowCount ?? 0) > 0;
   }
 
-  // ───────────── Mapa: lotes con fases y ocupación en una campaña ─────────────
   async lotes(centerId: number, campaniaId: number | null) {
     const r = await this.db.query(
       `SELECT l.id, l.center_id, l.numero, l.nombre, l.n_franjas, l.n_columnas, l.eje_franjas, l.contorno,
@@ -104,7 +99,6 @@ export class MapaRepository {
     return r.rows;
   }
 
-  // ───────────── Lote: detalle y parcelas ─────────────
   async lote(id: number) {
     const r = await this.db.query(
       `SELECT id, center_id, numero, nombre, n_franjas, n_columnas, eje_franjas, contorno, superficie_ha::float AS superficie_ha, estado
@@ -114,13 +108,20 @@ export class MapaRepository {
     return r.rows[0] || null;
   }
 
-  // ───────────── Edición (administrador) ─────────────
   async crearLote(centerId: number, dto: LoteDto) {
     const r = await this.db.query(
       `INSERT INTO trials.lote (center_id, numero, nombre, n_franjas, n_columnas, eje_franjas, contorno, superficie_ha)
        VALUES ($1, $2, $3, $4, COALESCE($5, 4), COALESCE($6, 'X'), $7::jsonb, $8) RETURNING id`,
-      [centerId, dto.numero, dto.nombre?.trim() || null, dto.n_franjas, dto.n_columnas ?? null, dto.eje_franjas ?? null,
-        JSON.stringify(dto.contorno), dto.superficie_ha ?? null],
+      [
+        centerId,
+        dto.numero,
+        dto.nombre?.trim() || null,
+        dto.n_franjas,
+        dto.n_columnas ?? null,
+        dto.eje_franjas ?? null,
+        JSON.stringify(dto.contorno),
+        dto.superficie_ha ?? null,
+      ],
     );
     return this.lote(r.rows[0].id);
   }
@@ -130,8 +131,17 @@ export class MapaRepository {
       `UPDATE trials.lote SET numero = $1, nombre = $2, n_franjas = $3, n_columnas = COALESCE($4, n_columnas),
               eje_franjas = COALESCE($5, eje_franjas), contorno = $6::jsonb, superficie_ha = $7, estado = COALESCE($8, estado)
         WHERE id = $9 RETURNING id`,
-      [dto.numero, dto.nombre?.trim() || null, dto.n_franjas, dto.n_columnas ?? null, dto.eje_franjas ?? null,
-        JSON.stringify(dto.contorno), dto.superficie_ha ?? null, dto.estado ?? null, id],
+      [
+        dto.numero,
+        dto.nombre?.trim() || null,
+        dto.n_franjas,
+        dto.n_columnas ?? null,
+        dto.eje_franjas ?? null,
+        JSON.stringify(dto.contorno),
+        dto.superficie_ha ?? null,
+        dto.estado ?? null,
+        id,
+      ],
     );
     return r.rows[0] ? this.lote(id) : null;
   }
@@ -145,7 +155,15 @@ export class MapaRepository {
     const r = await this.db.query(
       `INSERT INTO trials.lote_fase (campania_id, lote_id, nombre, franja_desde, franja_hasta, uso, nota)
        VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
-      [dto.campania_id, loteId, dto.nombre.trim(), dto.franja_desde, dto.franja_hasta, dto.uso, dto.nota?.trim() || null],
+      [
+        dto.campania_id,
+        loteId,
+        dto.nombre.trim(),
+        dto.franja_desde,
+        dto.franja_hasta,
+        dto.uso,
+        dto.nota?.trim() || null,
+      ],
     );
     return r.rows[0];
   }
@@ -164,7 +182,6 @@ export class MapaRepository {
     return (r.rowCount ?? 0) > 0;
   }
 
-  /** Copia las fases de una campaña a otra (para no armarlas de cero cada campaña) */
   async copiarFases(loteId: number, desdeCampania: number, haciaCampania: number) {
     const r = await this.db.query(
       `INSERT INTO trials.lote_fase (campania_id, lote_id, nombre, franja_desde, franja_hasta, uso, nota)

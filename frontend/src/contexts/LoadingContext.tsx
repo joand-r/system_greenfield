@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, ReactNode } from "react";
+import { createContext, useContext, useState, ReactNode } from 'react';
 
 interface LoadingContextType {
   isLoading: boolean;
@@ -29,7 +29,7 @@ export const LoadingProvider = ({ children }: { children: ReactNode }) => {
 export const useLoading = () => {
   const context = useContext(LoadingContext);
   if (context === undefined) {
-    throw new Error("useLoading debe ser usado dentro de un LoadingProvider");
+    throw new Error('useLoading debe ser usado dentro de un LoadingProvider');
   }
   return context;
 };

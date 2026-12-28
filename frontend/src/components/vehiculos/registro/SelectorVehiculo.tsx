@@ -3,23 +3,26 @@ import { VscClose, VscSearch } from 'react-icons/vsc';
 import { vehiculoService } from '../../../services/vehiculos/vehiculos.service';
 import { useDebounce } from '../../../hooks/useDebounce';
 import { SITUACION_VEHICULO } from '../tipos';
-import type { VehiculoControl } from '../types';
+import type { VehiculoControl } from '../types';
+
 import { BotonIcono } from '../../ui/Boton';
 import { BotonTarjeta } from '../../ui/Controles';
 
 interface Props {
   value: VehiculoControl | null;
   onChange: (v: VehiculoControl | null) => void;
-  /** Muestra solo los vehículos que cumplen (p. ej. los disponibles para un acta) */
   filtro?: (v: VehiculoControl) => boolean;
-  /** Texto cuando la búsqueda no encuentra ninguno */
   textoVacio?: string;
-  /** Aclaración bajo el buscador */
   ayuda?: string;
 }
 
-/** Busca un vehículo por placa, código o modelo (no carga toda la flota). */
-export const SelectorVehiculo: React.FC<Props> = ({ value, onChange, filtro, textoVacio = 'No hay vehículos con esa búsqueda.', ayuda }) => {
+export const SelectorVehiculo: React.FC<Props> = ({
+  value,
+  onChange,
+  filtro,
+  textoVacio = 'No hay vehículos con esa búsqueda.',
+  ayuda,
+}) => {
   const [q, setQ] = useState('');
   const [resultados, setResultados] = useState<VehiculoControl[]>([]);
   const [buscando, setBuscando] = useState(false);
@@ -48,10 +51,14 @@ export const SelectorVehiculo: React.FC<Props> = ({ value, onChange, filtro, tex
       <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 dark:border-white/20 dark:bg-white/5">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md bg-black px-2 py-0.5 font-mono text-xs font-bold tracking-wider text-white dark:bg-white dark:text-black">{value.placa}</span>
+            <span className="rounded-md bg-black px-2 py-0.5 font-mono text-xs font-bold tracking-wider text-white dark:bg-white dark:text-black">
+              {value.placa}
+            </span>
             <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${sit.clase}`}>{sit.label}</span>
           </div>
-          <p className="mt-1.5 truncate text-sm font-bold text-black dark:text-white">{value.comercial_actual ? `Asignado: ${value.comercial_actual}` : 'Sin asignar'}</p>
+          <p className="mt-1.5 truncate text-sm font-bold text-black dark:text-white">
+            {value.comercial_actual ? `Asignado: ${value.comercial_actual}` : 'Sin asignar'}
+          </p>
           <p className="text-[11px] text-body-color dark:text-body-color-dark">
             Último kilometraje: <b>{value.kilometraje_actual.toLocaleString('es-BO')} km</b>
           </p>
@@ -66,7 +73,14 @@ export const SelectorVehiculo: React.FC<Props> = ({ value, onChange, filtro, tex
   return (
     <div className="relative">
       <VscSearch className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-body-color" />
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Busca por placa, código o modelo…" className="campo pl-11" autoComplete="off" />
+      <input
+        aria-label="Busca por placa, código o modelo…"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Busca por placa, código o modelo…"
+        className="campo pl-11"
+        autoComplete="off"
+      />
       {q.trim() && (
         <div className="tarjeta absolute z-20 mt-2 max-h-64 w-full overflow-y-auto p-1">
           {buscando ? (
@@ -75,7 +89,9 @@ export const SelectorVehiculo: React.FC<Props> = ({ value, onChange, filtro, tex
             <p className="px-4 py-3 text-xs text-body-color dark:text-body-color-dark">{textoVacio}</p>
           ) : (
             resultados.map((v) => (
-              <BotonTarjeta variante="fila" className="flex items-center justify-between gap-3 px-4 py-2.5"
+              <BotonTarjeta
+                variante="fila"
+                className="flex items-center justify-between gap-3 px-4 py-2.5"
                 key={v.id}
                 type="button"
                 onClick={() => {
@@ -85,9 +101,13 @@ export const SelectorVehiculo: React.FC<Props> = ({ value, onChange, filtro, tex
               >
                 <span>
                   <span className="font-mono text-xs font-bold text-black dark:text-white">{v.placa}</span>
-                  <span className="ml-2 text-xs text-body-color dark:text-body-color-dark">{v.comercial_actual || 'Sin asignar'}</span>
+                  <span className="ml-2 text-xs text-body-color dark:text-body-color-dark">
+                    {v.comercial_actual || 'Sin asignar'}
+                  </span>
                 </span>
-                <span className="text-[11px] text-body-color dark:text-body-color-dark">{v.kilometraje_actual.toLocaleString('es-BO')} km</span>
+                <span className="text-[11px] text-body-color dark:text-body-color-dark">
+                  {v.kilometraje_actual.toLocaleString('es-BO')} km
+                </span>
               </BotonTarjeta>
             ))
           )}

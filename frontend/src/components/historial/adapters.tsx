@@ -3,11 +3,6 @@ import { Movimiento } from '../../services/activos/movimiento.service';
 import { HistorialItem } from './HistorialTimeline';
 import { DetalleEventoLinea } from './DetalleEventoLinea';
 
-/**
- * Adaptadores: convierten los datos de cada módulo al formato común `HistorialItem`.
- * Para historiales nuevos (vehículos, personal...) basta agregar aquí otra función.
- */
-
 export const TITULOS_EVENTO_LINEA: Record<string, string> = {
   ASIGNACION: 'Asignación',
   ACTIVACION: 'Activación',
@@ -44,15 +39,26 @@ export const claseBadgeEvento = (evento: string): string => {
   }
 };
 
-/** Resumen de una línea para la vista de tabla */
 const resumenEventoLinea = (h: HistorialLinea): string => {
   const partes: string[] = [];
   if (h.personal_nuevo_nombre || h.personal_anterior_nombre)
-    partes.push(h.personal_anterior_nombre && h.personal_nuevo_nombre && h.personal_anterior_nombre !== h.personal_nuevo_nombre ? `${h.personal_anterior_nombre} ➜ ${h.personal_nuevo_nombre}` : h.personal_nuevo_nombre || h.personal_anterior_nombre || '');
+    partes.push(
+      h.personal_anterior_nombre && h.personal_nuevo_nombre && h.personal_anterior_nombre !== h.personal_nuevo_nombre
+        ? `${h.personal_anterior_nombre} ➜ ${h.personal_nuevo_nombre}`
+        : h.personal_nuevo_nombre || h.personal_anterior_nombre || '',
+    );
   if (h.plan_nuevo_nombre || h.plan_anterior_nombre)
-    partes.push(h.plan_anterior_nombre && h.plan_nuevo_nombre && h.plan_anterior_nombre !== h.plan_nuevo_nombre ? `${h.plan_anterior_nombre} ➜ ${h.plan_nuevo_nombre}` : h.plan_nuevo_nombre || h.plan_anterior_nombre || '');
+    partes.push(
+      h.plan_anterior_nombre && h.plan_nuevo_nombre && h.plan_anterior_nombre !== h.plan_nuevo_nombre
+        ? `${h.plan_anterior_nombre} ➜ ${h.plan_nuevo_nombre}`
+        : h.plan_nuevo_nombre || h.plan_anterior_nombre || '',
+    );
   if (h.activo_nuevo_codigo || h.activo_anterior_codigo)
-    partes.push(h.activo_anterior_codigo && h.activo_nuevo_codigo && h.activo_anterior_codigo !== h.activo_nuevo_codigo ? `${h.activo_anterior_codigo} ➜ ${h.activo_nuevo_codigo}` : h.activo_nuevo_codigo || h.activo_anterior_codigo || '');
+    partes.push(
+      h.activo_anterior_codigo && h.activo_nuevo_codigo && h.activo_anterior_codigo !== h.activo_nuevo_codigo
+        ? `${h.activo_anterior_codigo} ➜ ${h.activo_nuevo_codigo}`
+        : h.activo_nuevo_codigo || h.activo_anterior_codigo || '',
+    );
   return partes.filter(Boolean).join(' · ') || h.motivo || '';
 };
 
@@ -79,10 +85,12 @@ export const movimientoToItem = (m: Movimiento): HistorialItem => {
     usuario: m.responsable,
     estado: baja ? 'error' : undefined,
     descripcion: `${m.lugar_origen_nombre || 'Origen'} ➜ ${destino}`,
-    detalle: m.motivo || m.observaciones ? <p className="text-xs text-body-color dark:text-body-color-dark">{m.motivo || m.observaciones}</p> : undefined,
+    detalle:
+      m.motivo || m.observaciones ? (
+        <p className="text-xs text-body-color dark:text-body-color-dark">{m.motivo || m.observaciones}</p>
+      ) : undefined,
   };
 };
 
-/** Ordena del más reciente al más antiguo */
 export const ordenarPorFechaDesc = <T extends { fecha?: string | Date | null }>(items: T[]): T[] =>
   [...items].sort((a, b) => new Date(b.fecha || 0).getTime() - new Date(a.fecha || 0).getTime());

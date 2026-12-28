@@ -39,13 +39,10 @@ export const SEGMENTOS: Segmento[] = [
   },
 ];
 
-export const getSegmento = (key?: string): Segmento | undefined => SEGMENTOS.find((s) => s.key === (key as SegmentoKey));
+export const getSegmento = (key?: string): Segmento | undefined =>
+  SEGMENTOS.find((s) => s.key === (key as SegmentoKey));
 
-export const norm = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '');
+export const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 export const claseEstado = (estado?: string | null) => {
   switch ((estado || '').toUpperCase()) {
@@ -67,7 +64,6 @@ export const claseEstado = (estado?: string | null) => {
   }
 };
 
-/** Estado sobre una superficie normal (tarjeta sin foto): legible en modo claro y oscuro */
 export const claseEstadoSuperficie = (estado?: string | null) => {
   switch ((estado || '').toUpperCase()) {
     case 'DISPONIBLE':

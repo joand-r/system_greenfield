@@ -78,37 +78,36 @@ export const ModalDetalleActivo: React.FC<ModalDetalleActivoProps> = ({
   return (
     <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto font-fruitela">
       <div className="relative w-full max-w-2xl max-h-[90vh] flex flex-col rounded-3xl bg-white dark:bg-gray-dark shadow-2xl border border-black/10 dark:border-white/10 overflow-hidden my-auto animate-scaleIn">
-        {/* Header */}
         <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 px-6 py-4 shrink-0 bg-gray-50/50 dark:bg-white/5">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary shrink-0">
               <VscInfo className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-black dark:text-white leading-tight">
-                Detalle del Activo
-              </h3>
-              <p className="text-xs font-mono text-gray-500 dark:text-gray-400">
-                Código: {activo.codigo}
-              </p>
+              <h3 className="text-base font-bold text-black dark:text-white leading-tight">Detalle del Activo</h3>
+              <p className="text-xs font-mono text-gray-500 dark:text-gray-400">Código: {activo.codigo}</p>
             </div>
           </div>
-          <BotonIcono
-            onClick={onClose}
-            etiqueta="Cerrar"
-          >
+          <BotonIcono onClick={onClose} etiqueta="Cerrar">
             <VscClose className="h-5 w-5" />
           </BotonIcono>
         </div>
 
-        {/* Content */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5 text-xs">
-          {/* Imagen */}
           {activo.imagen && (
             <div className="flex justify-center">
               <div
                 className="relative group cursor-zoom-in w-full max-h-64 overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700 bg-black/5 dark:bg-white/5"
                 onClick={onVerImagenFullscreen}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onVerImagenFullscreen?.();
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+                aria-label="Ver imagen en pantalla completa"
                 title="Clic para ver en pantalla completa"
               >
                 <img
@@ -126,7 +125,6 @@ export const ModalDetalleActivo: React.FC<ModalDetalleActivoProps> = ({
             </div>
           )}
 
-          {/* SECCIÓN DESTACADA: Lugar y Estado */}
           <div className="rounded-xl border border-primary/20 bg-primary/5 dark:bg-primary/10 p-4">
             <h4 className="text-[11px] font-bold uppercase tracking-wider text-primary mb-3">Ubicación y Estado</h4>
             <div className="grid grid-cols-2 gap-4">
@@ -140,7 +138,9 @@ export const ModalDetalleActivo: React.FC<ModalDetalleActivoProps> = ({
               <div>
                 <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">Estado</p>
                 {activo.estado ? (
-                  <span className={`inline-flex items-center rounded-xl px-3 py-1 text-xs font-bold ${getColorEstado(activo.estado)}`}>
+                  <span
+                    className={`inline-flex items-center rounded-xl px-3 py-1 text-xs font-bold ${getColorEstado(activo.estado)}`}
+                  >
                     {getNombreEstadoActivo(activo.estado)}
                   </span>
                 ) : (
@@ -150,9 +150,10 @@ export const ModalDetalleActivo: React.FC<ModalDetalleActivoProps> = ({
             </div>
           </div>
 
-          {/* SECCIÓN: Identificación */}
           <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/30 p-4">
-            <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">Identificación</h4>
+            <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">
+              Identificación
+            </h4>
             <div className="grid grid-cols-2 gap-x-6 gap-y-3">
               <div>
                 <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">Código</p>
@@ -170,22 +171,29 @@ export const ModalDetalleActivo: React.FC<ModalDetalleActivoProps> = ({
               </div>
               <div>
                 <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">Clasificación</p>
-                <span className={`mt-0.5 inline-flex items-center rounded-xl px-2.5 py-0.5 text-xs font-bold border ${getColorClasificacion(activo.clasificacion)}`}>
+                <span
+                  className={`mt-0.5 inline-flex items-center rounded-xl px-2.5 py-0.5 text-xs font-bold border ${getColorClasificacion(activo.clasificacion)}`}
+                >
                   {getNombreClasificacion(activo.clasificacion)}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* SECCIÓN: Adquisición */}
           <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/30 p-4">
-            <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">Adquisición</h4>
+            <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">
+              Adquisición
+            </h4>
             <div className="grid grid-cols-2 gap-x-6 gap-y-3">
               <div>
                 <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">Fecha de Adquisición</p>
                 <p className="text-xs font-medium text-black dark:text-white mt-0.5">
                   {activo.fecha_adquision
-                    ? new Date(activo.fecha_adquision).toLocaleDateString('es-PE', { day: '2-digit', month: 'long', year: 'numeric' })
+                    ? new Date(activo.fecha_adquision).toLocaleDateString('es-PE', {
+                        day: '2-digit',
+                        month: 'long',
+                        year: 'numeric',
+                      })
                     : 'N/A'}
                 </p>
               </div>
@@ -203,7 +211,9 @@ export const ModalDetalleActivo: React.FC<ModalDetalleActivoProps> = ({
               </div>
               <div>
                 <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">Nro. Constancia</p>
-                <p className="text-xs font-medium text-black dark:text-white mt-0.5">{activo.nro_constancia || 'N/A'}</p>
+                <p className="text-xs font-medium text-black dark:text-white mt-0.5">
+                  {activo.nro_constancia || 'N/A'}
+                </p>
               </div>
               <div>
                 <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">Marca</p>
@@ -211,29 +221,33 @@ export const ModalDetalleActivo: React.FC<ModalDetalleActivoProps> = ({
               </div>
               <div>
                 <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">Proveedor</p>
-                <p className="text-xs font-medium text-black dark:text-white mt-0.5">{activo.proveedor_nombre || 'N/A'}</p>
+                <p className="text-xs font-medium text-black dark:text-white mt-0.5">
+                  {activo.proveedor_nombre || 'N/A'}
+                </p>
               </div>
             </div>
           </div>
 
-          {/* SECCIÓN: Descripción */}
           {activo.descripcion && (
             <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/30 p-4">
-              <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Descripción</h4>
+              <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">
+                Descripción
+              </h4>
               <p className="text-xs text-black dark:text-white leading-relaxed">{activo.descripcion}</p>
             </div>
           )}
 
-          {/* SECCIÓN: Datos Específicos */}
-          {activo.datos_especificos && (
+          {activo.datos_especificos &&
             (() => {
-              const entradas = Object.entries(activo.datos_especificos as Record<string, any>).filter(
-                ([key, value]) => key !== 'activo_id' && value !== null && value !== undefined && value !== ''
+              const entradas = Object.entries(activo.datos_especificos as unknown as Record<string, unknown>).filter(
+                ([key, value]) => key !== 'activo_id' && value !== null && value !== undefined && value !== '',
               );
               if (entradas.length === 0) return null;
               return (
                 <div className="rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-900/20 p-4">
-                  <h4 className="text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-3">Datos Técnicos</h4>
+                  <h4 className="text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-3">
+                    Datos Técnicos
+                  </h4>
                   <div className="grid grid-cols-2 gap-x-6 gap-y-3">
                     {entradas.map(([key, value]) => (
                       <div key={key}>
@@ -246,31 +260,21 @@ export const ModalDetalleActivo: React.FC<ModalDetalleActivoProps> = ({
                   </div>
                 </div>
               );
-            })()
-          )}
+            })()}
 
-          {/* SECCIÓN: Historial */}
           <HistorialActivo activoId={activo.id} />
         </div>
 
-        {/* Footer */}
         <div className="flex justify-between items-center border-t border-gray-200 dark:border-gray-700 px-6 py-4 shrink-0 bg-gray-50/50 dark:bg-white/5">
           <p className="text-xs text-gray-400 dark:text-gray-500 font-mono">ID: #{activo.id}</p>
           <div className="flex gap-2.5">
             {onEditar && !['TRANSFERIR', 'VENDIDO', 'DONADO', 'DANADO'].includes(activo.estado || '') && (
-              <Boton
-                type="button"
-                onClick={onEditar}
-                variante="aviso"
-              >
+              <Boton type="button" onClick={onEditar} variante="aviso">
                 <VscEdit className="w-4 h-4" />
                 Editar Activo
               </Boton>
             )}
-            <Boton
-              type="button"
-              onClick={onClose}
-            >
+            <Boton type="button" onClick={onClose}>
               Cerrar
             </Boton>
           </div>

@@ -1,12 +1,11 @@
+import type { Fila } from '@/database/fila';
 import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '@/database/database.service';
 
-/** Configuración de cada catálogo: tabla, columnas editables y dónde se usa (para impedir borrados). */
 export interface CatalogoConfig {
   tabla: 'accesorio' | 'tipo_mantenimiento' | 'taller';
   columnas: string[];
   orden: string;
-  /** tabla y columna que referencian al catálogo */
   usadoEn: { tabla: string; columna: string }[];
 }
 
@@ -31,23 +30,23 @@ export const CATALOGOS: Record<string, CatalogoConfig> = {
   },
 };
 
-/** Acceso a datos común de los 3 catálogos de Control Vehicular (id, nombre, estado, detalle…). */
 @Injectable()
 export class CatalogoVehiculoRepository {
   constructor(private readonly db: DatabaseService) {}
 
-  async findAll(c: CatalogoConfig, soloActivos = false): Promise<any[]> {
+  async findAll(c: CatalogoConfig, soloActivos = false): Promise<Fila[]> {
     const where = soloActivos ? `WHERE estado = 'ACTIVO'` : '';
     const r = await this.db.query(`SELECT * FROM ${c.tabla} ${where} ORDER BY ${c.orden}`);
     return r.rows;
   }
 
-  async findById(c: CatalogoConfig, id: number): Promise<any | null> {
+  async findById(c: CatalogoConfig, id: number): Promise<Fila | null> {
     const r = await this.db.query(`SELECT * FROM ${c.tabla} WHERE id = $1`, [id]);
     return r.rows[0] || null;
   }
 
-  async create(c: CatalogoConfig, datos: Record<string, any>): Promise<any> {
+  async create(c: CatalogoConfig, entrada: object): Promise<Fila> {
+    const datos = entrada as Record<string, unknown>;
     const cols = c.columnas.filter((k) => datos[k] !== undefined && datos[k] !== '');
     const vals = cols.map((k) => (typeof datos[k] === 'string' ? datos[k].trim() : datos[k]));
     const r = await this.db.query(
@@ -57,11 +56,14 @@ export class CatalogoVehiculoRepository {
     return r.rows[0];
   }
 
-  async update(c: CatalogoConfig, id: number, datos: Record<string, any>): Promise<any> {
-    // Las columnas opcionales vacías se guardan como NULL (así se puede "quitar" el tipo de vehículo)
-    const vals = c.columnas.map((k) => (typeof datos[k] === 'string' ? datos[k].trim() || null : datos[k] ?? null));
+  async update(c: CatalogoConfig, id: number, entrada: object): Promise<Fila> {
+    const datos = entrada as Record<string, unknown>;
+    const vals = c.columnas.map((k) => (typeof datos[k] === 'string' ? datos[k].trim() || null : (datos[k] ?? null)));
     const sets = c.columnas.map((k, i) => `${k} = $${i + 1}`).join(', ');
-    const r = await this.db.query(`UPDATE ${c.tabla} SET ${sets} WHERE id = $${c.columnas.length + 1} RETURNING *`, [...vals, id]);
+    const r = await this.db.query(`UPDATE ${c.tabla} SET ${sets} WHERE id = $${c.columnas.length + 1} RETURNING *`, [
+      ...vals,
+      id,
+    ]);
     return r.rows[0];
   }
 

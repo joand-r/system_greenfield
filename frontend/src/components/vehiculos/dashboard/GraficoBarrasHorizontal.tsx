@@ -3,20 +3,16 @@ import { SinDatos } from './GraficoBarras';
 
 export interface DatoFila {
   etiqueta: string;
-  /** Segunda línea pequeña bajo la etiqueta (p. ej. el nombre de la camioneta) */
   sub?: string;
   valor: number;
-  /** Texto a la derecha de la barra */
   texto: string;
 }
 
 interface Props {
   datos: DatoFila[];
-  /** Cuántas filas se muestran (las de mayor valor) */
   max?: number;
 }
 
-/** Ranking: una barra por camioneta o taller, de mayor a menor */
 export const GraficoBarrasHorizontal: React.FC<Props> = ({ datos, max = 8 }) => {
   const filas = [...datos].sort((a, b) => b.valor - a.valor).slice(0, max);
   const tope = Math.max(...filas.map((f) => f.valor), 0);
@@ -33,7 +29,10 @@ export const GraficoBarrasHorizontal: React.FC<Props> = ({ datos, max = 8 }) => 
             <span className="shrink-0 text-xs font-bold text-black dark:text-white">{f.texto}</span>
           </div>
           <div className="h-2.5 overflow-hidden rounded-full bg-gray-100 dark:bg-white/10">
-            <div className="h-full rounded-full bg-primary dark:bg-emerald-500" style={{ width: `${Math.max(2, (f.valor / tope) * 100)}%` }} />
+            <div
+              className="h-full rounded-full bg-primary dark:bg-emerald-500"
+              style={{ width: `${Math.max(2, (f.valor / tope) * 100)}%` }}
+            />
           </div>
         </li>
       ))}

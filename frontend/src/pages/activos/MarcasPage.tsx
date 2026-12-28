@@ -6,9 +6,11 @@ import { marcaService, Marca } from '../../services/activos/marca.service';
 import InfoModal from '../../components/ui/InfoModal';
 import { ModalCrearEditarMarca } from '../../components/activos/modals/ModalCrearEditarMarca';
 import { useModalState } from '../../hooks';
-import { TablaDatos, BotonFila } from '../../components/ui/TablaDatos';
-import { VscTag, VscAdd, VscEdit, VscTrash } from 'react-icons/vsc';
-import { Boton } from '../../components/ui/Boton';
+import { TablaDatos, BotonEditar, BotonEliminar } from '../../components/ui/TablaDatos';
+import { VscTag } from 'react-icons/vsc';
+
+import { BotonNuevo } from '../../components/ui/Boton';
+import { comoErrorApp } from '../../utils/errores';
 
 export const MarcasPage: React.FC = () => {
   const { showLoading, hideLoading } = useLoading();
@@ -17,12 +19,10 @@ export const MarcasPage: React.FC = () => {
   const [marcas, setMarcas] = useState<Marca[]>([]);
   const [error, setError] = useState('');
 
-  // Modales gestionados con useModalState
   const modalEdicion = useModalState<Marca>();
   const modalRegistro = useModalState();
   const modalInfo = useModalState();
 
-  // Estados de formulario
   const [datosEdicion, setDatosEdicion] = useState({
     nombre: '',
     descripcion: '',
@@ -45,7 +45,8 @@ export const MarcasPage: React.FC = () => {
     try {
       const data = await marcaService.getAll();
       setMarcas(data || []);
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       console.error('Error al cargar marcas:', err);
       setError(err.message || 'Error al cargar las marcas');
       setMarcas([]);
@@ -75,7 +76,8 @@ export const MarcasPage: React.FC = () => {
       modalRegistro.close();
       setDatosRegistro({ nombre: '', descripcion: '' });
       cargarMarcas();
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       toast.error('Error al crear', err.message || 'No se pudo crear la marca');
     } finally {
       hideLoading();
@@ -96,7 +98,8 @@ export const MarcasPage: React.FC = () => {
       toast.success('Marca actualizada', 'La marca se ha actualizado correctamente');
       modalEdicion.close();
       cargarMarcas();
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       toast.error('Error al actualizar', err.message || 'No se pudo actualizar la marca');
     } finally {
       hideLoading();
@@ -111,14 +114,7 @@ export const MarcasPage: React.FC = () => {
         descripcion="Catálogo de marcas registradas asociadas al equipamiento corporativo"
         regresarA="/admin/panel"
         meta={<>Total marcas: {marcas.length}</>}
-        acciones={
-            <Boton
-              onClick={() => modalRegistro.open()}
-            >
-              <VscAdd className="h-4 w-4" />
-              <span>Nueva Marca</span>
-            </Boton>
-        }
+        acciones={<BotonNuevo onClick={() => modalRegistro.open()}>Nueva marca</BotonNuevo>}
       />
 
       {error && (
@@ -137,18 +133,25 @@ export const MarcasPage: React.FC = () => {
         vacio="No se encontraron marcas"
         nombre="marcas"
         columnas={[
-          { titulo: 'Nombre de la Marca', render: (m) => <span className="font-bold text-primary dark:text-white">{m.nombre}</span> },
-          { titulo: 'Descripción', render: (m) => <span className="text-body-color dark:text-body-color-dark">{m.descripcion || 'Sin descripción'}</span> },
+          {
+            titulo: 'Nombre de la Marca',
+            render: (m) => <span className="font-bold text-primary dark:text-white">{m.nombre}</span>,
+          },
+          {
+            titulo: 'Descripción',
+            render: (m) => (
+              <span className="text-body-color dark:text-body-color-dark">{m.descripcion || 'Sin descripción'}</span>
+            ),
+          },
         ]}
         acciones={(m) => (
           <>
-            <BotonFila icono={VscEdit} titulo="Editar Marca" tono="aviso" onClick={() => abrirModalEditar(m)} />
-            <BotonFila icono={VscTrash} titulo="Eliminar Marca" tono="peligro" onClick={() => modalInfo.open()} />
+            <BotonEditar titulo="Editar Marca" onClick={() => abrirModalEditar(m)} />
+            <BotonEliminar titulo="Eliminar Marca" onClick={() => modalInfo.open()} />
           </>
         )}
       />
 
-      {/* Modales */}
       <ModalCrearEditarMarca
         isOpen={modalRegistro.isOpen}
         onClose={modalRegistro.close}

@@ -5,14 +5,12 @@ import { BotonRegresar } from '@/components/ui/BotonRegresar';
 import { CampoBusqueda } from '../../../components/ui/CampoBusqueda';
 import { SkeletonTarjetas } from '../../../components/ui/Skeleton';
 import { MenuNuevoEvento } from '../../../components/vehiculos';
-import { MenuReportes } from '../../../components/vehiculos/reportes';
 import type { VehiculoControl } from '../../../components/vehiculos';
 import { TabsBar, TarjetasGrid, buildItems, norm } from '../../../components/panel';
 import type { PanelData, TabItem } from '../../../components/panel';
 import { vehiculoService } from '../../../services/vehiculos/vehiculos.service';
 import { useToast } from '../../../contexts/ToastContext';
 
-/** Control Vehicular: todas las camionetas en una sola lista, filtrables por situación. Al elegir una se abre su actividad, solicitudes y reporte. */
 export const ControlVehicularPage: React.FC = () => {
   const toast = useToast();
   const navigate = useNavigate();
@@ -25,7 +23,6 @@ export const ControlVehicularPage: React.FC = () => {
     document.title = 'Control Vehicular | Panel General';
   }, []);
 
-  // Se cargan una vez y se refrescan cada minuto
   useEffect(() => {
     let vivo = true;
     const cargar = (primera: boolean) =>
@@ -43,14 +40,16 @@ export const ControlVehicularPage: React.FC = () => {
   }, []);
 
   const datos = useMemo(() => ({ vehiculos }) as unknown as PanelData, [vehiculos]);
-  const todos = useMemo(() => buildItems('vehiculos', datos, { onVehiculo: (id) => navigate(`/admin/panel/vehiculos/control/${id}`) }), [datos, navigate]);
+  const todos = useMemo(
+    () => buildItems('vehiculos', datos, { onVehiculo: (id) => navigate(`/admin/panel/vehiculos/control/${id}`) }),
+    [datos, navigate],
+  );
 
   const filtrados = useMemo(() => {
     const q = norm(busqueda.trim());
     return q ? todos.filter((i) => norm(i.texto).includes(q)) : todos;
   }, [todos, busqueda]);
 
-  // Pestañas: por situación del vehículo (lo que está haciendo ahora)
   const tabs: TabItem[] = useMemo(() => {
     const n = (f: (i: (typeof filtrados)[number]) => boolean) => filtrados.filter(f).length;
     return [
@@ -64,9 +63,9 @@ export const ControlVehicularPage: React.FC = () => {
     ];
   }, [filtrados]);
 
-  // Lista general (sin separar por modelo ni tipo): solo se filtra por la pestaña de situación
   const lista = useMemo(() => {
-    const cumple = (i: (typeof filtrados)[number]) => (tab === 'todos' ? true : tab === 'SOLICITUDES' ? !!i.aviso : tab === 'ALERTAS' ? !!i.alerta : i.categoria === tab);
+    const cumple = (i: (typeof filtrados)[number]) =>
+      tab === 'todos' ? true : tab === 'SOLICITUDES' ? !!i.aviso : tab === 'ALERTAS' ? !!i.alerta : i.categoria === tab;
     return filtrados.filter(cumple);
   }, [filtrados, tab]);
 
@@ -81,16 +80,22 @@ export const ControlVehicularPage: React.FC = () => {
           </span>
           <div>
             <h1 className="font-titulo text-2xl font-bold text-black dark:text-white">Control Vehicular</h1>
-            <p className="text-xs text-body-color dark:text-body-color-dark">Elige una camioneta para ver su actividad, solicitudes y reporte</p>
+            <p className="text-xs text-body-color dark:text-body-color-dark">
+              Elige una camioneta para ver su actividad, solicitudes y reporte
+            </p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <MenuReportes />
           <MenuNuevoEvento />
         </div>
       </div>
 
-      <CampoBusqueda tamano="grande" value={busqueda} onChange={setBusqueda} placeholder="Buscar vehículo por placa, nombre, tipo o responsable..." />
+      <CampoBusqueda
+        tamano="grande"
+        value={busqueda}
+        onChange={setBusqueda}
+        placeholder="Buscar vehículo por placa, nombre, tipo o responsable..."
+      />
 
       <section className="overflow-hidden rounded-3xl border border-stroke bg-white shadow-two dark:border-white/5 dark:bg-[#2C2C2C]">
         <div className="pt-4">
@@ -106,7 +111,11 @@ export const ControlVehicularPage: React.FC = () => {
                   {lista.length} {lista.length === 1 ? 'vehículo' : 'vehículos'}
                 </p>
               )}
-              <TarjetasGrid items={lista} icono={LiaTruckPickupSolid} vacio={busqueda.trim() ? 'No hay resultados para tu búsqueda' : 'No hay vehículos en esta vista'} />
+              <TarjetasGrid
+                items={lista}
+                icono={LiaTruckPickupSolid}
+                vacio={busqueda.trim() ? 'No hay resultados para tu búsqueda' : 'No hay vehículos en esta vista'}
+              />
             </div>
           )}
         </div>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Navigate, useParams } from 'react-router-dom';
-import { EmbebidoContext } from '../../components/ui/EmbebidoContext';
+import { EmbebidoContext } from '../../contexts/EmbebidoContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { GRUPOS_GESTION } from '../../config/gestion';
 import { PersonalPage } from '../organizacion/PersonalPage';
@@ -19,7 +19,6 @@ import { ConfiguracionPage } from '../propiedades/ConfiguracionPage';
 import { PersonalPropiedadPage } from '../propiedades/PersonalPropiedadPage';
 import { CampanasPage } from '../propiedades/CampanasPage';
 
-/** Qué pantalla se muestra a la derecha para cada sección (el slug va en la dirección) */
 const VISTAS: Record<string, () => React.ReactElement> = {
   personal: () => <PersonalPage />,
   departamentos: () => <DepartamentosPage />,
@@ -40,18 +39,14 @@ const VISTAS: Record<string, () => React.ReactElement> = {
   campanas: () => <CampanasPage />,
 };
 
-/**
- * Gestión: los CRUDs básicos de todos los módulos en una sola página.
- * A la izquierda, la lista agrupada por módulo; a la derecha, el CRUD elegido.
- */
 export const GestionPage: React.FC = () => {
   const { seccion } = useParams<{ seccion?: string }>();
   const { tienePermiso } = useAuth();
 
-  // Cada quien ve solo lo que su permiso deja
-  const grupos = GRUPOS_GESTION
-    .map((g) => ({ ...g, secciones: g.secciones.filter((s) => tienePermiso(s.permiso)) }))
-    .filter((g) => g.secciones.length > 0);
+  const grupos = GRUPOS_GESTION.map((g) => ({
+    ...g,
+    secciones: g.secciones.filter((s) => tienePermiso(s.permiso)),
+  })).filter((g) => g.secciones.length > 0);
   const todas = grupos.flatMap((g) => g.secciones);
 
   const actual = todas.find((s) => s.slug === seccion);
@@ -61,11 +56,9 @@ export const GestionPage: React.FC = () => {
 
   return (
     <div className="space-y-6 font-fruitela">
-      {/* Sin encabezado propio: cada CRUD trae el suyo. La lista de secciones está en el menú, pegada al módulo Gestión */}
       <section className="min-w-0">
         {Vista && (
           <EmbebidoContext.Provider value={true}>
-            {/* key: al cambiar de sección la pantalla empieza limpia */}
             <div key={actual!.slug}>
               <Vista />
             </div>

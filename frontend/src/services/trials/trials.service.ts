@@ -1,4 +1,5 @@
-import api from '../api';
+import api from '../http/api';
+import { datoNoNulo } from '../http/dato';
 
 export type UsoFase = 'ENSAYO' | 'COBERTURA' | 'PASTURA';
 
@@ -45,7 +46,6 @@ export interface Lote {
   n_franjas: number;
   n_columnas: number;
   eje_franjas: 'X' | 'Y';
-  /** puntos [x, y] en proporción 0..1 de la imagen */
   contorno: number[][];
   superficie_ha: number | null;
   estado: 'ACTIVO' | 'INACTIVO';
@@ -87,26 +87,27 @@ export interface CampaniaForm {
   fecha_fin?: string | null;
 }
 
-const dato = (res: any) => res.data?.data ?? res.data;
+type ResultadoId = { id?: number } | null;
 
 export const trialsService = {
-  campanias: async (): Promise<Campania[]> => dato(await api.get('/trials/campanias')) || [],
-  centers: async (): Promise<CenterTrials[]> => dato(await api.get('/trials/centers')) || [],
+  campanias: async (): Promise<Campania[]> => datoNoNulo(await api.get('/trials/campanias')) || [],
+  centers: async (): Promise<CenterTrials[]> => datoNoNulo(await api.get('/trials/centers')) || [],
   mapa: async (centerId: number, campaniaId?: number | null): Promise<MapaCenter> =>
-    dato(await api.get(`/trials/centers/${centerId}/mapa`, { params: { campania_id: campaniaId } })),
+    datoNoNulo(await api.get(`/trials/centers/${centerId}/mapa`, { params: { campania_id: campaniaId } })),
 
-  // ── Administración (permiso trials_config) ──
-  crearCampania: async (f: CampaniaForm) => dato(await api.post('/trials/campanias', f)),
-  actualizarCampania: async (id: number, f: CampaniaForm) => dato(await api.put(`/trials/campanias/${id}`, f)),
-  activarCampania: async (id: number) => dato(await api.put(`/trials/campanias/${id}/activar`, {})),
-  cerrarCampania: async (id: number) => dato(await api.put(`/trials/campanias/${id}/cerrar`, {})),
-  subirImagen: async (centerId: number, image: string) => dato(await api.put(`/trials/centers/${centerId}/imagen`, { image })),
-  crearLote: async (centerId: number, f: LoteForm) => dato(await api.post(`/trials/centers/${centerId}/lotes`, f)),
-  actualizarLote: async (id: number, f: LoteForm) => dato(await api.put(`/trials/lotes/${id}`, f)),
+  crearCampania: async (f: CampaniaForm) => datoNoNulo(await api.post('/trials/campanias', f)),
+  actualizarCampania: async (id: number, f: CampaniaForm) => datoNoNulo(await api.put(`/trials/campanias/${id}`, f)),
+  activarCampania: async (id: number) => datoNoNulo(await api.put(`/trials/campanias/${id}/activar`, {})),
+  cerrarCampania: async (id: number) => datoNoNulo(await api.put(`/trials/campanias/${id}/cerrar`, {})),
+  subirImagen: async (centerId: number, image: string) =>
+    datoNoNulo(await api.put(`/trials/centers/${centerId}/imagen`, { image })),
+  crearLote: async (centerId: number, f: LoteForm) =>
+    datoNoNulo<ResultadoId>(await api.post(`/trials/centers/${centerId}/lotes`, f)),
+  actualizarLote: async (id: number, f: LoteForm) => datoNoNulo<ResultadoId>(await api.put(`/trials/lotes/${id}`, f)),
   eliminarLote: async (id: number) => (await api.delete(`/trials/lotes/${id}`)).data,
-  crearFase: async (loteId: number, f: FaseForm) => dato(await api.post(`/trials/lotes/${loteId}/fases`, f)),
-  actualizarFase: async (id: number, f: FaseForm) => dato(await api.put(`/trials/fases/${id}`, f)),
+  crearFase: async (loteId: number, f: FaseForm) => datoNoNulo(await api.post(`/trials/lotes/${loteId}/fases`, f)),
+  actualizarFase: async (id: number, f: FaseForm) => datoNoNulo(await api.put(`/trials/fases/${id}`, f)),
   eliminarFase: async (id: number) => (await api.delete(`/trials/fases/${id}`)).data,
   copiarFases: async (loteId: number, desde: number, hacia: number) =>
-    dato(await api.post(`/trials/lotes/${loteId}/fases/copiar`, { desde, hacia })),
+    datoNoNulo<{ copiadas?: number } | null>(await api.post(`/trials/lotes/${loteId}/fases/copiar`, { desde, hacia })),
 };

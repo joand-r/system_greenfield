@@ -6,11 +6,13 @@ import ConfirmModal from '../../components/ui/ConfirmModal';
 import { TarjetaCaja } from '../../components/cajaChica/TarjetaCaja';
 import { useLoading } from '../../contexts/LoadingContext';
 import { useToast } from '../../contexts/ToastContext';
-import { reposicionService } from '../../services/cajaChica.service';
+import { reposicionService } from '../../services/cajaChica/cajaChica.service';
 import { bs, constanciaTexto, fechaCorta, periodoActual, periodoTexto } from '../../components/cajaChica/format';
 import type { Caja, Gasto, Reposicion } from '../../components/cajaChica/types';
-import { TablaDatos } from '../../components/ui/TablaDatos';
+import { TablaDatos } from '../../components/ui/TablaDatos';
+
 import { Boton } from '../../components/ui/Boton';
+import { comoErrorApp } from '../../utils/errores';
 
 const leerMonto = (t: string): number => {
   const limpio = t.trim().replace(/\s/g, '');
@@ -19,11 +21,6 @@ const leerMonto = (t: string): number => {
   return /^\d+(\.\d{1,2})?$/.test(normal) ? Number(normal) : NaN;
 };
 
-/**
- * Reposición de caja chica (uso exclusivo de Caja). A fin de mes se repone lo gastado: la caja vuelve a su fondo.
- * Ejemplo: fondo 200, se gastaron 300 (100 puso la persona) → se reponen 300 y el saldo queda en 200.
- * Caja decide el monto; por defecto se propone la suma de los gastos pendientes. Los gastos repuestos quedan cerrados.
- */
 export const ReposicionPage: React.FC = () => {
   const toast = useToast();
   const { showLoading, hideLoading } = useLoading();
@@ -42,7 +39,8 @@ export const ReposicionPage: React.FC = () => {
     try {
       const cs = await reposicionService.cajas();
       setCajas(cs);
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorApp(causa);
       setErrorCarga(e?.message || 'No se pudieron cargar las cajas');
     } finally {
       setCargando(false);
@@ -61,13 +59,16 @@ export const ReposicionPage: React.FC = () => {
       return;
     }
     try {
-      const [p, h] = await Promise.all([reposicionService.pendientes(Number(cajaId), periodo), reposicionService.historial(Number(cajaId))]);
+      const [p, h] = await Promise.all([
+        reposicionService.pendientes(Number(cajaId), periodo),
+        reposicionService.historial(Number(cajaId)),
+      ]);
       setPendientes(p);
       setHistorial(h);
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorApp(causa);
       toast.error('No se pudo cargar la caja', e?.message);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cajaId, periodo]);
 
   useEffect(() => {
@@ -75,7 +76,6 @@ export const ReposicionPage: React.FC = () => {
   }, [cargarDetalle]);
 
   const suma = useMemo(() => Math.round(pendientes.reduce((s, g) => s + g.monto, 0) * 100) / 100, [pendientes]);
-  // Al cambiar de caja o de mes se propone de nuevo la suma de los pendientes
   useEffect(() => {
     setMonto(suma > 0 ? String(suma).replace('.', ',') : '');
   }, [suma, cajaId, periodo]);
@@ -90,23 +90,40 @@ export const ReposicionPage: React.FC = () => {
     setConfirmando(false);
     showLoading('Registrando la reposición...');
     try {
-      const r = await reposicionService.reponer({ caja_id: caja.id, periodo, monto: montoNum, nota: nota.trim() || undefined });
-      toast.success('Reposición registrada', `${bs(r.monto)} · ${r.gastos_cerrados} gasto(s) cerrados · saldo ${bs(r.saldo)}`);
+      const r = await reposicionService.reponer({
+        caja_id: caja.id,
+        periodo,
+        monto: montoNum,
+        nota: nota.trim() || undefined,
+      });
+      toast.success(
+        'Reposición registrada',
+        `${bs(r.monto)} · ${r.gastos_cerrados} gasto(s) cerrados · saldo ${bs(r.saldo)}`,
+      );
       setNota('');
       await Promise.all([cargarCajas(), cargarDetalle()]);
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorApp(causa);
       toast.error('No se pudo reponer', e?.message);
     } finally {
       hideLoading();
     }
   };
 
-
   return (
     <div className="space-y-6 font-fruitela">
-      <EncabezadoPagina titulo="Reposición" descripcion="Repón las cajas chicas a fin de mes" icono={VscSync} regresarA="/admin/caja-chica" />
+      <EncabezadoPagina
+        titulo="Reposición"
+        descripcion="Repón las cajas chicas a fin de mes"
+        icono={VscSync}
+        regresarA="/admin/caja-chica"
+      />
 
-      {errorCarga && <div className="rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-xs text-red-600 dark:text-red-400">{errorCarga}</div>}
+      {errorCarga && (
+        <div className="rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-xs text-red-600 dark:text-red-400">
+          {errorCarga}
+        </div>
+      )}
 
       {cargando ? (
         <div className="tarjeta h-40 animate-pulse bg-gray-light/60 dark:bg-white/5" aria-busy="true" />
@@ -114,7 +131,12 @@ export const ReposicionPage: React.FC = () => {
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {cajas.map((c) => (
-              <TarjetaCaja key={c.id} caja={c} activa={String(c.id) === cajaId} onClick={() => setCajaId(String(c.id))} />
+              <TarjetaCaja
+                key={c.id}
+                caja={c}
+                activa={String(c.id) === cajaId}
+                onClick={() => setCajaId(String(c.id))}
+              />
             ))}
             {cajas.length === 0 && !errorCarga && <p className="text-xs text-body-color">No hay cajas activas.</p>}
           </div>
@@ -124,10 +146,17 @@ export const ReposicionPage: React.FC = () => {
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <h2 className="font-titulo text-lg font-bold text-black dark:text-white">{caja.nombre}</h2>
-                  <p className="text-xs text-body-color dark:text-body-color-dark">{caja.lugar} · {caja.responsable}</p>
+                  <p className="text-xs text-body-color dark:text-body-color-dark">
+                    {caja.lugar} · {caja.responsable}
+                  </p>
                 </div>
                 <CampoFormulario etiqueta="Reponer los gastos hasta el mes de">
-                  <input type="month" value={periodo} onChange={(e) => setPeriodo(e.target.value || periodoActual())} className="campo campo-sm" />
+                  <input
+                    type="month"
+                    value={periodo}
+                    onChange={(e) => setPeriodo(e.target.value || periodoActual())}
+                    className="campo campo-sm"
+                  />
                 </CampoFormulario>
               </div>
 
@@ -143,21 +172,60 @@ export const ReposicionPage: React.FC = () => {
                     nombre="gastos"
                     colorFila={() => 'aviso'}
                     columnas={[
-                      { titulo: 'Fecha', render: (g) => <span className="whitespace-nowrap font-semibold">{fechaCorta(g.fecha)}</span> },
+                      {
+                        titulo: 'Fecha',
+                        render: (g) => <span className="whitespace-nowrap font-semibold">{fechaCorta(g.fecha)}</span>,
+                      },
                       { titulo: 'Tipo de gasto', render: (g) => g.tipo_gasto },
-                      { titulo: 'Detalle', render: (g) => <span className="text-body-color dark:text-body-color-dark">{g.detalle}</span>, className: 'max-w-xs' },
-                      { titulo: 'Constancia', render: (g) => <span className="text-body-color dark:text-body-color-dark">{constanciaTexto(g)}</span> },
-                      { titulo: 'Aprobado por', render: (g) => <span className="text-body-color dark:text-body-color-dark">{g.aprobado_por || '—'}</span> },
-                      { titulo: 'Monto', derecha: true, render: (g) => <span className="whitespace-nowrap font-bold">{bs(g.monto)}</span> },
+                      {
+                        titulo: 'Detalle',
+                        render: (g) => <span className="text-body-color dark:text-body-color-dark">{g.detalle}</span>,
+                        className: 'max-w-xs',
+                      },
+                      {
+                        titulo: 'Constancia',
+                        render: (g) => (
+                          <span className="text-body-color dark:text-body-color-dark">{constanciaTexto(g)}</span>
+                        ),
+                      },
+                      {
+                        titulo: 'Aprobado por',
+                        render: (g) => (
+                          <span className="text-body-color dark:text-body-color-dark">{g.aprobado_por || '—'}</span>
+                        ),
+                      },
+                      {
+                        titulo: 'Monto',
+                        derecha: true,
+                        render: (g) => <span className="whitespace-nowrap font-bold">{bs(g.monto)}</span>,
+                      },
                     ]}
                   />
 
                   <div className="grid items-end gap-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
-                    <CampoFormulario etiqueta="Monto a reponer (Bs)" requerido ayuda={`Suma de los gastos pendientes: ${bs(suma)}`} error={monto && !montoValido ? 'Monto no válido' : undefined}>
-                      <input type="text" inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} className="campo font-titulo text-base font-bold" />
+                    <CampoFormulario
+                      etiqueta="Monto a reponer (Bs)"
+                      requerido
+                      ayuda={`Suma de los gastos pendientes: ${bs(suma)}`}
+                      error={monto && !montoValido ? 'Monto no válido' : undefined}
+                    >
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={monto}
+                        onChange={(e) => setMonto(e.target.value)}
+                        className="campo font-titulo text-base font-bold"
+                      />
                     </CampoFormulario>
                     <CampoFormulario etiqueta="Nota (opcional)">
-                      <input type="text" value={nota} maxLength={300} onChange={(e) => setNota(e.target.value)} placeholder="Ej: reposición de diciembre" className="campo" />
+                      <input
+                        type="text"
+                        value={nota}
+                        maxLength={300}
+                        onChange={(e) => setNota(e.target.value)}
+                        placeholder="Ej: reposición de diciembre"
+                        className="campo"
+                      />
                     </CampoFormulario>
                   </div>
 
@@ -166,7 +234,10 @@ export const ReposicionPage: React.FC = () => {
                       Saldo actual <strong className="text-black dark:text-white">{bs(caja.saldo)}</strong>
                       {saldoDespues != null && (
                         <>
-                          {' '}→ después de reponer <strong className="text-primary dark:text-white">{bs(saldoDespues)}</strong> (fondo {bs(caja.fondo)})
+                          {' '}
+                          → después de reponer{' '}
+                          <strong className="text-primary dark:text-white">{bs(saldoDespues)}</strong> (fondo{' '}
+                          {bs(caja.fondo)})
                         </>
                       )}
                     </p>
@@ -177,9 +248,10 @@ export const ReposicionPage: React.FC = () => {
                 </>
               )}
 
-              {/* Historial */}
               <div className="space-y-2">
-                <h3 className="flex items-center gap-2 text-sm font-bold text-black dark:text-white"><VscHistory className="h-4 w-4" /> Reposiciones anteriores</h3>
+                <h3 className="flex items-center gap-2 text-sm font-bold text-black dark:text-white">
+                  <VscHistory className="h-4 w-4" /> Reposiciones anteriores
+                </h3>
                 {historial.length === 0 ? (
                   <p className="text-xs text-body-color dark:text-body-color-dark">Todavía no se repuso esta caja.</p>
                 ) : (
@@ -188,7 +260,8 @@ export const ReposicionPage: React.FC = () => {
                       <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
                         <span className="font-semibold text-black dark:text-white">{periodoTexto(h.periodo)}</span>
                         <span className="text-body-color dark:text-body-color-dark">
-                          {fechaCorta(h.fecha)} · {h.gastos} gasto(s) por {bs(h.gastado)} · por {h.registrado_por_nombre}
+                          {fechaCorta(h.fecha)} · {h.gastos} gasto(s) por {bs(h.gastado)} · por{' '}
+                          {h.registrado_por_nombre}
                           {h.nota ? ` · ${h.nota}` : ''}
                         </span>
                         <span className="font-bold text-primary dark:text-white">{bs(h.monto)}</span>

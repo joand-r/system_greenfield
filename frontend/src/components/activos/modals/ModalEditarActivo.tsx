@@ -10,13 +10,12 @@ import {
 import { Lugar } from '../../../services/activos/lugar.service';
 import { Marca } from '../../../services/activos/marca.service';
 import { Proveedor } from '../../../services/activos/proveedor.service';
-import { VscClose, VscLoading, VscCloudUpload, VscTrash } from 'react-icons/vsc';
+import { VscClose, VscLoading, VscCloudUpload } from 'react-icons/vsc';
 import { SkeletonFormulario } from '../../ui/Skeleton';
 import { Boton, BotonIcono } from '../../ui/Boton';
+import { BotonEliminar } from '../../ui/TablaDatos';
 
 export interface EditActivoFormData {
-  /** Solo Maquinaria: el código lo escriben ellos y se puede corregir */
-  codigo?: string;
   nombre: string;
   clasificacion: ClasificacionActivo;
   imagen: string;
@@ -154,9 +153,7 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
 }) => {
   if (!isOpen || !activo) return null;
 
-  const handleInputChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
-  ) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
@@ -164,23 +161,16 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
   return (
     <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto font-fruitela">
       <div className="relative w-full max-w-2xl max-h-[90vh] flex flex-col rounded-3xl bg-white dark:bg-gray-dark shadow-2xl border border-black/10 dark:border-white/10 overflow-hidden my-auto animate-scaleIn">
-        {/* Header */}
         <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 px-6 py-4 shrink-0 bg-gray-50/50 dark:bg-white/5">
           <div className="flex items-center gap-3">
             <div>
               <h3 className="text-base font-bold text-black dark:text-white leading-tight">
                 Editar Activo [{activo.codigo}]
               </h3>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                {activo.nombre}
-              </p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">{activo.nombre}</p>
             </div>
           </div>
-          <BotonIcono
-            type="button"
-            onClick={onClose}
-            etiqueta="Cerrar"
-          >
+          <BotonIcono type="button" onClick={onClose} etiqueta="Cerrar">
             <VscClose className="h-5 w-5" />
           </BotonIcono>
         </div>
@@ -192,7 +182,6 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
         ) : (
           <form onSubmit={onSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
             <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4 text-xs">
-              {/* Sección Lugar y Estado */}
               <div className="rounded-xl border border-primary/20 bg-primary/5 dark:bg-primary/10 p-4">
                 <h4 className="text-[11px] font-bold uppercase tracking-wider text-primary mb-3">Ubicación y Estado</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -201,6 +190,7 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                       Lugar <span className="text-red-500">*</span>
                     </label>
                     <select
+                      aria-label="Lugar"
                       name="lugar_id"
                       value={formData.lugar_id}
                       onChange={handleInputChange}
@@ -218,6 +208,7 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                   <div>
                     <label className="block text-xs font-bold text-black dark:text-white mb-1.5">Estado</label>
                     <select
+                      aria-label="Estado"
                       name="estado"
                       value={formData.estado}
                       onChange={handleInputChange}
@@ -238,23 +229,17 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                 </div>
               </div>
 
-              {/* Sección Información Básica */}
               <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/30 p-4">
-                <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">Información Básica</h4>
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">
+                  Información Básica
+                </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
-                  {activo.tipo_activo === 'MAQUINARIA' && (
-                    <div className="sm:col-span-2">
-                      <label className="block text-xs font-bold text-black dark:text-white mb-1.5">
-                        Código del equipo <span className="text-red-500">*</span>
-                      </label>
-                      <input type="text" name="codigo" value={formData.codigo ?? ''} onChange={handleInputChange} required maxLength={50} placeholder="Ej: MQ-014" className="campo uppercase" />
-                    </div>
-                  )}
                   <div>
                     <label className="block text-xs font-bold text-black dark:text-white mb-1.5">
                       Nombre <span className="text-red-500">*</span>
                     </label>
                     <input
+                      aria-label="Nombre"
                       type="text"
                       name="nombre"
                       value={formData.nombre}
@@ -269,13 +254,16 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                       Clasificación <span className="text-red-500">*</span>
                     </label>
                     <select
+                      aria-label="Clasificación"
                       name="clasificacion"
                       value={formData.clasificacion}
                       onChange={handleInputChange}
                       className="campo"
                     >
                       {CLASIFICACIONES.map((op) => (
-                        <option key={op.valor} value={op.valor}>{op.nombre}</option>
+                        <option key={op.valor} value={op.valor}>
+                          {op.nombre}
+                        </option>
                       ))}
                     </select>
                   </div>
@@ -283,6 +271,7 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                 <div>
                   <label className="block text-xs font-bold text-black dark:text-white mb-1.5">Descripción</label>
                   <textarea
+                    aria-label="Descripción"
                     name="descripcion"
                     rows={2}
                     value={formData.descripcion}
@@ -293,13 +282,17 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                 </div>
               </div>
 
-              {/* Sección Adquisición */}
               <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/30 p-4">
-                <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">Adquisición</h4>
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">
+                  Adquisición
+                </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-black dark:text-white mb-1.5">Fecha de Adquisición</label>
+                    <label className="block text-xs font-bold text-black dark:text-white mb-1.5">
+                      Fecha de Adquisición
+                    </label>
                     <input
+                      aria-label="Fecha de Adquisición"
                       type="date"
                       name="fecha_adquision"
                       value={formData.fecha_adquision}
@@ -310,6 +303,7 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                   <div>
                     <label className="block text-xs font-bold text-black dark:text-white mb-1.5">Costo (Bs.)</label>
                     <input
+                      aria-label="Costo (Bs.)"
                       type="number"
                       step="0.01"
                       name="costo_adquision"
@@ -324,6 +318,7 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                       <div>
                         <label className="block text-xs font-bold text-black dark:text-white mb-1.5">Marca</label>
                         <select
+                          aria-label="Marca"
                           name="marca_id"
                           value={formData.marca_id}
                           onChange={handleInputChange}
@@ -340,6 +335,7 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                       <div>
                         <label className="block text-xs font-bold text-black dark:text-white mb-1.5">Proveedor</label>
                         <select
+                          aria-label="Proveedor"
                           name="proveedor_id"
                           value={formData.proveedor_id}
                           onChange={handleInputChange}
@@ -356,8 +352,11 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                     </>
                   )}
                   <div>
-                    <label className="block text-xs font-bold text-black dark:text-white mb-1.5">Tipo de Constancia</label>
+                    <label className="block text-xs font-bold text-black dark:text-white mb-1.5">
+                      Tipo de Constancia
+                    </label>
                     <select
+                      aria-label="Tipo de Constancia"
                       name="tipo_constancia"
                       value={formData.tipo_constancia}
                       onChange={handleInputChange}
@@ -372,6 +371,7 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                   <div>
                     <label className="block text-xs font-bold text-black dark:text-white mb-1.5">Nro. Constancia</label>
                     <input
+                      aria-label="Nro. Constancia"
                       type="text"
                       name="nro_constancia"
                       value={formData.nro_constancia}
@@ -383,11 +383,15 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                 </div>
               </div>
 
-              {/* Sección Imagen */}
               <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/30 p-4">
-                <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">Imagen del Activo</h4>
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">
+                  Imagen del Activo
+                </h4>
                 {!imagenPreview ? (
-                  <label htmlFor="edit-activo-img" className="flex flex-col items-center justify-center w-full h-28 border-2 border-gray-300 dark:border-gray-700 border-dashed rounded-xl cursor-pointer bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                  <label
+                    htmlFor="edit-activo-img"
+                    className="flex flex-col items-center justify-center w-full h-28 border-2 border-gray-300 dark:border-gray-700 border-dashed rounded-xl cursor-pointer bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
+                  >
                     <div className="flex flex-col items-center justify-center py-3">
                       {subiendoImagen ? (
                         <VscLoading className="w-7 h-7 text-primary animate-spin" />
@@ -398,32 +402,40 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                         </>
                       )}
                     </div>
-                    <input id="edit-activo-img" type="file" accept="image/*" onChange={onImagenChange} disabled={subiendoImagen} className="hidden" />
+                    <input
+                      id="edit-activo-img"
+                      type="file"
+                      accept="image/*"
+                      onChange={onImagenChange}
+                      disabled={subiendoImagen}
+                      className="hidden"
+                    />
                   </label>
                 ) : (
                   <div className="relative">
-                    <img src={imagenPreview} alt="preview" className="w-full h-36 object-contain rounded-xl border border-gray-200 dark:border-gray-700 bg-black/5 dark:bg-white/5" />
+                    <img
+                      src={imagenPreview}
+                      alt="preview"
+                      className="w-full h-36 object-contain rounded-xl border border-gray-200 dark:border-gray-700 bg-black/5 dark:bg-white/5"
+                    />
                     {subiendoImagen && (
                       <div className="absolute inset-0 flex flex-col items-center justify-center rounded-xl bg-black/50 text-white">
                         <VscLoading className="w-7 h-7 mb-1 animate-spin" />
                         <p className="text-xs font-semibold">Subiendo imagen...</p>
                       </div>
                     )}
-                    <BotonIcono etiqueta="Quitar imagen" tono="peligroSolido" redondo className="absolute right-2 top-2 disabled:hidden"
-                      type="button"
-                      disabled={subiendoImagen}
+                    <BotonEliminar
+                      titulo="Quitar imagen"
                       onClick={() => {
                         setImagenPreview('');
                         setFormData((p) => ({ ...p, imagen: '' }));
                       }}
-                    >
-                      <VscTrash className="w-4 h-4" />
-                    </BotonIcono>
+                      deshabilitado={subiendoImagen}
+                    />
                   </div>
                 )}
               </div>
 
-              {/* Datos Específicos */}
               {!esActivoSimple(activo.tipo_activo) && (
                 <div className="rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-900/20 p-4">
                   <h4 className="text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-3">
@@ -437,6 +449,7 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                             {k === 'capacidad_disco' ? 'Almacenamiento' : k.replace('_', ' ')}
                           </label>
                           <input
+                            aria-label={k === 'capacidad_disco' ? 'Almacenamiento' : k.replace('_', ' ')}
                             type="text"
                             value={camposEquipoTec[k]}
                             onChange={(e) => setCamposEquipoTec((p) => ({ ...p, [k]: e.target.value }))}
@@ -448,19 +461,36 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                   )}
                   {activo.tipo_activo === 'CELULAR' && (
                     <div className="grid grid-cols-2 gap-3">
-                      {(['modelo', 'procesador', 'memoria', 'capacidad_disco', 'imei_1', 'imei_2'] as const).map((k) => (
-                        <div key={k}>
-                          <label className="mb-1 block text-xs font-semibold text-gray-600 dark:text-gray-400 capitalize">
-                            {k === 'imei_1' ? 'IMEI 1 (Opcional)' : k === 'imei_2' ? 'IMEI 2 (Opcional)' : k === 'capacidad_disco' ? 'Almacenamiento' : k.replace('_', ' ')}
-                          </label>
-                          <input
-                            type="text"
-                            value={camposCelular[k]}
-                            onChange={(e) => setCamposCelular((p) => ({ ...p, [k]: e.target.value }))}
-                            className="campo"
-                          />
-                        </div>
-                      ))}
+                      {(['modelo', 'procesador', 'memoria', 'capacidad_disco', 'imei_1', 'imei_2'] as const).map(
+                        (k) => (
+                          <div key={k}>
+                            <label className="mb-1 block text-xs font-semibold text-gray-600 dark:text-gray-400 capitalize">
+                              {k === 'imei_1'
+                                ? 'IMEI 1 (Opcional)'
+                                : k === 'imei_2'
+                                  ? 'IMEI 2 (Opcional)'
+                                  : k === 'capacidad_disco'
+                                    ? 'Almacenamiento'
+                                    : k.replace('_', ' ')}
+                            </label>
+                            <input
+                              aria-label={
+                                k === 'imei_1'
+                                  ? 'IMEI 1 (Opcional)'
+                                  : k === 'imei_2'
+                                    ? 'IMEI 2 (Opcional)'
+                                    : k === 'capacidad_disco'
+                                      ? 'Almacenamiento'
+                                      : k.replace('_', ' ')
+                              }
+                              type="text"
+                              value={camposCelular[k]}
+                              onChange={(e) => setCamposCelular((p) => ({ ...p, [k]: e.target.value }))}
+                              className="campo"
+                            />
+                          </div>
+                        ),
+                      )}
                     </div>
                   )}
                   {(activo.tipo_activo === 'VEHICULO' || activo.tipo_activo === 'MAQUINARIA') && (
@@ -468,9 +498,24 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                       {(['tipo_vehiculo', 'modelo', 'anho', 'motor', 'chasis', 'color', 'placa'] as const).map((k) => (
                         <div key={k}>
                           <label className="mb-1 block text-xs font-semibold text-gray-600 dark:text-gray-400 capitalize">
-                            {k === 'anho' ? 'Año' : k === 'tipo_vehiculo' ? (activo.tipo_activo === 'MAQUINARIA' ? 'Tipo de Maquinaria' : 'Tipo de Vehículo') : k.replace(/_/g, ' ')}
+                            {k === 'anho'
+                              ? 'Año'
+                              : k === 'tipo_vehiculo'
+                                ? activo.tipo_activo === 'MAQUINARIA'
+                                  ? 'Tipo de Maquinaria'
+                                  : 'Tipo de Vehículo'
+                                : k.replace(/_/g, ' ')}
                           </label>
                           <input
+                            aria-label={
+                              k === 'anho'
+                                ? 'Año'
+                                : k === 'tipo_vehiculo'
+                                  ? activo.tipo_activo === 'MAQUINARIA'
+                                    ? 'Tipo de Maquinaria'
+                                    : 'Tipo de Vehículo'
+                                  : k.replace(/_/g, ' ')
+                            }
                             type={k === 'anho' ? 'number' : 'text'}
                             value={camposMotorizado[k]}
                             onChange={(e) => setCamposMotorizado((p) => ({ ...p, [k]: e.target.value }))}
@@ -488,6 +533,7 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                             {k.replace('_', ' ')}
                           </label>
                           <input
+                            aria-label={k.replace('_', ' ')}
                             type={k === 'area' ? 'number' : 'text'}
                             value={camposTerreno[k]}
                             onChange={(e) => setCamposTerreno((p) => ({ ...p, [k]: e.target.value }))}
@@ -496,8 +542,11 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                         </div>
                       ))}
                       <div className="col-span-2">
-                        <label className="mb-1 block text-xs font-semibold text-gray-600 dark:text-gray-400">Ubicación</label>
+                        <label className="mb-1 block text-xs font-semibold text-gray-600 dark:text-gray-400">
+                          Ubicación
+                        </label>
                         <textarea
+                          aria-label="Ubicación"
                           rows={2}
                           value={camposTerreno.ubicacion}
                           onChange={(e) => setCamposTerreno((p) => ({ ...p, ubicacion: e.target.value }))}
@@ -514,6 +563,7 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                             {k.replace(/_/g, ' ')}
                           </label>
                           <input
+                            aria-label={k.replace(/_/g, ' ')}
                             type="text"
                             value={camposContenedor[k]}
                             onChange={(e) => setCamposContenedor((p) => ({ ...p, [k]: e.target.value }))}
@@ -530,6 +580,7 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                           Tipo de Equipamiento
                         </label>
                         <input
+                          aria-label="Tipo de Equipamiento"
                           type="text"
                           value={camposEquipamientoEstacion.tipo_equipamiento}
                           onChange={(e) => setCamposEquipamientoEstacion({ tipo_equipamiento: e.target.value })}
@@ -546,6 +597,7 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                           Tipo de Equipamiento
                         </label>
                         <input
+                          aria-label="Tipo de Equipamiento"
                           type="text"
                           value={camposEquipamientoVehiculo.tipo_equipamiento}
                           onChange={(e) => setCamposEquipamientoVehiculo({ tipo_equipamiento: e.target.value })}
@@ -559,23 +611,14 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
               )}
             </div>
 
-            {/* Footer */}
             <div className="flex justify-between items-center border-t border-gray-200 dark:border-gray-700 px-6 py-4 shrink-0 bg-gray-50/50 dark:bg-white/5">
               <p className="text-xs text-gray-400 dark:text-gray-500 font-mono">ID: #{activo.id}</p>
               <div className="flex gap-2.5">
-                <Boton
-                  type="button"
-                  onClick={onClose}
-                  variante="secondary"
-                >
+                <Boton type="button" onClick={onClose} variante="secondary">
                   Cancelar
                 </Boton>
-                <Boton
-                  type="submit"
-                  cargando={subiendoImagen}
-                  className="disabled:opacity-60"
-                >
-                  {subiendoImagen ? 'Subiendo imagen...' : 'Guardar Cambios'}
+                <Boton type="submit" cargando={subiendoImagen} className="disabled:opacity-60">
+                  {subiendoImagen ? 'Subiendo imagen...' : 'Guardar'}
                 </Boton>
               </div>
             </div>

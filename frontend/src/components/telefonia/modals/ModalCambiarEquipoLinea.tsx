@@ -1,6 +1,7 @@
 import React from 'react';
 import { Linea, CelularLinea } from '../../../services/telefonia/linea.service';
-import { VscDeviceMobile, VscClose, VscAdd } from 'react-icons/vsc';
+import { VscDeviceMobile, VscClose, VscAdd } from 'react-icons/vsc';
+
 import { Boton, BotonIcono } from '../../ui/Boton';
 import { BotonLink } from '../../ui/Controles';
 
@@ -38,7 +39,6 @@ export const ModalCambiarEquipoLinea: React.FC<ModalCambiarEquipoLineaProps> = (
   return (
     <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto font-fruitela">
       <div className="w-full max-w-lg max-h-[90vh] flex flex-col rounded-3xl bg-white dark:bg-gray-dark border border-black/10 dark:border-white/10 shadow-2xl overflow-hidden my-auto animate-scaleIn">
-        {/* Header */}
         <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 px-6 py-4 shrink-0 bg-gray-50/50 dark:bg-white/5">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 shrink-0">
@@ -53,23 +53,15 @@ export const ModalCambiarEquipoLinea: React.FC<ModalCambiarEquipoLineaProps> = (
               </p>
             </div>
           </div>
-          <BotonIcono
-            type="button"
-            onClick={onClose}
-            etiqueta="Cerrar"
-          >
+          <BotonIcono type="button" onClick={onClose} etiqueta="Cerrar">
             <VscClose className="w-5 h-5" />
           </BotonIcono>
         </div>
 
-        {/* Form */}
         <form onSubmit={onSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
           <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 text-xs">
-            {/* Equipo Actual Asignado */}
             <div className="rounded-xl border border-black/5 dark:border-white/5 bg-gray-50/50 dark:bg-gray-800/30 p-3.5">
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">
-                Equipo Celular Actual
-              </p>
+              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Equipo Celular Actual</p>
               {linea.celular_codigo ? (
                 <div className="flex items-center justify-between">
                   <div>
@@ -93,17 +85,13 @@ export const ModalCambiarEquipoLinea: React.FC<ModalCambiarEquipoLineaProps> = (
               )}
             </div>
 
-            {/* Selector de Nuevo Equipo */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="block text-xs font-bold text-black dark:text-white">
                   Seleccionar Nuevo Equipo Celular <span className="text-red-500">*</span>
                 </label>
                 {onCrearCelularClick && (
-                  <BotonLink tamano="xs"
-                    type="button"
-                    onClick={onCrearCelularClick}
-                  >
+                  <BotonLink tamano="xs" type="button" onClick={onCrearCelularClick}>
                     <VscAdd className="w-3.5 h-3.5" />
                     Nuevo Celular
                   </BotonLink>
@@ -111,6 +99,7 @@ export const ModalCambiarEquipoLinea: React.FC<ModalCambiarEquipoLineaProps> = (
               </div>
 
               <select
+                aria-label="Celular nuevo"
                 value={cambiarEquipoData.activo_nuevo_id}
                 onChange={(e) =>
                   setCambiarEquipoData((prev) => ({
@@ -141,17 +130,16 @@ export const ModalCambiarEquipoLinea: React.FC<ModalCambiarEquipoLineaProps> = (
                   if (isOcupado) {
                     return (
                       <option key={cel.id} value={cel.id} disabled className="text-gray-400">
-                        [{cel.codigo}] {cel.nombre} — {cel.modelo} (IMEI 1: {cel.imei_1 || 'N/A'}) — [OCUPADO ${
-                          cel.max_lineas === 2 ? '2/2 Dual SIM' : '1/1'
-                        } ${lineasTexto}]
+                        [{cel.codigo}] {cel.nombre} — {cel.modelo} (IMEI 1: {cel.imei_1 || 'N/A'}) — [OCUPADO $
+                        {cel.max_lineas === 2 ? '2/2 Dual SIM' : '1/1'} ${lineasTexto}]
                       </option>
                     );
                   }
 
                   return (
                     <option key={cel.id} value={cel.id}>
-                      {isAsignadoAEstaLinea ? '✓ ' : ''}
-                      [{cel.codigo}] {cel.nombre} — {cel.modelo} (IMEI 1: {cel.imei_1 || 'S/I'}
+                      {isAsignadoAEstaLinea ? '✓ ' : ''}[{cel.codigo}] {cel.nombre} — {cel.modelo} (IMEI 1:{' '}
+                      {cel.imei_1 || 'S/I'}
                       {cel.imei_2 ? ` | IMEI 2: ${cel.imei_2}` : ''}){' '}
                       {cel.max_lineas === 2
                         ? `[Dual SIM: ${cel.total_lineas_asignadas || (isAsignadoAEstaLinea ? 1 : 0)}/2]`
@@ -166,12 +154,12 @@ export const ModalCambiarEquipoLinea: React.FC<ModalCambiarEquipoLineaProps> = (
               </p>
             </div>
 
-            {/* Motivo del Cambio */}
             <div>
               <label className="block text-xs font-bold text-black dark:text-white mb-1.5">
                 Motivo del Cambio de Equipo <span className="text-red-500">*</span>
               </label>
               <textarea
+                aria-label="Motivo del Cambio de Equipo"
                 value={cambiarEquipoData.motivo}
                 onChange={(e) =>
                   setCambiarEquipoData((prev) => ({
@@ -187,20 +175,11 @@ export const ModalCambiarEquipoLinea: React.FC<ModalCambiarEquipoLineaProps> = (
             </div>
           </div>
 
-          {/* Footer */}
           <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-white/5 shrink-0">
-            <Boton
-              type="button"
-              onClick={onClose}
-              variante="secondary"
-            >
+            <Boton type="button" onClick={onClose} variante="secondary">
               Cancelar
             </Boton>
-            <Boton
-              type="submit"
-            >
-              Guardar Cambio de Equipo
-            </Boton>
+            <Boton type="submit">Guardar</Boton>
           </div>
         </form>
       </div>

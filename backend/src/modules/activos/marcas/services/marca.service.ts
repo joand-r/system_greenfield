@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { MarcaRepository, MarcaEntity } from '../repositories/marca.repository';
 import { CreateMarcaDto, UpdateMarcaDto } from '../dto/create-marca.dto';
+import { comoErrorPg } from '@/common/tipos/errores';
 
 @Injectable()
 export class MarcaService {
@@ -21,7 +22,8 @@ export class MarcaService {
   async crearMarca(dto: CreateMarcaDto): Promise<MarcaEntity> {
     try {
       return await this.marcaRepository.create(dto.nombre, dto.descripcion);
-    } catch (error: any) {
+    } catch (causa) {
+      const error = comoErrorPg(causa);
       if (error.code === '23505') {
         throw new BadRequestException('Ya existe una marca con ese nombre');
       }
@@ -33,7 +35,8 @@ export class MarcaService {
     await this.obtenerMarcaPorId(id);
     try {
       return await this.marcaRepository.update(id, dto.nombre, dto.descripcion);
-    } catch (error: any) {
+    } catch (causa) {
+      const error = comoErrorPg(causa);
       if (error.code === '23505') {
         throw new BadRequestException('Ya existe una marca con ese nombre');
       }

@@ -1,4 +1,4 @@
-import api from '../api';
+import api from '../http/api';
 
 export interface Movimiento {
   id: number;
@@ -46,7 +46,7 @@ export const movimientoService = {
   create: async (datos: RegistrarMovimientoDTO): Promise<Movimiento> => {
     const response = await api.post('/movimientos', datos);
     return response.data;
-  }
+  },
 };
 
 export default movimientoService;

@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '@/database/database.service';
 
-/** Cada fila es una camioneta en trámite (solicitud) o en el taller (mantenimiento abierto) */
 const FILAS_DETALLE = `
   SELECT * FROM (
     SELECT 'SOLICITUD'::TEXT AS origen, s.id AS solicitud_id, NULL::BIGINT AS actividad_id, s.activo_id, mo.placa, us.nombre AS comercial,
@@ -58,7 +57,6 @@ export class ReportesRepository {
     return (await this.db.query(FILAS_DETALLE)).rows;
   }
 
-  /** Crea o actualiza lo que completó el operador de una solicitud o de un mantenimiento */
   async guardarSeguimiento(
     destino: { solicitud_id?: number; actividad_id?: number },
     datos: { fecha_entrega_estimada: string | null; observaciones: string | null; se_quedo_en: string | null },
@@ -66,8 +64,9 @@ export class ReportesRepository {
   ) {
     const col = destino.actividad_id ? 'actividad_id' : 'solicitud_id';
     const id = destino.actividad_id ?? destino.solicitud_id;
-    const previo = (await this.db.query(`SELECT id, se_quedo_en FROM seguimiento_mantenimiento WHERE ${col} = $1`, [id])).rows[0];
-    // La fecha de "Se quedó en" se renueva solo cuando el texto cambia
+    const previo = (
+      await this.db.query(`SELECT id, se_quedo_en FROM seguimiento_mantenimiento WHERE ${col} = $1`, [id])
+    ).rows[0];
     const cambioTexto = (previo?.se_quedo_en ?? null) !== datos.se_quedo_en;
     if (previo) {
       await this.db.query(
@@ -76,7 +75,14 @@ export class ReportesRepository {
                 se_quedo_en_at = CASE WHEN $5 THEN (CASE WHEN $4::TEXT IS NULL THEN NULL ELSE CURRENT_TIMESTAMP END) ELSE se_quedo_en_at END,
                 actualizado_por = $6, updated_at = CURRENT_TIMESTAMP
           WHERE id = $1`,
-        [previo.id, datos.fecha_entrega_estimada, datos.observaciones, datos.se_quedo_en, cambioTexto, usuarioId ?? null],
+        [
+          previo.id,
+          datos.fecha_entrega_estimada,
+          datos.observaciones,
+          datos.se_quedo_en,
+          cambioTexto,
+          usuarioId ?? null,
+        ],
       );
     } else {
       await this.db.query(

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Linea } from '../../../services/telefonia/linea.service';
-import { VscWarning, VscClose } from 'react-icons/vsc';
+import { VscWarning, VscClose } from 'react-icons/vsc';
+
 import { Boton, BotonIcono } from '../../ui/Boton';
 
 interface ModalDarBajaLineaProps {
@@ -25,7 +26,6 @@ export const ModalDarBajaLinea: React.FC<ModalDarBajaLineaProps> = ({
   return (
     <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto font-fruitela">
       <div className="relative w-full max-w-md max-h-[90vh] flex flex-col rounded-3xl bg-white dark:bg-gray-dark border border-black/10 dark:border-white/10 shadow-2xl overflow-hidden my-auto animate-scaleIn">
-        {/* Header Fijo */}
         <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 px-6 py-4 shrink-0 bg-gray-50/50 dark:bg-white/5">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 shrink-0">
@@ -41,22 +41,18 @@ export const ModalDarBajaLinea: React.FC<ModalDarBajaLineaProps> = ({
             </div>
           </div>
 
-          <BotonIcono
-            type="button"
-            onClick={onClose}
-            etiqueta="Cerrar modal"
-          >
+          <BotonIcono type="button" onClick={onClose} etiqueta="Cerrar modal">
             <VscClose className="h-5 w-5" />
           </BotonIcono>
         </div>
 
-        {/* Form Body con Scroll Suave */}
         <form onSubmit={onSubmit} className="flex flex-col flex-1 overflow-hidden">
           <div className="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar text-xs">
             <div className="p-3.5 bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/50 dark:border-rose-900/30 rounded-xl text-rose-700 dark:text-rose-300">
               <p className="font-bold text-xs">Advertencia de Desactivación</p>
               <p className="mt-1 text-[11px] leading-relaxed opacity-90">
-                Esta acción marcará la línea como <strong>DE BAJA</strong>, liberará el equipo celular asociado para su reasignación y guardará el motivo en el histórico de auditoría.
+                Esta acción marcará la línea como <strong>DE BAJA</strong>, liberará el equipo celular asociado para su
+                reasignación y guardará el motivo en el histórico de auditoría.
               </p>
             </div>
 
@@ -65,11 +61,10 @@ export const ModalDarBajaLinea: React.FC<ModalDarBajaLineaProps> = ({
                 Fecha de Baja <span className="text-red-500">*</span>
               </label>
               <input
+                aria-label="Fecha de Baja"
                 type="date"
                 value={bajaData.fecha_baja}
-                onChange={(e) =>
-                  setBajaData((prev) => ({ ...prev, fecha_baja: e.target.value }))
-                }
+                onChange={(e) => setBajaData((prev) => ({ ...prev, fecha_baja: e.target.value }))}
                 required
                 className="campo"
               />
@@ -80,10 +75,9 @@ export const ModalDarBajaLinea: React.FC<ModalDarBajaLineaProps> = ({
                 Motivo de la Baja <span className="text-red-500">*</span>
               </label>
               <textarea
+                aria-label="Motivo de la Baja"
                 value={bajaData.motivo_baja}
-                onChange={(e) =>
-                  setBajaData((prev) => ({ ...prev, motivo_baja: e.target.value }))
-                }
+                onChange={(e) => setBajaData((prev) => ({ ...prev, motivo_baja: e.target.value }))}
                 required
                 placeholder="Ej: Desvinculación de personal, cancelación de contrato con operadora, extravío..."
                 rows={3}
@@ -92,20 +86,12 @@ export const ModalDarBajaLinea: React.FC<ModalDarBajaLineaProps> = ({
             </div>
           </div>
 
-          {/* Footer Fijo */}
           <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-white/5 shrink-0">
-            <Boton
-              type="button"
-              onClick={onClose}
-              variante="secondary"
-            >
+            <Boton type="button" onClick={onClose} variante="secondary">
               Cancelar
             </Boton>
-            <Boton
-              type="submit"
-              variante="danger"
-            >
-              Confirmar Baja
+            <Boton type="submit" variante="danger">
+              Confirmar baja
             </Boton>
           </div>
         </form>

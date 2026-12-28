@@ -1,5 +1,17 @@
 import {
-  BadRequestException, Body, Controller, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Post, Put, Query, Req, UseGuards,
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseIntPipe,
+  Post,
+  Put,
+  Query,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '@/common/guards/jwt-auth.guard';
 import { ModuloGuard } from '@/common/guards/modulo.guard';
@@ -7,9 +19,19 @@ import { Modulo } from '@/common/decorators/modulo.decorator';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
 import { CajaChicaService } from '../services/caja-chica.service';
 import {
-  ActivoDto, ActualizarCajaDto, ActualizarTipoGastoDto, AnularGastoDto, AprobadorDto, CajaDto, CrearGastoDto, CrearReposicionDto,
-  MontoAprobacionDto, TipoGastoDto,
+  ActivoDto,
+  ActualizarCajaDto,
+  ActualizarTipoGastoDto,
+  AnularGastoDto,
+  AprobadorDto,
+  CajaDto,
+  CrearGastoDto,
+  CrearReposicionDto,
+  MontoAprobacionDto,
+  TipoGastoDto,
 } from '../dto/caja-chica.dto';
+import { UsuarioActual } from '@/common/tipos/usuario';
+import type { Request } from 'express';
 
 const idCaja = (v?: string): number => {
   const n = Number(v);
@@ -17,10 +39,6 @@ const idCaja = (v?: string): number => {
   return n;
 };
 
-/**
- * Registrar y ver. `caja_chica` (Registrar): el responsable registra gastos y ve SOLO sus cajas.
- * `caja_ver` (Ver cajas chicas): ve TODAS las cajas, solo lectura. Ver CajaChicaService.alcance.
- */
 @Controller('caja-chica')
 @UseGuards(JwtAuthGuard, ModuloGuard)
 @Modulo('caja_chica', 'caja_ver')
@@ -28,30 +46,28 @@ export class CajaChicaController {
   constructor(private readonly servicio: CajaChicaService) {}
 
   @Get('cajas')
-  cajas(@CurrentUser() u: any) {
+  cajas(@CurrentUser() u: UsuarioActual) {
     return this.servicio.misCajas(u);
   }
 
-  /** Inicio: estadísticas de las cajas que el usuario ve (`meses` = 3, 6 o 12) */
   @Get('dashboard')
-  dashboard(@CurrentUser() u: any, @Query('meses') meses?: string) {
+  dashboard(@CurrentUser() u: UsuarioActual, @Query('meses') meses?: string) {
     return this.servicio.dashboard(u, meses);
   }
 
-  /** Tipos de gasto activos y el monto desde el cual se necesita aprobación */
   @Get('opciones')
   opciones() {
     return this.servicio.opciones();
   }
 
   @Get('cajas/:id/aprobadores')
-  aprobadores(@Param('id', ParseIntPipe) id: number, @CurrentUser() u: any) {
+  aprobadores(@Param('id', ParseIntPipe) id: number, @CurrentUser() u: UsuarioActual) {
     return this.servicio.aprobadores(u, id);
   }
 
   @Get('gastos')
   gastos(
-    @CurrentUser() u: any,
+    @CurrentUser() u: UsuarioActual,
     @Query('caja_id') cajaId: string,
     @Query('desde') desde?: string,
     @Query('hasta') hasta?: string,
@@ -63,24 +79,33 @@ export class CajaChicaController {
   @Post('gastos')
   @Modulo('caja_chica')
   @HttpCode(HttpStatus.CREATED)
-  crear(@Body() dto: CrearGastoDto, @CurrentUser() u: any, @Req() req: any) {
+  crear(@Body() dto: CrearGastoDto, @CurrentUser() u: UsuarioActual, @Req() req: Request) {
     return this.servicio.crearGasto(u, dto, req.ip);
   }
 
   @Put('gastos/:id/anular')
   @Modulo('caja_chica')
-  anular(@Param('id', ParseIntPipe) id: number, @Body() dto: AnularGastoDto, @CurrentUser() u: any, @Req() req: any) {
+  anular(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: AnularGastoDto,
+    @CurrentUser() u: UsuarioActual,
+    @Req() req: Request,
+  ) {
     return this.servicio.anularGasto(u, id, dto, req.ip);
   }
 
-  /** Rendición (formulario FOR-CON-01) de una caja: de un mes (`mes` = AAAA-MM) o de un período (`desde` / `hasta`) */
   @Get('rendicion')
-  rendicion(@CurrentUser() u: any, @Query('caja_id') cajaId: string, @Query('mes') mes?: string, @Query('desde') desde?: string, @Query('hasta') hasta?: string) {
+  rendicion(
+    @CurrentUser() u: UsuarioActual,
+    @Query('caja_id') cajaId: string,
+    @Query('mes') mes?: string,
+    @Query('desde') desde?: string,
+    @Query('hasta') hasta?: string,
+  ) {
     return this.servicio.rendicion(u, idCaja(cajaId), { mes, desde, hasta });
   }
 }
 
-/** Caja (usuario exclusivo): repone las cajas a fin de mes. Ve todas las cajas. */
 @Controller('caja-reposicion')
 @UseGuards(JwtAuthGuard, ModuloGuard)
 @Modulo('caja_reposicion')
@@ -92,7 +117,6 @@ export class CajaReposicionController {
     return this.servicio.cajasParaReponer();
   }
 
-  /** Gastos vigentes que todavía no fueron repuestos (hasta el fin del mes `periodo`, si se indica) */
   @Get('pendientes')
   pendientes(@Query('caja_id') cajaId: string, @Query('periodo') periodo?: string) {
     return this.servicio.pendientes(idCaja(cajaId), periodo);
@@ -105,12 +129,11 @@ export class CajaReposicionController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  reponer(@Body() dto: CrearReposicionDto, @CurrentUser() u: any, @Req() req: any) {
+  reponer(@Body() dto: CrearReposicionDto, @CurrentUser() u: UsuarioActual, @Req() req: Request) {
     return this.servicio.reponer(u, dto, req.ip);
   }
 }
 
-/** Gestión: cajas (lugar, responsable, fondo), sus aprobadores y los tipos de gasto */
 @Controller('caja-config')
 @UseGuards(JwtAuthGuard, ModuloGuard)
 @Modulo('caja_config')
@@ -129,23 +152,38 @@ export class CajaConfigController {
 
   @Post('cajas')
   @HttpCode(HttpStatus.CREATED)
-  crearCaja(@Body() dto: CajaDto, @CurrentUser() u: any, @Req() req: any) {
+  crearCaja(@Body() dto: CajaDto, @CurrentUser() u: UsuarioActual, @Req() req: Request) {
     return this.servicio.crearCaja(u, dto, req.ip);
   }
 
   @Put('cajas/:id')
-  actualizarCaja(@Param('id', ParseIntPipe) id: number, @Body() dto: ActualizarCajaDto, @CurrentUser() u: any, @Req() req: any) {
+  actualizarCaja(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ActualizarCajaDto,
+    @CurrentUser() u: UsuarioActual,
+    @Req() req: Request,
+  ) {
     return this.servicio.actualizarCaja(u, id, dto, req.ip);
   }
 
   @Post('cajas/:id/aprobadores')
   @HttpCode(HttpStatus.CREATED)
-  agregarAprobador(@Param('id', ParseIntPipe) id: number, @Body() dto: AprobadorDto, @CurrentUser() u: any, @Req() req: any) {
+  agregarAprobador(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: AprobadorDto,
+    @CurrentUser() u: UsuarioActual,
+    @Req() req: Request,
+  ) {
     return this.servicio.agregarAprobador(u, id, dto, req.ip);
   }
 
   @Put('aprobadores/:id')
-  fijarAprobador(@Param('id', ParseIntPipe) id: number, @Body() dto: ActivoDto, @CurrentUser() u: any, @Req() req: any) {
+  fijarAprobador(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ActivoDto,
+    @CurrentUser() u: UsuarioActual,
+    @Req() req: Request,
+  ) {
     return this.servicio.fijarAprobadorActivo(u, id, dto.activo, req.ip);
   }
 
@@ -156,12 +194,17 @@ export class CajaConfigController {
 
   @Post('tipos-gasto')
   @HttpCode(HttpStatus.CREATED)
-  crearTipo(@Body() dto: TipoGastoDto, @CurrentUser() u: any, @Req() req: any) {
+  crearTipo(@Body() dto: TipoGastoDto, @CurrentUser() u: UsuarioActual, @Req() req: Request) {
     return this.servicio.crearTipoGasto(u, dto, req.ip);
   }
 
   @Put('tipos-gasto/:id')
-  actualizarTipo(@Param('id', ParseIntPipe) id: number, @Body() dto: ActualizarTipoGastoDto, @CurrentUser() u: any, @Req() req: any) {
+  actualizarTipo(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ActualizarTipoGastoDto,
+    @CurrentUser() u: UsuarioActual,
+    @Req() req: Request,
+  ) {
     return this.servicio.actualizarTipoGasto(u, id, dto, req.ip);
   }
 
@@ -171,12 +214,11 @@ export class CajaConfigController {
   }
 
   @Put('monto-aprobacion')
-  fijarMonto(@Body() dto: MontoAprobacionDto, @CurrentUser() u: any, @Req() req: any) {
+  fijarMonto(@Body() dto: MontoAprobacionDto, @CurrentUser() u: UsuarioActual, @Req() req: Request) {
     return this.servicio.fijarMontoAprobacion(u, dto.valor, req.ip);
   }
 }
 
-/** Auxiliar contable: cajas con demasiadas reposiciones en el mes */
 @Controller('caja-alertas')
 @UseGuards(JwtAuthGuard, ModuloGuard)
 @Modulo('caja_alertas')

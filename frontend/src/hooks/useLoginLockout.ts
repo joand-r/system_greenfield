@@ -5,10 +5,6 @@ const CLAVE_BLOQUEO = 'signin_lockout_until';
 const MAX_INTENTOS = 5;
 const BLOQUEO_MS = 15 * 60 * 1000;
 
-/**
- * Bloqueo del login tras varios intentos fallidos (se guarda en localStorage).
- * `segundosRestantes` > 0 significa que el acceso está bloqueado.
- */
 export const useLoginLockout = () => {
   const [segundosRestantes, setSegundosRestantes] = useState(0);
 
@@ -30,7 +26,6 @@ export const useLoginLockout = () => {
     return () => clearInterval(id);
   }, []);
 
-  /** Registra un intento fallido. Devuelve cuántos intentos van y si quedó bloqueado. */
   const registrarFallo = useCallback(() => {
     const intentos = Number(localStorage.getItem(CLAVE_INTENTOS) || 0) + 1;
     localStorage.setItem(CLAVE_INTENTOS, String(intentos));

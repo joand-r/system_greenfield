@@ -1,18 +1,15 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { notificacionesService } from '../services/notificaciones.service';
-import { authService } from '../services/auth.service';
-import { restaurarSesionRecordada } from '../services/sesion';
+import { notificacionesService } from '../services/notificaciones/notificaciones.service';
+import { authService } from '../services/auth/auth.service';
+import { restaurarSesionRecordada } from '../services/auth/sesion';
 
 interface User {
   id: number;
   nombre: string;
   email?: string | null;
-  /** Nombre de usuario (sirve, igual que el correo, para entrar) */
   usuario?: string | null;
   rol: string;
-  /** claves de los módulos a los que puede ingresar (el Administrador entra a todos) */
   permisos?: string[];
-  /** Su clave es temporal (la generó un administrador): debe elegir una nueva antes de usar el sistema */
   debe_cambiar_clave?: boolean;
 }
 
@@ -21,11 +18,8 @@ interface AuthContextType {
   loading: boolean;
   isAuthenticated: boolean;
   isSuperAdmin: boolean;
-  /** ¿puede ingresar a este módulo? (clave de la matriz de permisos) */
   tienePermiso: (clave: string) => boolean;
-  /** vuelve a pedir al servidor los permisos del usuario */
   refrescarPermisos: () => Promise<void>;
-  /** Cambio obligatorio de la clave temporal: guarda la nueva y deja entrar al sistema */
   completarCambioClave: (nueva: string) => Promise<void>;
   login: (identificador: string, password: string, recordar?: boolean) => Promise<void>;
   logout: () => void;
@@ -73,9 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refrescarPermisos = async () => {
     try {
       setUser(await authService.getMe());
-    } catch {
-      /* si falla se conserva lo que ya hay */
-    }
+    } catch {}
   };
 
   const completarCambioClave = async (nueva: string) => {
@@ -85,8 +77,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = () => {
-    // Primero se avisa al servidor (aún hay token) para que este dispositivo deje de recibir los avisos de este usuario;
-    // si tarda más de 1.5 s se cierra igual.
     Promise.race([notificacionesService.soltarDispositivo(), new Promise((r) => setTimeout(r, 1500))]).finally(() => {
       authService.logout();
       setUser(null);

@@ -8,7 +8,6 @@ import { CreateLugarDto, UpdateLugarDto } from '../dto/create-lugar.dto';
 export class LugarRepository {
   constructor(private readonly db: DatabaseService) {}
 
-  /** Lugar + datos del center (si es CENTER) + nombre del responsable */
   private readonly SELECT_LUGAR = `
     SELECT l.*,
            c.zona, c.suelo, c.descripcion, c.responsable_id,
@@ -22,7 +21,7 @@ export class LugarRepository {
 
   async findAll(tipo?: string): Promise<LugarEntity[]> {
     let query = this.SELECT_LUGAR;
-    const params: any[] = [];
+    const params: unknown[] = [];
     if (tipo) {
       query += ' WHERE l.tipo = $1';
       params.push(tipo.toUpperCase());
@@ -42,10 +41,11 @@ export class LugarRepository {
     try {
       await client.query('BEGIN');
       const tipo = dto.tipo.toUpperCase();
-      const lugar = await client.query(
-        'INSERT INTO lugar (nombre, inicial, tipo) VALUES ($1, $2, $3) RETURNING id',
-        [dto.nombre.trim(), dto.inicial.trim().toUpperCase(), tipo],
-      );
+      const lugar = await client.query('INSERT INTO lugar (nombre, inicial, tipo) VALUES ($1, $2, $3) RETURNING id', [
+        dto.nombre.trim(),
+        dto.inicial.trim().toUpperCase(),
+        tipo,
+      ]);
       const id = lugar.rows[0].id;
       if (tipo === 'CENTER') await this.guardarCenter(client, id, dto);
       await client.query('COMMIT');
@@ -63,10 +63,12 @@ export class LugarRepository {
     try {
       await client.query('BEGIN');
       const tipo = dto.tipo.toUpperCase();
-      await client.query(
-        'UPDATE lugar SET nombre = $1, inicial = $2, tipo = $3 WHERE id = $4',
-        [dto.nombre.trim(), dto.inicial.trim().toUpperCase(), tipo, id],
-      );
+      await client.query('UPDATE lugar SET nombre = $1, inicial = $2, tipo = $3 WHERE id = $4', [
+        dto.nombre.trim(),
+        dto.inicial.trim().toUpperCase(),
+        tipo,
+        id,
+      ]);
       if (tipo === 'CENTER') await this.guardarCenter(client, id, dto);
       await client.query('COMMIT');
       return (await this.findById(id)) as LugarEntity;
@@ -78,7 +80,6 @@ export class LugarRepository {
     }
   }
 
-  /** Crea o actualiza los datos del center (lo que no se envía se conserva al editar) */
   private async guardarCenter(client: PoolClient, lugarId: number, dto: CreateLugarDto) {
     await client.query(
       `INSERT INTO center (lugar_id, zona, superficie_ha, suelo, gps_lat, gps_lng, descripcion, responsable_id)

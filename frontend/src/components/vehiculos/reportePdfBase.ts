@@ -1,5 +1,3 @@
-/** Piezas comunes de los PDF de camioneta: colores y carga de imágenes */
-
 export const VERDE: [number, number, number] = [6, 64, 43];
 export const GRIS_CAJA: [number, number, number] = [236, 237, 240];
 export const TEXTO: [number, number, number] = [30, 30, 34];
@@ -11,11 +9,14 @@ export interface ImagenCargada {
   alto: number;
 }
 
-/** Descarga una imagen y la reduce (lado mayor `max` px) para que el PDF no pese demasiado. null si falla */
 export const cargarImagen = (src: string, max = 1400, formato: 'png' | 'jpeg' = 'png'): Promise<string | null> =>
   cargarImagenConTamano(src, max, formato).then((r) => r?.data ?? null);
 
-export const cargarImagenConTamano = (src: string, max = 1400, formato: 'png' | 'jpeg' = 'png'): Promise<ImagenCargada | null> =>
+export const cargarImagenConTamano = (
+  src: string,
+  max = 1400,
+  formato: 'png' | 'jpeg' = 'png',
+): Promise<ImagenCargada | null> =>
   new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -43,4 +44,5 @@ export const cargarImagenConTamano = (src: string, max = 1400, formato: 'png' | 
     img.src = src;
   });
 
-export const km = (n?: number | null) => (n == null ? '—' : `${Number(n).toLocaleString('es-BO').replace(/\./g, ' ')} km`);
+export const km = (n?: number | null) =>
+  n == null ? '—' : `${Number(n).toLocaleString('es-BO').replace(/\./g, ' ')} km`;

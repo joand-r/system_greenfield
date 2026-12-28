@@ -6,12 +6,17 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useLoginLockout } from '../../hooks/useLoginLockout';
 import { ImageSlideshow, PasswordInput } from '../../components/auth';
-import { MarcaGreenfield } from '../../components/marca';
-import { Boton, BotonIcono } from '../../components/ui/Boton';
+import { MarcaGreenfield } from '../../components/marca';
 
-// Fotos del panel izquierdo: basta con copiar imágenes (jpg, png o webp) a src/assets/login
+import { Boton, BotonIcono } from '../../components/ui/Boton';
+import { comoErrorApp } from '../../utils/errores';
+
 const IMAGENES: string[] = Object.entries(
-  import.meta.glob('../../assets/login/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
+  import.meta.glob('../../assets/login/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}', {
+    eager: true,
+    query: '?url',
+    import: 'default',
+  }) as Record<string, string>,
 )
   .sort(([a], [b]) => a.localeCompare(b))
   .map(([, url]) => url);
@@ -49,9 +54,14 @@ export const LoginPage = () => {
       await login(identificador.trim(), password, recordar);
       bloqueo.limpiar();
       navigate('/admin/panel', { replace: true });
-    } catch (err: any) {
+    } catch (causa) {
+      const err = comoErrorApp(causa);
       const { intentos, bloqueado } = bloqueo.registrarFallo();
-      setError(bloqueado ? 'Acceso bloqueado por 15 minutos tras 5 intentos fallidos' : err.message || `Credenciales inválidas. Intento ${intentos} de ${bloqueo.maxIntentos}.`);
+      setError(
+        bloqueado
+          ? 'Acceso bloqueado por 15 minutos tras 5 intentos fallidos'
+          : err.message || `Credenciales inválidas. Intento ${intentos} de ${bloqueo.maxIntentos}.`,
+      );
     } finally {
       setEnviando(false);
     }
@@ -61,7 +71,9 @@ export const LoginPage = () => {
     <div className="flex min-h-screen items-center justify-center bg-gray-light p-3 font-fruitela dark:bg-bg-color-dark sm:p-6">
       <div className="grid w-full max-w-6xl overflow-hidden rounded-[2rem] bg-white shadow-two dark:bg-dark lg:min-h-[640px] lg:grid-cols-2">
         <ImageSlideshow imagenes={IMAGENES} className="hidden lg:block">
-          <p className="max-w-xs text-sm text-white/80">Control y seguimiento de activos, líneas y movimientos en un solo lugar.</p>
+          <p className="max-w-xs text-sm text-white/80">
+            Control y seguimiento de activos, líneas y movimientos en un solo lugar.
+          </p>
         </ImageSlideshow>
 
         <section className="flex flex-col px-6 py-6 sm:px-12">
@@ -79,8 +91,12 @@ export const LoginPage = () => {
 
           <div className="flex flex-1 items-center">
             <div className="mx-auto w-full max-w-sm py-10">
-              <h1 className="font-titulo text-4xl font-bold tracking-tight text-black dark:text-white">Iniciar Sesión</h1>
-              <p className="mt-2 text-sm text-body-color dark:text-body-color-dark">Sistema de Gestión Administrativa</p>
+              <h1 className="font-titulo text-4xl font-bold tracking-tight text-black dark:text-white">
+                Iniciar Sesión
+              </h1>
+              <p className="mt-2 text-sm text-body-color dark:text-body-color-dark">
+                Sistema de Gestión Administrativa
+              </p>
 
               {error && (
                 <div className="mt-6 flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-semibold text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-400">
@@ -90,17 +106,44 @@ export const LoginPage = () => {
               )}
 
               <form onSubmit={handleSubmit} className="mt-8 space-y-4">
-                <input type="text" required autoFocus autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-label="Usuario o correo" value={identificador} onChange={(e) => setIdentificador(e.target.value)} placeholder="Usuario o correo" className={inputClass} />
-                <PasswordInput required autoComplete="current-password" aria-label="Contraseña" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Contraseña" className={inputClass} />
+                <input
+                  type="text"
+                  required
+                  autoFocus
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  aria-label="Usuario o correo"
+                  value={identificador}
+                  onChange={(e) => setIdentificador(e.target.value)}
+                  placeholder="Usuario o correo"
+                  className={inputClass}
+                />
+                <PasswordInput
+                  required
+                  autoComplete="current-password"
+                  aria-label="Contraseña"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Contraseña"
+                  className={inputClass}
+                />
 
                 <label className="flex cursor-pointer items-center gap-2.5 px-2 text-xs font-semibold text-body-color dark:text-body-color-dark">
-                  <input type="checkbox" checked={recordar} onChange={(e) => setRecordar(e.target.checked)} className="h-4 w-4 accent-primary" />
+                  <input
+                    type="checkbox"
+                    checked={recordar}
+                    onChange={(e) => setRecordar(e.target.checked)}
+                    className="h-4 w-4 accent-primary"
+                  />
                   Recordar este dispositivo
                 </label>
 
                 <Boton
                   type="submit"
-                  cargando={enviando} disabled={bloqueo.bloqueado}
+                  cargando={enviando}
+                  disabled={bloqueo.bloqueado}
                   className="!mt-6 h-12 w-full rounded-full px-6 text-sm"
                 >
                   {enviando ? (

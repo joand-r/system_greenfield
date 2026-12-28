@@ -23,9 +23,7 @@ export class RolesGuard implements CanActivate {
 
     const hasRole = requiredRoles.some((role) => user.rol === role);
     if (!hasRole) {
-      throw new ForbiddenException(
-        `Acceso denegado: Se requiere rol [${requiredRoles.join(', ')}]`,
-      );
+      throw new ForbiddenException(`Acceso denegado: Se requiere rol [${requiredRoles.join(', ')}]`);
     }
 
     return true;

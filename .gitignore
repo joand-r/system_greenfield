@@ -41,3 +41,5 @@ yarn-error.log*
 
 # datos reales de migraciones (nombres, placas): no se suben
 backend/database/datos-privados/
+tools
+tools/paquetes/

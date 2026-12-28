@@ -1,15 +1,17 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { VscAdd, VscCheck, VscCreditCard, VscEdit, VscOrganization } from 'react-icons/vsc';
+import { VscAdd, VscCreditCard, VscOrganization } from 'react-icons/vsc';
 import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina';
 import { ModalBase } from '../../components/ui/ModalBase';
 import { CampoFormulario } from '../../components/ui/CampoFormulario';
 import SearchableSelect from '../../components/ui/SearchableSelect';
 import { useToast } from '../../contexts/ToastContext';
-import { cajaConfigService } from '../../services/cajaChica.service';
+import { cajaConfigService } from '../../services/cajaChica/cajaChica.service';
 import { bs } from '../../components/cajaChica/format';
 import type { CajaConAprobadores, OpcionesConfig } from '../../components/cajaChica/types';
-import { TablaDatos, BotonFila, EstadoPill, TonoFila } from '../../components/ui/TablaDatos';
-import { Boton } from '../../components/ui/Boton';
+import { TablaDatos, BotonFila, EstadoPill, TonoFila, BotonEditar } from '../../components/ui/TablaDatos';
+
+import { Boton, BotonNuevo } from '../../components/ui/Boton';
+import { comoErrorApp } from '../../utils/errores';
 
 interface FormCaja {
   nombre: string;
@@ -28,7 +30,6 @@ const leerMonto = (t: string): number => {
   return /^\d+(\.\d{1,2})?$/.test(normal) ? Number(normal) : NaN;
 };
 
-/** Crear cajas chicas (Caja chica → Crear cajas chicas, también en Gestión): lugar, responsable y fondo de cada caja, sus aprobadores y el límite de aprobación */
 export const CajasConfigPage: React.FC = () => {
   const toast = useToast();
   const [cajas, setCajas] = useState<CajaConAprobadores[]>([]);
@@ -48,12 +49,17 @@ export const CajasConfigPage: React.FC = () => {
 
   const cargar = useCallback(async () => {
     try {
-      const [cs, op, lim] = await Promise.all([cajaConfigService.cajas(), cajaConfigService.opciones(), cajaConfigService.montoAprobacion()]);
+      const [cs, op, lim] = await Promise.all([
+        cajaConfigService.cajas(),
+        cajaConfigService.opciones(),
+        cajaConfigService.montoAprobacion(),
+      ]);
       setCajas(cs);
       setOpciones(op);
       setLimite(String(lim.valor).replace('.', ','));
       setError('');
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorApp(causa);
       setError(e?.message || 'No se pudieron cargar las cajas');
     } finally {
       setCargando(false);
@@ -71,7 +77,13 @@ export const CajasConfigPage: React.FC = () => {
   };
 
   const abrirEditar = (c: CajaConAprobadores) => {
-    setForm({ nombre: c.nombre, lugarId: String(c.lugar_id), responsableId: String(c.responsable_id), fondo: String(c.fondo).replace('.', ','), activa: c.activa });
+    setForm({
+      nombre: c.nombre,
+      lugarId: String(c.lugar_id),
+      responsableId: String(c.responsable_id),
+      fondo: String(c.fondo).replace('.', ','),
+      activa: c.activa,
+    });
     setModal({ id: c.id });
   };
 
@@ -82,8 +94,14 @@ export const CajasConfigPage: React.FC = () => {
     if (!form.nombre.trim()) return toast.warning('Falta el nombre', 'Escribe el nombre de la caja');
     if (!form.lugarId) return toast.warning('Falta el lugar', 'Elige a qué lugar pertenece la caja');
     if (!form.responsableId) return toast.warning('Falta el responsable', 'Elige quién custodia la caja');
-    if (Number.isNaN(fondo)) return toast.warning('Fondo no válido', 'Escribe el monto fijo de la caja (máximo 2 decimales)');
-    const datos = { nombre: form.nombre.trim(), lugar_id: Number(form.lugarId), responsable_id: Number(form.responsableId), fondo };
+    if (Number.isNaN(fondo))
+      return toast.warning('Fondo no válido', 'Escribe el monto fijo de la caja (máximo 2 decimales)');
+    const datos = {
+      nombre: form.nombre.trim(),
+      lugar_id: Number(form.lugarId),
+      responsable_id: Number(form.responsableId),
+      fondo,
+    };
     setGuardando(true);
     try {
       if (modal.id == null) {
@@ -95,7 +113,8 @@ export const CajasConfigPage: React.FC = () => {
       }
       setModal(null);
       await cargar();
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorApp(causa);
       toast.error('No se pudo guardar', e?.message);
     } finally {
       setGuardando(false);
@@ -110,7 +129,8 @@ export const CajasConfigPage: React.FC = () => {
       const r = await cajaConfigService.fijarMontoAprobacion(valor);
       setLimite(String(r.valor).replace('.', ','));
       toast.success('Límite actualizado', `Desde ahora, los gastos mayores a ${bs(r.valor)} necesitan aprobación`);
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorApp(causa);
       toast.error('No se pudo guardar', e?.message);
     } finally {
       setGuardandoLimite(false);
@@ -123,7 +143,8 @@ export const CajasConfigPage: React.FC = () => {
       await cajaConfigService.agregarAprobador(aprobadoresDe, Number(nuevoAprobador));
       setNuevoAprobador('');
       await cargar();
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorApp(causa);
       toast.error('No se pudo agregar', e?.message);
     }
   };
@@ -132,7 +153,8 @@ export const CajasConfigPage: React.FC = () => {
     try {
       await cajaConfigService.fijarAprobador(id, activo);
       await cargar();
-    } catch (e: any) {
+    } catch (causa) {
+      const e = comoErrorApp(causa);
       toast.error('No se pudo cambiar', e?.message);
     }
   };
@@ -140,7 +162,8 @@ export const CajasConfigPage: React.FC = () => {
   const cajaAprobadores = cajas.find((c) => c.id === aprobadoresDe);
   const yaDesignados = new Set((cajaAprobadores?.aprobadores || []).filter((a) => a.activo).map((a) => a.personal_id));
 
-  const tonoCaja = (c: CajaConAprobadores): TonoFila => (!c.activa ? 'neutro' : c.aprobadores.some((a) => a.activo) ? 'ok' : 'aviso');
+  const tonoCaja = (c: CajaConAprobadores): TonoFila =>
+    !c.activa ? 'neutro' : c.aprobadores.some((a) => a.activo) ? 'ok' : 'aviso';
 
   return (
     <div className="space-y-6 font-fruitela">
@@ -149,23 +172,42 @@ export const CajasConfigPage: React.FC = () => {
         titulo="Cajas chicas"
         descripcion="Lugar, responsable y fondo de cada caja, y quiénes pueden aprobar sus compras"
         regresarA="/admin/caja-chica"
-        meta={<>{cajas.length} caja{cajas.length === 1 ? '' : 's'}</>}
-        acciones={
-          <Boton type="button" onClick={abrirNueva}>
-            <VscAdd className="h-4 w-4" /> Nueva caja
-          </Boton>
+        meta={
+          <>
+            {cajas.length} caja{cajas.length === 1 ? '' : 's'}
+          </>
         }
+        acciones={<BotonNuevo onClick={abrirNueva}>Nueva caja</BotonNuevo>}
       />
 
-      {error && <div className="rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-xs text-red-600 dark:text-red-400">{error}</div>}
+      {error && (
+        <div className="rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-xs text-red-600 dark:text-red-400">
+          {error}
+        </div>
+      )}
 
-      {/* Límite de aprobación (igual para todas las cajas) */}
       <div className="tarjeta flex flex-wrap items-end gap-4 p-5">
-        <CampoFormulario etiqueta="Límite de aprobación (Bs)" ayuda="Un gasto MAYOR a este monto necesita que se anote quién lo aprobó. Vale para todas las cajas.">
-          <input type="text" inputMode="decimal" value={limite} onChange={(e) => setLimite(e.target.value)} className="campo campo-sm w-40 font-bold" />
+        <CampoFormulario
+          etiqueta="Límite de aprobación (Bs)"
+          ayuda="Un gasto MAYOR a este monto necesita que se anote quién lo aprobó. Vale para todas las cajas."
+        >
+          <input
+            type="text"
+            inputMode="decimal"
+            value={limite}
+            onChange={(e) => setLimite(e.target.value)}
+            className="campo campo-sm w-40 font-bold"
+          />
         </CampoFormulario>
-        <Boton type="button" onClick={guardarLimite} cargando={guardandoLimite} variante="soft" tamano="sm" className="mb-6">
-          <VscCheck className="h-4 w-4" /> {guardandoLimite ? 'Guardando...' : 'Guardar límite'}
+        <Boton
+          type="button"
+          onClick={guardarLimite}
+          cargando={guardandoLimite}
+          variante="soft"
+          tamano="sm"
+          className="mb-6"
+        >
+          {guardandoLimite ? 'Guardando…' : 'Guardar'}
         </Boton>
       </div>
 
@@ -181,7 +223,11 @@ export const CajasConfigPage: React.FC = () => {
           { titulo: 'Caja', render: (c) => <span className="font-bold text-primary dark:text-white">{c.nombre}</span> },
           { titulo: 'Lugar', render: (c) => c.lugar },
           { titulo: 'Responsable', render: (c) => c.responsable },
-          { titulo: 'Fondo', derecha: true, render: (c) => <span className="whitespace-nowrap font-bold">{bs(c.fondo)}</span> },
+          {
+            titulo: 'Fondo',
+            derecha: true,
+            render: (c) => <span className="whitespace-nowrap font-bold">{bs(c.fondo)}</span>,
+          },
           {
             titulo: 'Aprobadores',
             render: (c) => {
@@ -191,23 +237,40 @@ export const CajasConfigPage: React.FC = () => {
               ) : (
                 <div className="flex flex-wrap justify-end gap-1.5 md:justify-start">
                   {activos.map((a) => (
-                    <span key={a.id} className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary dark:bg-white/10 dark:text-white">{a.nombre}</span>
+                    <span
+                      key={a.id}
+                      className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary dark:bg-white/10 dark:text-white"
+                    >
+                      {a.nombre}
+                    </span>
                   ))}
                 </div>
               );
             },
           },
-          { titulo: 'Estado', render: (c) => <EstadoPill tono={c.activa ? 'ok' : 'neutro'}>{c.activa ? 'Activa' : 'Desactivada'}</EstadoPill> },
+          {
+            titulo: 'Estado',
+            render: (c) => (
+              <EstadoPill tono={c.activa ? 'ok' : 'neutro'}>{c.activa ? 'Activa' : 'Desactivada'}</EstadoPill>
+            ),
+          },
         ]}
         acciones={(c) => (
           <>
-            <BotonFila icono={VscOrganization} titulo={`Aprobadores de ${c.nombre}`} tono="info" onClick={() => { setNuevoAprobador(''); setAprobadoresDe(c.id); }} />
-            <BotonFila icono={VscEdit} titulo={`Editar ${c.nombre}`} tono="aviso" onClick={() => abrirEditar(c)} />
+            <BotonFila
+              icono={VscOrganization}
+              titulo={`Aprobadores de ${c.nombre}`}
+              tono="info"
+              onClick={() => {
+                setNuevoAprobador('');
+                setAprobadoresDe(c.id);
+              }}
+            />
+            <BotonEditar titulo={`Editar ${c.nombre}`} onClick={() => abrirEditar(c)} />
           </>
         )}
       />
 
-      {/* Crear / editar caja */}
       <ModalBase
         isOpen={!!modal}
         titulo={modal?.id == null ? 'Nueva caja chica' : 'Editar caja chica'}
@@ -217,39 +280,75 @@ export const CajasConfigPage: React.FC = () => {
         onSubmit={guardar}
         pie={
           <>
-            <Boton type="button" onClick={() => setModal(null)} variante="secondary">Cancelar</Boton>
-            <Boton type="submit" cargando={guardando}>{guardando ? 'Guardando...' : 'Guardar'}</Boton>
+            <Boton type="button" onClick={() => setModal(null)} variante="secondary">
+              Cancelar
+            </Boton>
+            <Boton type="submit" cargando={guardando}>
+              {guardando ? 'Guardando…' : 'Guardar'}
+            </Boton>
           </>
         }
       >
         <CampoFormulario etiqueta="Nombre de la caja" requerido>
-          <input type="text" value={form.nombre} maxLength={80} onChange={(e) => setForm({ ...form, nombre: e.target.value })} placeholder="Ej: Caja Oficina Central 1" className="campo" />
+          <input
+            type="text"
+            value={form.nombre}
+            maxLength={80}
+            onChange={(e) => setForm({ ...form, nombre: e.target.value })}
+            placeholder="Ej: Caja Oficina Central 1"
+            className="campo"
+          />
         </CampoFormulario>
         <CampoFormulario etiqueta="Lugar" requerido>
-          <SearchableSelect placeholder="Elige el lugar" value={form.lugarId} options={opciones.lugares.map((l) => ({ id: l.id, label: l.nombre }))} onChange={(v) => setForm({ ...form, lugarId: v })} />
+          <SearchableSelect
+            placeholder="Elige el lugar"
+            value={form.lugarId}
+            options={opciones.lugares.map((l) => ({ id: l.id, label: l.nombre }))}
+            onChange={(v) => setForm({ ...form, lugarId: v })}
+          />
         </CampoFormulario>
         <CampoFormulario etiqueta="Responsable (custodia la caja)" requerido>
-          <SearchableSelect placeholder="Elige a la persona" value={form.responsableId} options={opciones.personal.map((p) => ({ id: p.id, label: p.nombre, sublabel: p.cargo }))} onChange={(v) => setForm({ ...form, responsableId: v })} />
+          <SearchableSelect
+            placeholder="Elige a la persona"
+            value={form.responsableId}
+            options={opciones.personal.map((p) => ({ id: p.id, label: p.nombre, sublabel: p.cargo }))}
+            onChange={(v) => setForm({ ...form, responsableId: v })}
+          />
         </CampoFormulario>
         <CampoFormulario etiqueta="Fondo fijo (Bs)" requerido>
-          <input type="text" inputMode="decimal" value={form.fondo} onChange={(e) => setForm({ ...form, fondo: e.target.value })} placeholder="0,00" className="campo max-w-[12rem] font-bold" />
+          <input
+            type="text"
+            inputMode="decimal"
+            value={form.fondo}
+            onChange={(e) => setForm({ ...form, fondo: e.target.value })}
+            placeholder="0,00"
+            className="campo max-w-[12rem] font-bold"
+          />
         </CampoFormulario>
         {modal?.id != null && (
           <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-black dark:text-white">
-            <input type="checkbox" checked={form.activa} onChange={(e) => setForm({ ...form, activa: e.target.checked })} className="h-4 w-4 accent-[#06402B]" />
+            <input
+              type="checkbox"
+              checked={form.activa}
+              onChange={(e) => setForm({ ...form, activa: e.target.checked })}
+              className="h-4 w-4 accent-[#06402B]"
+            />
             Caja activa
           </label>
         )}
       </ModalBase>
 
-      {/* Aprobadores de una caja */}
       <ModalBase
         isOpen={aprobadoresDe != null}
         titulo={`Aprobadores · ${cajaAprobadores?.nombre ?? ''}`}
         subtitulo="Quien registra un gasto grande elige, de esta lista, quién lo aprobó"
         icono={VscOrganization}
         onClose={() => setAprobadoresDe(null)}
-        pie={<Boton type="button" onClick={() => setAprobadoresDe(null)} variante="secondary">Cerrar</Boton>}
+        pie={
+          <Boton type="button" onClick={() => setAprobadoresDe(null)} variante="secondary">
+            Cerrar
+          </Boton>
+        }
       >
         {(cajaAprobadores?.aprobadores.length ?? 0) === 0 ? (
           <p className="text-body-color dark:text-body-color-dark">Esta caja todavía no tiene aprobadores.</p>
@@ -261,7 +360,12 @@ export const CajasConfigPage: React.FC = () => {
                   <span className="block font-bold text-black dark:text-white">{a.nombre}</span>
                   <span className="block text-[11px] text-body-color dark:text-body-color-dark">{a.cargo}</span>
                 </span>
-                <Boton type="button" onClick={() => alternarAprobador(a.id, !a.activo)} tamano="sm" variante={a.activo ? 'secondary' : 'soft'}>
+                <Boton
+                  type="button"
+                  onClick={() => alternarAprobador(a.id, !a.activo)}
+                  tamano="sm"
+                  variante={a.activo ? 'secondary' : 'soft'}
+                >
                   {a.activo ? 'Quitar' : 'Reactivar'}
                 </Boton>
               </li>
@@ -273,7 +377,9 @@ export const CajasConfigPage: React.FC = () => {
             <SearchableSelect
               placeholder="Agregar a una persona"
               value={nuevoAprobador}
-              options={opciones.personal.filter((p) => !yaDesignados.has(p.id)).map((p) => ({ id: p.id, label: p.nombre, sublabel: p.cargo }))}
+              options={opciones.personal
+                .filter((p) => !yaDesignados.has(p.id))
+                .map((p) => ({ id: p.id, label: p.nombre, sublabel: p.cargo }))}
               onChange={setNuevoAprobador}
             />
           </div>

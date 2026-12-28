@@ -1,7 +1,3 @@
-/**
- * Textos oficiales del Acta de Entrega de Vehículo — formato AC-ADM-01, revisión 0 (emisión 06-02-2026).
- * Son los del documento de la empresa: se copian tal cual. Si cambia el formato, se cambian aquí y en la revisión.
- */
 export const FORMATO_ACTA = {
   codigo: 'AC-ADM-01',
   revision: 0,
@@ -10,7 +6,6 @@ export const FORMATO_ACTA = {
   empresaLegal: 'GREENFIELD S.R.L.',
   titulo: 'ENTREGA DE VEHÍCULO GREENFIELD',
   firmante: { nombre: 'Luis Fernando Arias', cargo: 'Gerente Administrativo y Financiero' },
-  /** El límite operativo es el 90 % de la capacidad máxima */
   limiteOperativo: 0.9,
   pie: 'Este documento es propiedad de GREENFIELD S.R.L. El mismo no podrá ser copiado ni distribuido sin una autorización formal.',
 } as const;
@@ -27,15 +22,13 @@ export const CONDICIONES = [
 export interface SeccionActa {
   titulo: string;
   intro?: string;
-  /** Viñetas; la capacidad de carga se completa según el vehículo */
   items?: string[];
   parrafos?: string[];
 }
 
-/** Secciones 4 a 9 (la 4 lleva la capacidad del vehículo: ver `seccionCarga`) */
 export const seccionCarga = (capacidadKg: number): SeccionActa => {
   const limite = Math.round(capacidadKg * FORMATO_ACTA.limiteOperativo);
-  const kg = (n: number) => `${n.toLocaleString('es-BO').replace(/ /g, '')} Kg`;
+  const kg = (n: number) => `${n.toLocaleString('es-BO').replace(/\u00a0/g, '')} Kg`;
   return {
     titulo: '4. CAPACIDAD DE CARGA',
     intro: 'EL COLABORADOR declara conocer que:',
@@ -60,11 +53,15 @@ export const SECCIONES_FIJAS: SeccionActa[] = [
   },
   {
     titulo: '6. GESTIÓN TÉCNICA Y VIDA UTIL',
-    parrafos: ['EL COLABORADOR acepta que la conducción será evaluada mediante el desgaste mecánico real, conforme a la Tabla Técnica de Vida Útil Mínima (Anexo l).'],
+    parrafos: [
+      'EL COLABORADOR acepta que la conducción será evaluada mediante el desgaste mecánico real, conforme a la Tabla Técnica de Vida Útil Mínima (Anexo l).',
+    ],
   },
   {
     titulo: '7. INSPECCIONES Y RESPONSABILIDAD',
-    parrafos: ['Daños no reportados, sobrecarga, negligencia o faltantes de herramientas serán asumidos económicamente por el EL COLABORADOR.'],
+    parrafos: [
+      'Daños no reportados, sobrecarga, negligencia o faltantes de herramientas serán asumidos económicamente por el EL COLABORADOR.',
+    ],
   },
   {
     titulo: '8. MALTRATO INTENCIONAL (FALTA GRAVE)',

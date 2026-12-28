@@ -1,14 +1,12 @@
 import { bs, bsCorto, fechaCorta, mesCorto } from './formato';
 import type { DashboardVehiculos } from './types';
 
-/**
- * Reporte del dashboard de Vehículos.
- *  · Excel: una hoja por cada tabla de datos (resumen, por mes, flota, por camioneta, por taller, alertas).
- *  · PDF: las mismas gráficas del dashboard, en su mismo orden, dibujadas como vectores (nítidas al imprimir).
- * Las librerías se cargan solo al pedir el reporte, para no pesar en el resto de la aplicación.
- */
-
-const SITUACION: Record<string, string> = { DISPONIBLE: 'Disponible', ASIGNADO: 'Asignado', EN_PRESTAMO: 'En préstamo', EN_TALLER: 'En taller' };
+const SITUACION: Record<string, string> = {
+  DISPONIBLE: 'Disponible',
+  ASIGNADO: 'Asignado',
+  EN_PRESTAMO: 'En préstamo',
+  EN_TALLER: 'En taller',
+};
 const TIPO_ALERTA: Record<string, string> = { KILOMETRAJE: 'Kilometraje', SERVICIO_REPETIDO: 'Servicio repetido' };
 
 const nombreBase = (d: DashboardVehiculos) => `reporte-vehiculos_${d.periodo.desde}_a_${d.periodo.hasta}`;
@@ -17,7 +15,6 @@ const rangoTexto = (d: DashboardVehiculos) => `${fechaCorta(d.periodo.desde)} al
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 const dec = (n: number) => n.toLocaleString('es-BO', { maximumFractionDigits: 1 });
 
-// ── Excel ──────────────────────────────────────────────────────────────────────
 export const descargarExcelVehiculos = async (d: DashboardVehiculos): Promise<void> => {
   const { crearXlsx, descargarBlob } = await import('../../../utils/xlsx');
   const k = d.kpis;
@@ -26,11 +23,31 @@ export const descargarExcelVehiculos = async (d: DashboardVehiculos): Promise<vo
   const blob = crearXlsx([
     {
       nombre: 'Resumen',
-      columnas: [{ titulo: 'Indicador', ancho: 34 }, { titulo: 'Período', ancho: 18 }, { titulo: 'Período anterior', ancho: 18 }, { titulo: 'Cambio', ancho: 12, tipo: 'porcentaje' }],
+      columnas: [
+        { titulo: 'Indicador', ancho: 34 },
+        { titulo: 'Período', ancho: 18 },
+        { titulo: 'Período anterior', ancho: 18 },
+        { titulo: 'Cambio', ancho: 12, tipo: 'porcentaje' },
+      ],
       filas: [
-        ['Fechas', `${d.periodo.desde} a ${d.periodo.hasta}`, `${d.periodo.anterior.desde} a ${d.periodo.anterior.hasta}`, null],
-        ['Gasto en mantenimiento (Bs)', { v: k.gasto_total, t: 'bs' }, { v: k.gasto_anterior, t: 'bs' }, k.variacion_gasto == null ? null : k.variacion_gasto / 100],
-        ['Ingresos al taller', { v: k.ingresos, t: 'entero' }, { v: k.ingresos_anterior, t: 'entero' }, k.ingresos_anterior > 0 ? (k.ingresos - k.ingresos_anterior) / k.ingresos_anterior : null],
+        [
+          'Fechas',
+          `${d.periodo.desde} a ${d.periodo.hasta}`,
+          `${d.periodo.anterior.desde} a ${d.periodo.anterior.hasta}`,
+          null,
+        ],
+        [
+          'Gasto en mantenimiento (Bs)',
+          { v: k.gasto_total, t: 'bs' },
+          { v: k.gasto_anterior, t: 'bs' },
+          k.variacion_gasto == null ? null : k.variacion_gasto / 100,
+        ],
+        [
+          'Ingresos al taller',
+          { v: k.ingresos, t: 'entero' },
+          { v: k.ingresos_anterior, t: 'entero' },
+          k.ingresos_anterior > 0 ? (k.ingresos - k.ingresos_anterior) / k.ingresos_anterior : null,
+        ],
         ['Gasto promedio por ingreso (Bs)', { v: k.gasto_promedio, t: 'bs' }, null, null],
         ['Días en taller (promedio)', { v: k.dias_promedio_taller, t: 'decimal' }, null, null],
         ['Camionetas en el taller ahora', { v: k.en_taller_ahora, t: 'entero' }, null, null],
@@ -40,37 +57,69 @@ export const descargarExcelVehiculos = async (d: DashboardVehiculos): Promise<vo
     },
     {
       nombre: 'Por mes',
-      columnas: [{ titulo: 'Mes', ancho: 12 }, { titulo: 'Gasto (Bs)', tipo: 'bs', ancho: 16 }, { titulo: 'Ingresos al taller', tipo: 'entero', ancho: 18 }],
+      columnas: [
+        { titulo: 'Mes', ancho: 12 },
+        { titulo: 'Gasto (Bs)', tipo: 'bs', ancho: 16 },
+        { titulo: 'Ingresos al taller', tipo: 'entero', ancho: 18 },
+      ],
       filas: d.por_mes.map((m) => [mesCorto(m.mes), m.gasto, m.ingresos]),
     },
     {
       nombre: 'Flota',
-      columnas: [{ titulo: 'Situación', ancho: 18 }, { titulo: 'Camionetas', tipo: 'entero', ancho: 14 }, { titulo: '% de la flota', tipo: 'porcentaje', ancho: 14 }],
-      filas: d.flota.map((f) => [SITUACION[f.situacion] ?? f.situacion, f.cantidad, totalFlota > 0 ? f.cantidad / totalFlota : 0]),
+      columnas: [
+        { titulo: 'Situación', ancho: 18 },
+        { titulo: 'Camionetas', tipo: 'entero', ancho: 14 },
+        { titulo: '% de la flota', tipo: 'porcentaje', ancho: 14 },
+      ],
+      filas: d.flota.map((f) => [
+        SITUACION[f.situacion] ?? f.situacion,
+        f.cantidad,
+        totalFlota > 0 ? f.cantidad / totalFlota : 0,
+      ]),
     },
     {
       nombre: 'Por camioneta',
       columnas: [
-        { titulo: 'Placa', ancho: 12 }, { titulo: 'Vehículo', ancho: 30 }, { titulo: 'Gasto (Bs)', tipo: 'bs', ancho: 16 },
-        { titulo: 'Ingresos al taller', tipo: 'entero', ancho: 18 }, { titulo: 'Días en taller', tipo: 'entero', ancho: 14 }, { titulo: 'Días entre ingresos', tipo: 'decimal', ancho: 18 },
+        { titulo: 'Placa', ancho: 12 },
+        { titulo: 'Vehículo', ancho: 30 },
+        { titulo: 'Gasto (Bs)', tipo: 'bs', ancho: 16 },
+        { titulo: 'Ingresos al taller', tipo: 'entero', ancho: 18 },
+        { titulo: 'Días en taller', tipo: 'entero', ancho: 14 },
+        { titulo: 'Días entre ingresos', tipo: 'decimal', ancho: 18 },
       ],
-      filas: d.por_vehiculo.map((v) => [v.placa ?? '', v.vehiculo, v.gasto, v.ingresos, v.dias_taller, v.dias_entre_ingresos]),
+      filas: d.por_vehiculo.map((v) => [
+        v.placa ?? '',
+        v.vehiculo,
+        v.gasto,
+        v.ingresos,
+        v.dias_taller,
+        v.dias_entre_ingresos,
+      ]),
     },
     {
       nombre: 'Por taller',
-      columnas: [{ titulo: 'Taller', ancho: 34 }, { titulo: 'Gasto (Bs)', tipo: 'bs', ancho: 16 }, { titulo: 'Ingresos al taller', tipo: 'entero', ancho: 18 }],
+      columnas: [
+        { titulo: 'Taller', ancho: 34 },
+        { titulo: 'Gasto (Bs)', tipo: 'bs', ancho: 16 },
+        { titulo: 'Ingresos al taller', tipo: 'entero', ancho: 18 },
+      ],
       filas: d.por_taller.map((t) => [t.taller, t.gasto, t.ingresos]),
     },
     {
       nombre: 'Alertas',
-      columnas: [{ titulo: 'Placa', ancho: 12 }, { titulo: 'Vehículo', ancho: 30 }, { titulo: 'Tipo', ancho: 18 }, { titulo: 'Alerta', ancho: 36 }, { titulo: 'Detalle', ancho: 60 }],
+      columnas: [
+        { titulo: 'Placa', ancho: 12 },
+        { titulo: 'Vehículo', ancho: 30 },
+        { titulo: 'Tipo', ancho: 18 },
+        { titulo: 'Alerta', ancho: 36 },
+        { titulo: 'Detalle', ancho: 60 },
+      ],
       filas: d.alertas.map((a) => [a.placa ?? '', a.vehiculo, TIPO_ALERTA[a.tipo] ?? a.tipo, a.titulo, a.detalle]),
     },
   ]);
   descargarBlob(blob, `${nombreBase(d)}.xlsx`);
 };
 
-// ── PDF ────────────────────────────────────────────────────────────────────────
 type Color = [number, number, number];
 const VERDE: Color = [6, 64, 43];
 const VERDE_2: Color = [15, 122, 82];
@@ -81,7 +130,12 @@ const LINEA: Color = [221, 227, 223];
 const FONDO: Color = [244, 247, 245];
 const AMBAR: Color = [217, 119, 6];
 const ROJO: Color = [185, 28, 28];
-const COLOR_SITUACION: Record<string, Color> = { DISPONIBLE: [16, 185, 129], ASIGNADO: [22, 101, 52], EN_PRESTAMO: [14, 165, 233], EN_TALLER: [245, 158, 11] };
+const COLOR_SITUACION: Record<string, Color> = {
+  DISPONIBLE: [16, 185, 129],
+  ASIGNADO: [22, 101, 52],
+  EN_PRESTAMO: [14, 165, 233],
+  EN_TALLER: [245, 158, 11],
+};
 
 export const descargarPdfVehiculos = async (d: DashboardVehiculos): Promise<void> => {
   const { jsPDF } = await import('jspdf');
@@ -95,14 +149,21 @@ export const descargarPdfVehiculos = async (d: DashboardVehiculos): Promise<void
 
   const color = (c: Color) => doc.setTextColor(c[0], c[1], c[2]);
   const relleno = (c: Color) => doc.setFillColor(c[0], c[1], c[2]);
-  const trazo = (c: Color, g = 0.25) => { doc.setDrawColor(c[0], c[1], c[2]); doc.setLineWidth(g); };
-  const texto = (s: string, x: number, yy: number, o: { t?: number; b?: boolean; c?: Color; a?: 'left' | 'right' | 'center' } = {}) => {
+  const trazo = (c: Color, g = 0.25) => {
+    doc.setDrawColor(c[0], c[1], c[2]);
+    doc.setLineWidth(g);
+  };
+  const texto = (
+    s: string,
+    x: number,
+    yy: number,
+    o: { t?: number; b?: boolean; c?: Color; a?: 'left' | 'right' | 'center' } = {},
+  ) => {
     doc.setFont('helvetica', o.b ? 'bold' : 'normal');
     doc.setFontSize(o.t ?? 9);
     color(o.c ?? TEXTO);
     doc.text(s, x, yy, { align: o.a ?? 'left' });
   };
-  /** Recorta el texto con "…" para que quepa en `ancho` mm */
   const cortar = (s: string, ancho: number, t: number, b = false): string => {
     doc.setFont('helvetica', b ? 'bold' : 'normal');
     doc.setFontSize(t);
@@ -117,7 +178,10 @@ export const descargarPdfVehiculos = async (d: DashboardVehiculos): Promise<void
     doc.roundedRect(x, yy, w, h, 2.5, 2.5, fondo ? 'FD' : 'S');
   };
   const asegurar = (alto: number) => {
-    if (y + alto > H - 16) { doc.addPage(); y = M; }
+    if (y + alto > H - 16) {
+      doc.addPage();
+      y = M;
+    }
   };
   const titulo = (t: string, sub: string, x: number, yy: number) => {
     texto(t, x, yy, { t: 10.5, b: true });
@@ -125,8 +189,16 @@ export const descargarPdfVehiculos = async (d: DashboardVehiculos): Promise<void
   };
   const cambioTxt = (v: number | null) => (v == null ? '' : `${v > 0 ? '+' : ''}${dec(v)} %`);
 
-  /** Columnas verticales con ejes (para "por mes") */
-  const columnas = (x: number, yy: number, w: number, h: number, datos: number[], etiquetas: string[], col: Color, fmt: (n: number) => string) => {
+  const columnas = (
+    x: number,
+    yy: number,
+    w: number,
+    h: number,
+    datos: number[],
+    etiquetas: string[],
+    col: Color,
+    fmt: (n: number) => string,
+  ) => {
     const izq = 11;
     const base = yy + h - 6;
     const alto = h - 6 - 4;
@@ -149,7 +221,6 @@ export const descargarPdfVehiculos = async (d: DashboardVehiculos): Promise<void
     });
   };
 
-  /** Dona hecha con polígonos (jsPDF no dibuja arcos rellenos) */
   const dona = (cx: number, cy: number, R: number, r: number, partes: { valor: number; c: Color }[]) => {
     const total = partes.reduce((s, p) => s + p.valor, 0);
     if (total <= 0) {
@@ -163,8 +234,14 @@ export const descargarPdfVehiculos = async (d: DashboardVehiculos): Promise<void
       const fin = ang + (p.valor / total) * Math.PI * 2;
       const pasos = Math.max(4, Math.ceil(((fin - ang) / (Math.PI * 2)) * 90));
       const pts: [number, number][] = [];
-      for (let i = 0; i <= pasos; i++) { const a = ang + ((fin - ang) * i) / pasos; pts.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]); }
-      for (let i = pasos; i >= 0; i--) { const a = ang + ((fin - ang) * i) / pasos; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+      for (let i = 0; i <= pasos; i++) {
+        const a = ang + ((fin - ang) * i) / pasos;
+        pts.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]);
+      }
+      for (let i = pasos; i >= 0; i--) {
+        const a = ang + ((fin - ang) * i) / pasos;
+        pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+      }
       const rel = pts.slice(1).map((q, i) => [q[0] - pts[i][0], q[1] - pts[i][1]]);
       relleno(p.c);
       doc.setDrawColor(p.c[0], p.c[1], p.c[2]);
@@ -174,9 +251,19 @@ export const descargarPdfVehiculos = async (d: DashboardVehiculos): Promise<void
     }
   };
 
-  /** Ranking con barras horizontales */
-  const ranking = (x: number, yy: number, w: number, filas: { etiqueta: string; valor: number; texto: string }[], vacio: string, col: Color, wEt = 26): number => {
-    if (!filas.length) { texto(vacio, x, yy + 4, { t: 8.5, c: GRIS }); return 8; }
+  const ranking = (
+    x: number,
+    yy: number,
+    w: number,
+    filas: { etiqueta: string; valor: number; texto: string }[],
+    vacio: string,
+    col: Color,
+    wEt = 26,
+  ): number => {
+    if (!filas.length) {
+      texto(vacio, x, yy + 4, { t: 8.5, c: GRIS });
+      return 8;
+    }
     const lista = filas.slice(0, 10);
     const max = Math.max(...lista.map((f) => f.valor), 1);
     const wTx = 52;
@@ -193,14 +280,12 @@ export const descargarPdfVehiculos = async (d: DashboardVehiculos): Promise<void
     return lista.length * 7;
   };
 
-  // ── Encabezado ───────────────────────────────────────────────────────────────
   relleno(VERDE);
   doc.roundedRect(M, y, AN, 20, 3, 3, 'F');
   texto('Reporte de Vehículos', M + 6, y + 9, { t: 15, b: true, c: [255, 255, 255] });
   texto(`Gasto en mantenimiento, taller y alertas · ${rangoTexto(d)}`, M + 6, y + 15, { t: 8.5, c: VERDE_SUAVE });
   y += 26;
 
-  // ── Resumen: gasto + meses ───────────────────────────────────────────────────
   relleno(VERDE);
   doc.roundedRect(M, y, AN, 56, 3, 3, 'F');
   texto('GASTO EN MANTENIMIENTO', M + 6, y + 8, { t: 7.5, b: true, c: VERDE_SUAVE });
@@ -234,15 +319,40 @@ export const descargarPdfVehiculos = async (d: DashboardVehiculos): Promise<void
   }
   y += 62;
 
-  // ── Pide atención ────────────────────────────────────────────────────────────
   const alKm = d.alertas.filter((a) => a.tipo === 'KILOMETRAJE').length;
   const alRep = d.alertas.length - alKm;
   const atencion: { n: number; t: string; det: string; rojo?: boolean }[] = [];
-  if (alRep > 0) atencion.push({ n: alRep, t: alRep === 1 ? 'Servicio que se repite' : 'Servicios que se repiten', det: 'Camionetas con el mismo arreglo seguido', rojo: true });
-  if (alKm > 0) atencion.push({ n: alKm, t: alKm === 1 ? 'Camioneta por llegar al kilometraje' : 'Camionetas por llegar al kilometraje', det: 'Les toca su próximo servicio' });
-  if (k.sin_factura > 0) atencion.push({ n: k.sin_factura, t: k.sin_factura === 1 ? 'Mantenimiento sin factura' : 'Mantenimientos sin factura', det: 'No suman al gasto' });
-  if (k.por_validar > 0) atencion.push({ n: k.por_validar, t: k.por_validar === 1 ? 'Mantenimiento por validar' : 'Mantenimientos por validar', det: 'Ya terminados, falta revisarlos' });
-  if (k.en_taller_ahora > 0) atencion.push({ n: k.en_taller_ahora, t: k.en_taller_ahora === 1 ? 'Camioneta en el taller' : 'Camionetas en el taller', det: 'Todavía no vuelven' });
+  if (alRep > 0)
+    atencion.push({
+      n: alRep,
+      t: alRep === 1 ? 'Servicio que se repite' : 'Servicios que se repiten',
+      det: 'Camionetas con el mismo arreglo seguido',
+      rojo: true,
+    });
+  if (alKm > 0)
+    atencion.push({
+      n: alKm,
+      t: alKm === 1 ? 'Camioneta por llegar al kilometraje' : 'Camionetas por llegar al kilometraje',
+      det: 'Les toca su próximo servicio',
+    });
+  if (k.sin_factura > 0)
+    atencion.push({
+      n: k.sin_factura,
+      t: k.sin_factura === 1 ? 'Mantenimiento sin factura' : 'Mantenimientos sin factura',
+      det: 'No suman al gasto',
+    });
+  if (k.por_validar > 0)
+    atencion.push({
+      n: k.por_validar,
+      t: k.por_validar === 1 ? 'Mantenimiento por validar' : 'Mantenimientos por validar',
+      det: 'Ya terminados, falta revisarlos',
+    });
+  if (k.en_taller_ahora > 0)
+    atencion.push({
+      n: k.en_taller_ahora,
+      t: k.en_taller_ahora === 1 ? 'Camioneta en el taller' : 'Camionetas en el taller',
+      det: 'Todavía no vuelven',
+    });
   {
     const filas = Math.max(atencion.length, 1);
     const alto = 16 + filas * 9.5;
@@ -263,14 +373,18 @@ export const descargarPdfVehiculos = async (d: DashboardVehiculos): Promise<void
     y += alto + 6;
   }
 
-  // ── Cifras ───────────────────────────────────────────────────────────────────
   {
     asegurar(30);
     const gap = 3;
     const cw = (AN - gap * 3) / 4;
     const ingAnt = k.ingresos_anterior > 0 ? ((k.ingresos - k.ingresos_anterior) / k.ingresos_anterior) * 100 : null;
     const cifras = [
-      { t: 'GASTO', v: bs(k.gasto_total), p: k.variacion_gasto == null ? 'sin gasto antes' : `antes ${bs(k.gasto_anterior)}`, c: cambioTxt(k.variacion_gasto) },
+      {
+        t: 'GASTO',
+        v: bs(k.gasto_total),
+        p: k.variacion_gasto == null ? 'sin gasto antes' : `antes ${bs(k.gasto_anterior)}`,
+        c: cambioTxt(k.variacion_gasto),
+      },
       { t: 'INGRESOS AL TALLER', v: String(k.ingresos), p: `antes ${k.ingresos_anterior}`, c: cambioTxt(ingAnt) },
       { t: 'DÍAS EN TALLER', v: dec(k.dias_promedio_taller), p: 'promedio por ingreso', c: '' },
       { t: 'SIN FACTURA', v: String(k.sin_factura), p: 'no suman al gasto', c: '', aviso: k.sin_factura > 0 },
@@ -286,7 +400,6 @@ export const descargarPdfVehiculos = async (d: DashboardVehiculos): Promise<void
     y += 31;
   }
 
-  // ── Gasto por mes + flota ────────────────────────────────────────────────────
   {
     asegurar(72);
     const wGraf = AN * 0.64;
@@ -294,13 +407,27 @@ export const descargarPdfVehiculos = async (d: DashboardVehiculos): Promise<void
     tarjeta(M, y, wGraf, 66);
     titulo('Gasto por mes', 'Suma de las facturas de mantenimiento', M + 5, y + 7);
     const gastos = d.por_mes.map((m) => m.gasto);
-    if (gastos.some((g) => g > 0)) columnas(M + 4, y + 14, wGraf - 8, 48, gastos.map((g) => Math.round(g)), d.por_mes.map((m) => mesCorto(m.mes)), VERDE, bsCorto);
+    if (gastos.some((g) => g > 0))
+      columnas(
+        M + 4,
+        y + 14,
+        wGraf - 8,
+        48,
+        gastos.map((g) => Math.round(g)),
+        d.por_mes.map((m) => mesCorto(m.mes)),
+        VERDE,
+        bsCorto,
+      );
     else texto('Todavía no hay gastos en este período.', M + 5, y + 30, { t: 8.5, c: GRIS });
 
     const fx = M + wGraf + 4;
     tarjeta(fx, y, wFlota, 66);
     titulo('Estado de la flota', 'Dónde está cada camioneta hoy', fx + 5, y + 7);
-    const partes = ['DISPONIBLE', 'ASIGNADO', 'EN_PRESTAMO', 'EN_TALLER'].map((s) => ({ s, valor: d.flota.find((f) => f.situacion === s)?.cantidad ?? 0, c: COLOR_SITUACION[s] }));
+    const partes = ['DISPONIBLE', 'ASIGNADO', 'EN_PRESTAMO', 'EN_TALLER'].map((s) => ({
+      s,
+      valor: d.flota.find((f) => f.situacion === s)?.cantidad ?? 0,
+      c: COLOR_SITUACION[s],
+    }));
     const totalFlota = partes.reduce((s, p) => s + p.valor, 0);
     const cx = fx + wFlota / 2;
     dona(cx, y + 28, 15, 9.5, partes);
@@ -315,8 +442,13 @@ export const descargarPdfVehiculos = async (d: DashboardVehiculos): Promise<void
     y += 72;
   }
 
-  // ── Rankings ─────────────────────────────────────────────────────────────────
-  const bloqueRanking = (t: string, sub: string, filas: { etiqueta: string; valor: number; texto: string }[], vacio: string, wEt = 26) => {
+  const bloqueRanking = (
+    t: string,
+    sub: string,
+    filas: { etiqueta: string; valor: number; texto: string }[],
+    vacio: string,
+    wEt = 26,
+  ) => {
     const n = Math.min(filas.length, 10);
     const alto = 14 + Math.max(n, 1) * 7 + 3;
     asegurar(alto);
@@ -325,11 +457,34 @@ export const descargarPdfVehiculos = async (d: DashboardVehiculos): Promise<void
     ranking(M + 5, y + 14, AN - 10, filas, vacio, VERDE, wEt);
     y += alto + 5;
   };
-  bloqueRanking('Gasto por camioneta', 'Las que más costaron en el período', d.por_vehiculo.map((v) => ({ etiqueta: placaDe(v), valor: v.gasto, texto: bs(v.gasto) })), 'Sin gastos en este período');
-  bloqueRanking('Cada cuánto entra al taller', 'Ingresos y días entre uno y otro', d.por_vehiculo.map((v) => ({ etiqueta: placaDe(v), valor: v.ingresos, texto: `${plural(v.ingresos, 'ingreso', 'ingresos')}${v.dias_entre_ingresos != null ? ` · cada ${v.dias_entre_ingresos} d` : ''}` })), 'Sin ingresos en este período');
-  bloqueRanking('Gasto por taller', 'Dónde se hicieron los mantenimientos', d.por_taller.map((t) => ({ etiqueta: t.taller, valor: t.gasto, texto: `${bs(t.gasto)} · ${plural(t.ingresos, 'ingreso', 'ingresos')}` })), 'Sin gastos en este período', 48);
+  bloqueRanking(
+    'Gasto por camioneta',
+    'Las que más costaron en el período',
+    d.por_vehiculo.map((v) => ({ etiqueta: placaDe(v), valor: v.gasto, texto: bs(v.gasto) })),
+    'Sin gastos en este período',
+  );
+  bloqueRanking(
+    'Cada cuánto entra al taller',
+    'Ingresos y días entre uno y otro',
+    d.por_vehiculo.map((v) => ({
+      etiqueta: placaDe(v),
+      valor: v.ingresos,
+      texto: `${plural(v.ingresos, 'ingreso', 'ingresos')}${v.dias_entre_ingresos != null ? ` · cada ${v.dias_entre_ingresos} d` : ''}`,
+    })),
+    'Sin ingresos en este período',
+  );
+  bloqueRanking(
+    'Gasto por taller',
+    'Dónde se hicieron los mantenimientos',
+    d.por_taller.map((t) => ({
+      etiqueta: t.taller,
+      valor: t.gasto,
+      texto: `${bs(t.gasto)} · ${plural(t.ingresos, 'ingreso', 'ingresos')}`,
+    })),
+    'Sin gastos en este período',
+    48,
+  );
 
-  // ── Alertas ──────────────────────────────────────────────────────────────────
   {
     const lista = d.alertas.slice(0, 14);
     const alto = 14 + Math.max(lista.length, 1) * 9 + 3;
@@ -345,24 +500,42 @@ export const descargarPdfVehiculos = async (d: DashboardVehiculos): Promise<void
       texto(cortar(`${placaDe(a)} · ${a.titulo}`, AN - 20, 8.5, true), M + 11, ay + 3, { t: 8.5, b: true });
       texto(cortar(a.detalle, AN - 20, 7.2), M + 11, ay + 6.6, { t: 7.2, c: GRIS });
     });
-    if (d.alertas.length > lista.length) texto(`y ${d.alertas.length - lista.length} más (están en el Excel)`, M + AN - 5, y + 7, { t: 7, c: GRIS, a: 'right' });
+    if (d.alertas.length > lista.length)
+      texto(`y ${d.alertas.length - lista.length} más (están en el Excel)`, M + AN - 5, y + 7, {
+        t: 7,
+        c: GRIS,
+        a: 'right',
+      });
     y += alto + 5;
   }
 
-  // ── Ingresos al taller por mes ───────────────────────────────────────────────
   {
     asegurar(62);
     tarjeta(M, y, AN, 58);
     titulo('Ingresos al taller por mes', 'Cuántas veces entraron camionetas', M + 5, y + 7);
     const ing = d.por_mes.map((m) => m.ingresos);
-    if (ing.some((v) => v > 0)) columnas(M + 4, y + 12, AN - 8, 42, ing, d.por_mes.map((m) => mesCorto(m.mes)), VERDE_2, (n) => String(Math.round(n)));
+    if (ing.some((v) => v > 0))
+      columnas(
+        M + 4,
+        y + 12,
+        AN - 8,
+        42,
+        ing,
+        d.por_mes.map((m) => mesCorto(m.mes)),
+        VERDE_2,
+        (n) => String(Math.round(n)),
+      );
     else texto('Todavía no hay ingresos en este período.', M + 5, y + 28, { t: 8.5, c: GRIS });
     y += 62;
   }
 
-  // ── Pie de página ────────────────────────────────────────────────────────────
   const paginas = doc.getNumberOfPages();
-  const hoy = new Date().toLocaleDateString('es-BO', { timeZone: 'America/La_Paz', day: 'numeric', month: 'long', year: 'numeric' });
+  const hoy = new Date().toLocaleDateString('es-BO', {
+    timeZone: 'America/La_Paz',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
   for (let p = 1; p <= paginas; p++) {
     doc.setPage(p);
     texto(`Reporte de Vehículos · ${rangoTexto(d)} · generado el ${hoy}`, M, H - 8, { t: 7, c: GRIS });

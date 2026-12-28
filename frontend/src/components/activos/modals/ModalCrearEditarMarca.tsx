@@ -1,6 +1,7 @@
-import React from "react";
-import { Marca } from "@/services/activos/marca.service";
-import { VscTag, VscClose } from "react-icons/vsc";
+import React from 'react';
+import { Marca } from '@/services/activos/marca.service';
+import { VscTag, VscClose } from 'react-icons/vsc';
+
 import { Boton, BotonIcono } from '../../ui/Boton';
 
 interface ModalCrearEditarMarcaProps {
@@ -36,18 +37,14 @@ export const ModalCrearEditarMarca: React.FC<ModalCrearEditarMarcaProps> = ({
             </div>
             <div>
               <h3 className="text-base font-bold text-black dark:text-white leading-tight">
-                {modoEdicion ? `Editar Marca ${marca ? `[#${marca.id}]` : ""}` : "Registrar Nueva Marca"}
+                {modoEdicion ? `Editar Marca ${marca ? `[#${marca.id}]` : ''}` : 'Registrar Nueva Marca'}
               </h3>
               <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                {modoEdicion ? "Modifica los datos de la marca" : "Ingresa los datos para registrar la marca"}
+                {modoEdicion ? 'Modifica los datos de la marca' : 'Ingresa los datos para registrar la marca'}
               </p>
             </div>
           </div>
-          <BotonIcono
-            type="button"
-            onClick={onClose}
-            etiqueta="Cerrar"
-          >
+          <BotonIcono type="button" onClick={onClose} etiqueta="Cerrar">
             <VscClose className="h-5 w-5" />
           </BotonIcono>
         </div>
@@ -59,6 +56,7 @@ export const ModalCrearEditarMarca: React.FC<ModalCrearEditarMarcaProps> = ({
                 Nombre de la Marca <span className="text-red-500">*</span>
               </label>
               <input
+                aria-label="Nombre de la Marca"
                 type="text"
                 required
                 placeholder="Ej: Samsung, Dell, Apple"
@@ -73,6 +71,7 @@ export const ModalCrearEditarMarca: React.FC<ModalCrearEditarMarcaProps> = ({
                 Descripción (Opcional)
               </label>
               <textarea
+                aria-label="Descripción (Opcional)"
                 rows={3}
                 placeholder="Describe la marca o detalles adicionales..."
                 value={formData.descripcion}
@@ -83,18 +82,11 @@ export const ModalCrearEditarMarca: React.FC<ModalCrearEditarMarcaProps> = ({
           </div>
 
           <div className="flex justify-end items-center gap-2 border-t border-gray-200 dark:border-gray-800 px-6 py-4 text-xs bg-gray-50/50 dark:bg-white/5">
-            <Boton
-              type="button"
-              onClick={onClose}
-              variante="secondary"
-            >
+            <Boton type="button" onClick={onClose} variante="secondary">
               Cancelar
             </Boton>
-            <Boton
-              type="submit"
-              cargando={guardando}
-            >
-              {guardando ? "Guardando..." : modoEdicion ? "Guardar Cambios" : "Registrar Marca"}
+            <Boton type="submit" cargando={guardando}>
+              {guardando ? 'Guardando…' : modoEdicion ? 'Guardar' : 'Guardar'}
             </Boton>
           </div>
         </form>

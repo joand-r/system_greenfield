@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback } from 'react';
 
 export interface UsePaginationOptions {
   initialPage?: number;
@@ -48,7 +48,7 @@ export function usePagination({
     (page: number) => {
       setCurrentPage(Math.max(1, Math.min(page, totalPages)));
     },
-    [totalPages]
+    [totalPages],
   );
 
   const nextPage = useCallback(() => {

@@ -1,4 +1,17 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query, ParseIntPipe, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Body,
+  Param,
+  Query,
+  ParseIntPipe,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
 import { LugarService } from '../services/lugar.service';
 import { CreateLugarDto, UpdateLugarDto } from '../dto/create-lugar.dto';
 import { JwtAuthGuard } from '@/common/guards/jwt-auth.guard';
@@ -10,11 +23,13 @@ export class LugarController {
   constructor(private readonly lugarService: LugarService) {}
 
   @Get()
+  @UseGuards(JwtAuthGuard)
   async obtenerLugares(@Query('tipo') tipo?: string) {
     return this.lugarService.obtenerLugares(tipo);
   }
 
   @Get(':id')
+  @UseGuards(JwtAuthGuard)
   async obtenerLugarPorId(@Param('id', ParseIntPipe) id: number) {
     return this.lugarService.obtenerLugarPorId(id);
   }
@@ -30,10 +45,7 @@ export class LugarController {
   @Put(':id')
   @UseGuards(JwtAuthGuard, ModuloGuard)
   @Modulo('lugares')
-  async actualizarLugar(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() updateLugarDto: UpdateLugarDto,
-  ) {
+  async actualizarLugar(@Param('id', ParseIntPipe) id: number, @Body() updateLugarDto: UpdateLugarDto) {
     return this.lugarService.actualizarLugar(id, updateLugarDto);
   }
 

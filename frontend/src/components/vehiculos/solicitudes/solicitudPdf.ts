@@ -2,18 +2,12 @@ import { jsPDF } from 'jspdf';
 import { formatFechaHoraTexto } from '../../../utils/fecha';
 import type { SolicitudMantenimiento } from './types';
 
-/**
- * PDF "Solicitud de Mantenimiento y Reparación de vehículo", igual a la hoja en papel
- * (sin ID único). El operador lo imprime y consigue la firma de aprobación.
- */
-
 const GRIS_BANDA: [number, number, number] = [123, 127, 135];
 const GRIS_CAJA: [number, number, number] = [236, 237, 240];
 const GRIS_LINEA: [number, number, number] = [190, 192, 198];
 const TEXTO: [number, number, number] = [30, 30, 34];
 const SUAVE: [number, number, number] = [90, 92, 100];
 
-/** Carga una imagen pública como data URL para incrustarla en el PDF */
 const cargarImagen = (src: string): Promise<string | null> =>
   new Promise((resolve) => {
     const img = new Image();
@@ -39,7 +33,6 @@ const construirSolicitudPdf = async (s: SolicitudMantenimiento): Promise<jsPDF> 
   const W = doc.internal.pageSize.getWidth();
   const M = 16;
 
-  // ── Banda superior con logo y título ──
   doc.setFillColor(...GRIS_BANDA);
   doc.rect(0, 0, W, 48, 'F');
   const logo = await cargarImagen('/images/logo/greenfield-blanco.png');
@@ -68,8 +61,7 @@ const construirSolicitudPdf = async (s: SolicitudMantenimiento): Promise<jsPDF> 
     doc.text(t, x + 3, y);
   };
 
-  // ── Datos principales ──
-  const C2 = 106; // segunda columna
+  const C2 = 106;
   let y = 64;
   etiqueta('Nombre del colaborador:', M, y);
   caja(s.comercial.toUpperCase(), 62, y, 80);
@@ -84,7 +76,10 @@ const construirSolicitudPdf = async (s: SolicitudMantenimiento): Promise<jsPDF> 
   etiqueta('Que servicio requiere', M, y - 2);
   etiqueta('programar:', M, y + 3);
   let yy = y;
-  if (s.es_rutinario) { caja('Mantenimiento rutinario', 62, yy, 46); yy += 10; }
+  if (s.es_rutinario) {
+    caja('Mantenimiento rutinario', 62, yy, 46);
+    yy += 10;
+  }
   if (s.es_reparacion) caja('Reparación', 62, yy, 26);
   etiqueta('Proveedores donde va a', C2, y - 2);
   etiqueta('realizar el servicio:', C2, y + 3);
@@ -98,7 +93,6 @@ const construirSolicitudPdf = async (s: SolicitudMantenimiento): Promise<jsPDF> 
   doc.setFont('helvetica', 'normal');
   doc.text(agenda || '____ / ____ / ________      ____ : ____', 106, y);
 
-  // ── Observaciones ──
   y += 14;
   etiqueta('Observaciones:', M, y);
   doc.setFont('helvetica', 'normal');
@@ -106,13 +100,16 @@ const construirSolicitudPdf = async (s: SolicitudMantenimiento): Promise<jsPDF> 
   y += 6;
   const lineas: string[] = [];
   (s.detalles || []).forEach((d) => lineas.push(d.nota ? `${d.nombre} — ${d.nota}` : d.nombre || ''));
-  (s.observaciones || '').split('\n').map((x) => x.trim()).filter(Boolean).forEach((x) => lineas.push(x));
+  (s.observaciones || '')
+    .split('\n')
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .forEach((x) => lineas.push(x));
   (lineas.length ? lineas : ['—']).slice(0, 16).forEach((l) => {
     doc.text(doc.splitTextToSize(l, W - 2 * M)[0] as string, M + 1, y);
     y += 4.6;
   });
 
-  // ── Última solicitud ──
   y = Math.max(y + 6, 156);
   doc.setDrawColor(...GRIS_LINEA);
   doc.line(M - 4, y, W, y);
@@ -129,9 +126,12 @@ const construirSolicitudPdf = async (s: SolicitudMantenimiento): Promise<jsPDF> 
     doc.setFontSize(9);
     doc.setTextColor(...SUAVE);
     const f = s.ultima.fecha.split('-');
-    [s.ultima.servicio.toUpperCase(), String(s.ultima.kilometraje), (s.ultima.proveedor || '—').toUpperCase(), `${f[2]}-${f[1]}-${f[0]}`].forEach((t, i) =>
-      doc.text(doc.splitTextToSize(t, i === 0 ? 50 : 36)[0] as string, cols[i], y),
-    );
+    [
+      s.ultima.servicio.toUpperCase(),
+      String(s.ultima.kilometraje),
+      (s.ultima.proveedor || '—').toUpperCase(),
+      `${f[2]}-${f[1]}-${f[0]}`,
+    ].forEach((t, i) => doc.text(doc.splitTextToSize(t, i === 0 ? 50 : 36)[0] as string, cols[i], y));
   } else {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9);
@@ -141,7 +141,6 @@ const construirSolicitudPdf = async (s: SolicitudMantenimiento): Promise<jsPDF> 
   doc.setDrawColor(...GRIS_LINEA);
   doc.line(M - 4, y + 5, W, y + 5);
 
-  // ── Aprobación ──
   y += 20;
   etiqueta('Firma para Aprobación', M - 2, y);
   doc.setDrawColor(...TEXTO);
@@ -164,5 +163,5 @@ const construirSolicitudPdf = async (s: SolicitudMantenimiento): Promise<jsPDF> 
 
 export const nombreSolicitudPdf = (s: SolicitudMantenimiento) => `Solicitud de mantenimiento - ${s.placa}.pdf`;
 
-/** La hoja en PDF como archivo en memoria, para la vista previa y la impresión */
-export const solicitudPdfBlob = async (s: SolicitudMantenimiento): Promise<Blob> => (await construirSolicitudPdf(s)).output('blob');
+export const solicitudPdfBlob = async (s: SolicitudMantenimiento): Promise<Blob> =>
+  (await construirSolicitudPdf(s)).output('blob');

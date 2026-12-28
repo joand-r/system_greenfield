@@ -17,17 +17,13 @@ import {
 } from 'react-icons/vsc';
 import { LiaTruckPickupSolid, LiaTractorSolid } from 'react-icons/lia';
 
-/** Un CRUD básico de la página Gestión */
 export interface SeccionGestion {
-  /** Va en la dirección: /admin/gestion/<slug> */
   slug: string;
   titulo: string;
   icono: IconType;
-  /** Clave de la matriz de permisos que da acceso */
   permiso: string;
 }
 
-/** Los CRUDs se agrupan por el módulo al que pertenecen */
 export interface GrupoGestion {
   clave: string;
   titulo: string;
@@ -63,7 +59,12 @@ export const GRUPOS_GESTION: GrupoGestion[] = [
     icono: LiaTruckPickupSolid,
     secciones: [
       { slug: 'accesorios', titulo: 'Accesorios', icono: VscExtensions, permiso: 'accesorios' },
-      { slug: 'tipos-mantenimiento', titulo: 'Tipos de mantenimiento', icono: VscTools, permiso: 'tipos_mantenimiento' },
+      {
+        slug: 'tipos-mantenimiento',
+        titulo: 'Tipos de mantenimiento',
+        icono: VscTools,
+        permiso: 'tipos_mantenimiento',
+      },
       { slug: 'talleres', titulo: 'Talleres', icono: VscBriefcase, permiso: 'talleres' },
     ],
   },
@@ -82,7 +83,12 @@ export const GRUPOS_GESTION: GrupoGestion[] = [
     icono: LiaTractorSolid,
     secciones: [
       { slug: 'listas-propiedades', titulo: 'Listas de valores', icono: VscChecklist, permiso: 'prop_config' },
-      { slug: 'personal-propiedades', titulo: 'Personal por propiedad', icono: VscOrganization, permiso: 'prop_config' },
+      {
+        slug: 'personal-propiedades',
+        titulo: 'Personal por propiedad',
+        icono: VscOrganization,
+        permiso: 'prop_personal',
+      },
       { slug: 'campanas', titulo: 'Campañas', icono: VscSymbolField, permiso: 'prop_config' },
     ],
   },

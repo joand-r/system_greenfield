@@ -32,7 +32,7 @@ export class SuperadminRepository {
       LEFT JOIN roles r ON u.rol_id = r.id
       WHERE 1=1
     `;
-    const params: any[] = [];
+    const params: unknown[] = [];
     let idx = 1;
 
     if (paramsFilter.tabla) {
@@ -54,7 +54,7 @@ export class SuperadminRepository {
     const result = await this.db.query(query, params);
 
     let countQuery = `SELECT COUNT(*) FROM bitacora_auditoria WHERE 1=1`;
-    const countParams: any[] = [];
+    const countParams: unknown[] = [];
     let cidx = 1;
     if (paramsFilter.tabla) {
       countQuery += ` AND tabla_afectada = $${cidx++}`;
@@ -80,21 +80,17 @@ export class SuperadminRepository {
     const result = await this.db.query(
       `SELECT DISTINCT tabla_afectada FROM bitacora_auditoria ORDER BY tabla_afectada`,
     );
-    return result.rows.map((r: any) => r.tabla_afectada);
+    return result.rows.map((r) => r.tabla_afectada);
   }
 
   async getBitacoraStats() {
     const [total, porAccion, porTabla, recientes] = await Promise.all([
       this.db.query(`SELECT COUNT(*) FROM bitacora_auditoria`),
-      this.db.query(
-        `SELECT accion, COUNT(*) as total FROM bitacora_auditoria GROUP BY accion ORDER BY total DESC`,
-      ),
+      this.db.query(`SELECT accion, COUNT(*) as total FROM bitacora_auditoria GROUP BY accion ORDER BY total DESC`),
       this.db.query(
         `SELECT tabla_afectada, COUNT(*) as total FROM bitacora_auditoria GROUP BY tabla_afectada ORDER BY total DESC`,
       ),
-      this.db.query(
-        `SELECT COUNT(*) FROM bitacora_auditoria WHERE fecha >= NOW() - INTERVAL '24 hours'`,
-      ),
+      this.db.query(`SELECT COUNT(*) FROM bitacora_auditoria WHERE fecha >= NOW() - INTERVAL '24 hours'`),
     ]);
 
     return {
@@ -119,7 +115,6 @@ export class SuperadminRepository {
     return result.rows;
   }
 
-  /** Personal activo, con el usuario al que ya está vinculado (si lo hay) */
   async getPersonal() {
     const r = await this.db.query(
       `SELECT p.id, p.nombre, p.cargo, p.departamento, p.ci, u.id AS usuario_id
@@ -130,7 +125,6 @@ export class SuperadminRepository {
     return r.rows;
   }
 
-  /** Ficha de Personal (de ahí sale el nombre del usuario) */
   async personalPorId(personalId: number): Promise<{ id: number; nombre: string } | null> {
     const r = await this.db.query('SELECT id::int AS id, nombre FROM personal WHERE id = $1', [personalId]);
     return r.rows[0] || null;
@@ -148,7 +142,7 @@ export class SuperadminRepository {
 
   async checkEmailExists(email: string, excludeId?: number): Promise<boolean> {
     let query = 'SELECT id FROM usuario WHERE email = $1';
-    const params: any[] = [email];
+    const params: unknown[] = [email];
     if (excludeId) {
       query += ' AND id <> $2';
       params.push(excludeId);
@@ -158,11 +152,21 @@ export class SuperadminRepository {
   }
 
   async checkUsuarioExists(usuario: string, excludeId?: number): Promise<boolean> {
-    const res = await this.db.query('SELECT id FROM usuario WHERE LOWER(usuario) = LOWER($1) AND ($2::bigint IS NULL OR id <> $2)', [usuario, excludeId ?? null]);
+    const res = await this.db.query(
+      'SELECT id FROM usuario WHERE LOWER(usuario) = LOWER($1) AND ($2::bigint IS NULL OR id <> $2)',
+      [usuario, excludeId ?? null],
+    );
     return res.rows.length > 0;
   }
 
-  async crearUsuario(data: { nombre: string; email: string | null; usuario: string | null; password: string; rol_id: number; personal_id?: number | null }) {
+  async crearUsuario(data: {
+    nombre: string;
+    email: string | null;
+    usuario: string | null;
+    password: string;
+    rol_id: number;
+    personal_id?: number | null;
+  }) {
     const hashedPassword = await bcrypt.hash(data.password.trim(), 10);
     const result = await this.db.query(
       `INSERT INTO usuario (nombre, email, usuario, password, rol_id, personal_id) 
@@ -173,20 +177,37 @@ export class SuperadminRepository {
     return result.rows[0];
   }
 
-  async actualizarUsuario(id: number, data: { nombre: string; email: string | null; usuario: string | null; password?: string; rol_id: number; personal_id?: number | null }) {
+  async actualizarUsuario(
+    id: number,
+    data: {
+      nombre: string;
+      email: string | null;
+      usuario: string | null;
+      password?: string;
+      rol_id: number;
+      personal_id?: number | null;
+    },
+  ) {
     let queryStr: string;
-    let params: any[];
+    let params: unknown[];
 
     if (data.password && data.password.trim() !== '') {
       const hashedPassword = await bcrypt.hash(data.password.trim(), 10);
-      // Cambiar la clave también desbloquea el acceso
       queryStr = `
         UPDATE usuario 
-        SET nombre = $1, email = $2, usuario = $3, password = $4, rol_id = $5, personal_id = $6, intentos_fallidos = 0, bloqueado_hasta = NULL
+        SET nombre = $1, email = $2, usuario = $3, password = $4, rol_id = $5, personal_id = $6, intentos_fallidos = 0, bloqueado_hasta = NULL, sesion_valida_desde = NOW()
         WHERE id = $7 
         RETURNING id, nombre, email, usuario, rol_id, personal_id, created_at
       `;
-      params = [data.nombre, data.email, data.usuario, hashedPassword, Number(data.rol_id), data.personal_id ?? null, id];
+      params = [
+        data.nombre,
+        data.email,
+        data.usuario,
+        hashedPassword,
+        Number(data.rol_id),
+        data.personal_id ?? null,
+        id,
+      ];
     } else {
       queryStr = `
         UPDATE usuario 
@@ -210,11 +231,11 @@ export class SuperadminRepository {
     const [tables, dbSize] = await Promise.all([
       this.db.query(`
         SELECT table_name,
-               pg_size_pretty(pg_total_relation_size(quote_ident(table_name))) AS size,
-               (SELECT COUNT(*) FROM information_schema.columns c WHERE c.table_name = t.table_name) AS columnas
+               pg_size_pretty(pg_total_relation_size(quote_ident(table_schema) || '.' || quote_ident(table_name))) AS size,
+               (SELECT COUNT(*) FROM information_schema.columns c WHERE c.table_schema = t.table_schema AND c.table_name = t.table_name) AS columnas
         FROM information_schema.tables t
-        WHERE table_schema = 'public'
-        ORDER BY pg_total_relation_size(quote_ident(table_name)) DESC
+        WHERE table_schema IN ('public', 'propiedades')
+        ORDER BY pg_total_relation_size(quote_ident(table_schema) || '.' || quote_ident(table_name)) DESC
       `),
       this.db.query(`SELECT pg_size_pretty(pg_database_size(current_database())) AS db_size`),
     ]);

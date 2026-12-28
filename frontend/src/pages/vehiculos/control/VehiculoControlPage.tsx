@@ -4,7 +4,14 @@ import { VscArrowRight, VscBell, VscFilePdf, VscNewFile, VscDebugReverseContinue
 import { LiaTruckPickupSolid } from 'react-icons/lia';
 import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
 import { SkeletonTimeline } from '../../../components/ui/Skeleton';
-import { ActividadesVehiculares, AvisoAlertas, MenuNuevoEvento, ModalReporteVehiculo, SITUACION_VEHICULO, TIPOS_ACTIVIDAD } from '../../../components/vehiculos';
+import {
+  ActividadesVehiculares,
+  AvisoAlertas,
+  MenuNuevoEvento,
+  ModalReporteVehiculo,
+  SITUACION_VEHICULO,
+  TIPOS_ACTIVIDAD,
+} from '../../../components/vehiculos';
 import type { ActividadResumen, TipoActividad, VehiculoControl } from '../../../components/vehiculos';
 import { InsigniaEstadoSolicitud, esperaOperador } from '../../../components/vehiculos/solicitudes';
 import type { SolicitudMantenimiento } from '../../../components/vehiculos/solicitudes';
@@ -22,7 +29,6 @@ const Dato: React.FC<{ etiqueta: string; valor?: React.ReactNode }> = ({ etiquet
   </div>
 );
 
-/** Una camioneta: sus datos, actividad vehicular, solicitudes y reporte */
 export const VehiculoControlPage: React.FC = () => {
   const { id = '' } = useParams();
   const navigate = useNavigate();
@@ -37,11 +43,18 @@ export const VehiculoControlPage: React.FC = () => {
 
   useEffect(() => {
     document.title = 'Vehículo | Control Vehicular';
-    vehiculoService.obtenerVehiculo(id).then(setVehiculo).catch(() => {
-      toast.error('Error', 'No se encontró el vehículo');
-      navigate('/admin/panel/vehiculos/control', { replace: true });
-    });
-    const cargar = () => solicitudService.listar().then((r) => setSolicitudes(r.filter((s) => String(s.activo_id) === id))).catch(() => undefined);
+    vehiculoService
+      .obtenerVehiculo(id)
+      .then(setVehiculo)
+      .catch(() => {
+        toast.error('Error', 'No se encontró el vehículo');
+        navigate('/admin/panel/vehiculos/control', { replace: true });
+      });
+    const cargar = () =>
+      solicitudService
+        .listar()
+        .then((r) => setSolicitudes(r.filter((s) => String(s.activo_id) === id)))
+        .catch(() => undefined);
     cargar();
     const t = setInterval(cargar, 60000);
     return () => clearInterval(t);
@@ -72,19 +85,32 @@ export const VehiculoControlPage: React.FC = () => {
         regresarA="/admin/panel/vehiculos/control"
         acciones={
           <div className="flex flex-wrap gap-2">
-            <Link to={`/admin/panel/vehiculos/control/solicitudes${vehiculo ? `?q=${encodeURIComponent(vehiculo.placa)}` : ''}`} className="btn btn-md btn-primary">
+            <Link
+              to={`/admin/panel/vehiculos/control/solicitudes${vehiculo ? `?q=${encodeURIComponent(vehiculo.placa)}` : ''}`}
+              className="btn btn-md btn-primary"
+            >
               <VscBell className="h-4 w-4" />
               Solicitudes
-              {porAtender.length > 0 && <span className="rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">{porAtender.length}</span>}
+              {porAtender.length > 0 && (
+                <span className="rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">
+                  {porAtender.length}
+                </span>
+              )}
             </Link>
             {!!vehiculo?.entrega_actual_id && tienePermiso('vehiculos_anular') && (
-              <Link to={`/admin/panel/vehiculos/control/baja?vehiculo=${vehiculo.id}`} className="btn btn-md btn-secondary">
+              <Link
+                to={`/admin/panel/vehiculos/control/baja?vehiculo=${vehiculo.id}`}
+                className="btn btn-md btn-secondary"
+              >
                 <VscDebugReverseContinue className="h-4 w-4" />
                 Dar de baja
               </Link>
             )}
             {!vehiculo?.entrega_actual_id && vehiculo?.disponible_acta && tienePermiso('vehiculos_registrar') && (
-              <Link to={`/admin/panel/vehiculos/control/entrega?vehiculo=${vehiculo.id}`} className="btn btn-md btn-secondary">
+              <Link
+                to={`/admin/panel/vehiculos/control/entrega?vehiculo=${vehiculo.id}`}
+                className="btn btn-md btn-secondary"
+              >
                 <VscNewFile className="h-4 w-4" />
                 Acta de entrega
               </Link>
@@ -100,9 +126,19 @@ export const VehiculoControlPage: React.FC = () => {
 
       {vehiculo && sit && (
         <section className="tarjeta grid grid-cols-2 gap-4 p-5 sm:grid-cols-4">
-          <Dato etiqueta="Situación" valor={<span className={`rounded-full px-2.5 py-0.5 text-[11px] ${sit.clase}`}>{sit.label}</span>} />
+          <Dato
+            etiqueta="Situación"
+            valor={<span className={`rounded-full px-2.5 py-0.5 text-[11px] ${sit.clase}`}>{sit.label}</span>}
+          />
           <Dato etiqueta="Kilometraje" valor={`${vehiculo.kilometraje_actual.toLocaleString('es-BO')} km`} />
-          <Dato etiqueta="Responsable" valor={vehiculo.comercial_actual ? `${vehiculo.comercial_actual}${vehiculo.asignado_cargo ? ` · ${vehiculo.asignado_cargo}` : ''}` : 'Sin asignar'} />
+          <Dato
+            etiqueta="Responsable"
+            valor={
+              vehiculo.comercial_actual
+                ? `${vehiculo.comercial_actual}${vehiculo.asignado_cargo ? ` · ${vehiculo.asignado_cargo}` : ''}`
+                : 'Sin asignar'
+            }
+          />
           <Dato etiqueta="Color y año" valor={[vehiculo.color, vehiculo.anho].filter(Boolean).join(' · ')} />
         </section>
       )}
@@ -112,15 +148,28 @@ export const VehiculoControlPage: React.FC = () => {
       {porAtender.length > 0 && (
         <div className="space-y-2">
           {porAtender.map((s) => (
-            <Link key={s.id} to={`/admin/panel/vehiculos/control/solicitud/${s.id}`} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 transition-colors hover:bg-red-100/70 dark:border-red-900/50 dark:bg-red-950/30 dark:hover:bg-red-950/50">
+            <Link
+              key={s.id}
+              to={`/admin/panel/vehiculos/control/solicitud/${s.id}`}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 transition-colors hover:bg-red-100/70 dark:border-red-900/50 dark:bg-red-950/30 dark:hover:bg-red-950/50"
+            >
               <span className="flex items-center gap-3">
                 <VscBell className="h-5 w-5 shrink-0 text-red-600 dark:text-red-400" />
                 <span>
-                  <span className="block text-sm font-bold text-red-800 dark:text-red-300">Solicitud de mantenimiento de {s.comercial}</span>
-                  <span className="block text-[11px] text-red-700/80 dark:text-red-400/80">{[s.es_rutinario && 'Rutinario', s.es_reparacion && 'Reparación', s.es_menor && 'Servicio menor'].filter(Boolean).join(' y ')}</span>
+                  <span className="block text-sm font-bold text-red-800 dark:text-red-300">
+                    Solicitud de mantenimiento de {s.comercial}
+                  </span>
+                  <span className="block text-[11px] text-red-700/80 dark:text-red-400/80">
+                    {[s.es_rutinario && 'Rutinario', s.es_reparacion && 'Reparación', s.es_menor && 'Servicio menor']
+                      .filter(Boolean)
+                      .join(' y ')}
+                  </span>
                 </span>
               </span>
-              <span className="flex items-center gap-2"><InsigniaEstadoSolicitud estado={s.estado} /><VscArrowRight className="h-4 w-4 text-red-700 dark:text-red-400" /></span>
+              <span className="flex items-center gap-2">
+                <InsigniaEstadoSolicitud estado={s.estado} />
+                <VscArrowRight className="h-4 w-4 text-red-700 dark:text-red-400" />
+              </span>
             </Link>
           ))}
         </div>
@@ -131,7 +180,9 @@ export const VehiculoControlPage: React.FC = () => {
           <h2 className="font-titulo text-lg font-bold text-black dark:text-white">Actividad vehicular</h2>
           <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filtrar por tipo">
             {[{ value: '' as const, label: 'Todas' }, ...TIPOS_ACTIVIDAD].map((t) => (
-              <Chip rol="tab" activo={filtroTipo === t.value}
+              <Chip
+                rol="tab"
+                activo={filtroTipo === t.value}
                 key={t.value || 'todas'}
                 onClick={() => setFiltroTipo(t.value)}
               >

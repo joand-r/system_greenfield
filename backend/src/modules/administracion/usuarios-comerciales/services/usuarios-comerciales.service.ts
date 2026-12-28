@@ -5,13 +5,12 @@ import { DatabaseService } from '@/database/database.service';
 import { AuditoriaService } from '@/database/auditoria.service';
 import { UsuariosComercialesRepository } from '../repositories/usuarios-comerciales.repository';
 
-/** Único rol sobre el que se puede actuar */
 export const ROL_COMERCIAL = 'Comercial';
 
-const ALFABETO = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sin 0/O, 1/l/I
+const ALFABETO = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-/** Contraseña temporal de 10 caracteres (la persona elige la suya al entrar) */
-export const generarClave = (): string => Array.from({ length: 10 }, () => ALFABETO[randomInt(ALFABETO.length)]).join('');
+export const generarClave = (): string =>
+  Array.from({ length: 10 }, () => ALFABETO[randomInt(ALFABETO.length)]).join('');
 
 @Injectable()
 export class UsuariosComercialesService {
@@ -31,10 +30,6 @@ export class UsuariosComercialesService {
     return u;
   }
 
-  /**
-   * Genera una clave nueva y la devuelve UNA sola vez. En el sistema solo queda su versión cifrada
-   * (no se puede volver a ver). Se registra en la bitácora, sin guardar la clave.
-   */
   async restablecerClave(id: number, actorId: number, ip?: string) {
     const u = await this.comercial(id);
     const clave = generarClave();

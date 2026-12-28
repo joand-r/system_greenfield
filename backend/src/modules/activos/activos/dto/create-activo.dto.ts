@@ -16,10 +16,6 @@ export class CreateActivoDto {
 
   @IsOptional()
   @IsString()
-  codigo?: string;
-
-  @IsOptional()
-  @IsString()
   serie?: string;
 
   @IsOptional()
@@ -35,10 +31,10 @@ export class CreateActivoDto {
   descripcion?: string;
 
   @IsOptional()
-  fecha_adquision?: any;
+  fecha_adquision?: unknown;
 
   @IsOptional()
-  costo_adquision?: any;
+  costo_adquision?: unknown;
 
   @IsOptional()
   @IsString()
@@ -60,7 +56,6 @@ export class CreateActivoDto {
   @IsNumber()
   proveedor_id?: number;
 
-  // Datos adicionales específicos según tipo_activo
   @IsOptional()
-  datos_especificos?: Record<string, any>;
+  datos_especificos?: Record<string, unknown>;
 }

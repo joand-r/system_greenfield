@@ -4,19 +4,18 @@ import { CreateComentarioDto } from '../dto/create-comentario.dto';
 import { JwtAuthGuard } from '@/common/guards/jwt-auth.guard';
 import { RolesGuard } from '@/common/guards/roles.guard';
 import { Roles } from '@/common/decorators/roles.decorator';
+import type { Request } from 'express';
 
 @Controller('comentarios')
 export class ComentarioController {
   constructor(private readonly comentarioService: ComentarioService) {}
 
-  // Público: lo usa el formulario de la página de inicio
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  async crear(@Body() dto: CreateComentarioDto, @Req() req: any) {
+  async crear(@Body() dto: CreateComentarioDto, @Req() req: Request) {
     return this.comentarioService.crear(dto, req.ip);
   }
 
-  // Solo administradores
   @Get()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('Administrador')
