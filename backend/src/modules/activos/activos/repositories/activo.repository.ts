@@ -1,5 +1,5 @@
 import type { Fila } from '@/database/fila';
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '@/database/database.service';
 import { AuditoriaService } from '@/database/auditoria.service';
 import { ActivoEntity } from '../entities/activo.entity';
