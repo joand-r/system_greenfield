@@ -1,8 +1,11 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { notificacionesService } from '../services/notificaciones/notificaciones.service';
 import { authService } from '../services/auth/auth.service';
-import { restaurarSesionRecordada } from '../services/auth/sesion';
-import { esErrorDeRed } from '../offline/conexion';
+import {
+  pedirAlmacenamientoPersistente,
+  recuperarSesionDeRespaldo,
+  restaurarSesionRecordada,
+} from '../services/auth/sesion';
 
 interface User {
   id: number;
@@ -34,6 +37,11 @@ const usuarioGuardado = (): User | null => {
   }
 };
 
+const esErrorDeSesion = (error: unknown) => {
+  const status = (error as { status?: number } | null)?.status;
+  return status === 401 || status === 403 || (error as Error | null)?.message === 'Sesión expirada o no autenticado';
+};
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -41,23 +49,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const aplicar = (userData: User) => {
+      setUser(userData);
+      if (!userData.debe_cambiar_clave) notificacionesService.tomarDispositivo();
+    };
+
     const checkAuth = async () => {
+      pedirAlmacenamientoPersistente();
       try {
+        await recuperarSesionDeRespaldo();
         restaurarSesionRecordada();
-        const token = sessionStorage.getItem('token');
-        if (token) {
-          const userData = await authService.getMe();
-          setUser(userData);
-          if (!userData.debe_cambiar_clave) notificacionesService.tomarDispositivo();
-        }
-      } catch (error) {
-        const guardado = esErrorDeRed(error) ? usuarioGuardado() : null;
+        if (!sessionStorage.getItem('token')) return;
+
+        const guardado = usuarioGuardado();
         if (guardado) {
           setUser(guardado);
-        } else {
-          console.error('Error al verificar sesión:', error);
-          authService.logout();
+          setLoading(false);
+          authService
+            .getMe()
+            .then(aplicar)
+            .catch(() => undefined);
+          return;
         }
+        aplicar(await authService.getMe());
+      } catch (error) {
+        if (esErrorDeSesion(error)) authService.logout();
+        else console.error('No se pudo verificar la sesión:', error);
       } finally {
         setLoading(false);
       }

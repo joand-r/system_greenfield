@@ -7,6 +7,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useLoginLockout } from '../../hooks/useLoginLockout';
 import { ImageSlideshow, PasswordInput } from '../../components/auth';
 import { MarcaGreenfield } from '../../components/marca';
+import { BotonInstalarApp } from '../../components/offline/BotonInstalarApp';
 
 import { Boton, BotonIcono } from '../../components/ui/Boton';
 import { comoErrorApp } from '../../utils/errores';
@@ -157,6 +158,7 @@ export const LoginPage = () => {
                     </>
                   )}
                 </Boton>
+                <BotonInstalarApp className="h-12 w-full rounded-full px-6 text-sm" />
               </form>
             </div>
           </div>
