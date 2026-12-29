@@ -9,6 +9,7 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { useLoading } from '../../../contexts/LoadingContext';
 import { useToast } from '../../../contexts/ToastContext';
 import { comoErrorApp } from '../../../utils/errores';
+import { colaSolicitudes } from '../../../offline/cola';
 
 export const SolicitudMantenimientoPage: React.FC = () => {
   const { id } = useParams();
@@ -31,6 +32,12 @@ export const SolicitudMantenimientoPage: React.FC = () => {
           navigate(volver, { replace: true });
           return;
         }
+        colaSolicitudes.listar().then((cola) => {
+          if (cola.some((p) => String(p.activoId) === String(id) && p.estado !== 'ERROR')) {
+            toast.warning('Este vehículo ya tiene una solicitud guardada por enviar');
+            navigate(volver, { replace: true });
+          }
+        });
         setBase(b);
         setOpciones(o);
         setComercial(b.vehiculo.comercial_actual || user?.nombre);
@@ -61,13 +68,20 @@ export const SolicitudMantenimientoPage: React.FC = () => {
             onEnviar={async (d) => {
               showLoading('Enviando solicitud');
               try {
-                await solicitudService.crear(id!, d);
-                toast.success(
-                  d.es_menor ? 'Servicio menor enviado' : 'Solicitud enviada',
-                  d.es_menor
-                    ? 'No necesita aprobación: ya puedes llevar el vehículo al taller.'
-                    : 'El operador la revisará y te avisará aquí.',
-                );
+                const r = await solicitudService.crearConRespaldo(id!, base.vehiculo.placa, d);
+                if (r.pendiente) {
+                  toast.info(
+                    'Guardada sin conexión',
+                    'Se enviará sola apenas tu celular tenga señal. Puedes cerrar la app.',
+                  );
+                } else {
+                  toast.success(
+                    d.es_menor ? 'Servicio menor enviado' : 'Solicitud enviada',
+                    d.es_menor
+                      ? 'No necesita aprobación: ya puedes llevar el vehículo al taller.'
+                      : 'El operador la revisará y te avisará aquí.',
+                  );
+                }
                 navigate(volver, { replace: true });
               } catch (causa) {
                 const e = comoErrorApp(causa);

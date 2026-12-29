@@ -1,8 +1,11 @@
-import { Suspense, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { Suspense, useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Loading } from '../components/ui/Loading';
 import { Sidebar, Dock, type MedidaMenu } from '../components/layout/Sidebar';
 import { Header } from '../components/layout/Header';
+import { BannerSinConexion } from '../components/offline/BannerSinConexion';
+import { useEnvioAutomatico, type AvisoCola } from '../offline/cola';
+import { useToast } from '../contexts/ToastContext';
 import { LayoutContext } from './LayoutContext';
 
 const DOCK_KEY = 'sidebar-dock';
@@ -35,6 +38,8 @@ export const AdminLayout = () => {
   const [secundarioColapsado, setSecundarioColapsado] = useState<boolean>(() => readFlag(SECUNDARIO_KEY));
   const [medida, setMedida] = useState<MedidaMenu | null>(null);
   const [isDesktop, setIsDesktop] = useState(() => window.matchMedia(DESKTOP_QUERY).matches);
+  const [colapsadoMovil, setColapsadoMovil] = useState(true);
+  const [secundarioMovilAbierto, setSecundarioMovilAbierto] = useState(false);
 
   useEffect(() => {
     const mq = window.matchMedia(DESKTOP_QUERY);
@@ -44,6 +49,21 @@ export const AdminLayout = () => {
   }, []);
 
   const { pathname } = useLocation();
+  const toast = useToast();
+  const alAvisoCola = useCallback(
+    (a: AvisoCola) => {
+      if (a.enviadas > 0)
+        toast.success(
+          a.enviadas === 1 ? 'Solicitud enviada' : `${a.enviadas} solicitudes enviadas`,
+          'Se enviaron las que habías guardado sin conexión.',
+        );
+      if (a.errores.length > 0)
+        toast.error('Una solicitud necesita atención', `${a.errores[0].placa}: ${a.errores[0].motivo}`);
+    },
+    [toast],
+  );
+  useEnvioAutomatico(alAvisoCola);
+  useEffect(() => setSecundarioMovilAbierto(false), [pathname]);
   const [ancho, setAncho] = useState(() => window.matchMedia(INMERSIVO_QUERY).matches);
   useEffect(() => {
     const mq = window.matchMedia(INMERSIVO_QUERY);
@@ -103,10 +123,12 @@ export const AdminLayout = () => {
           dock={effectiveDock}
           onDockChange={changeDock}
           canDock={isDesktop}
-          colapsado={colapsado}
-          onToggleColapsado={alternar(setColapsado, COLAPSADO_KEY)}
-          secundarioColapsado={secundarioColapsado}
-          onToggleSecundario={alternar(setSecundarioColapsado, SECUNDARIO_KEY)}
+          colapsado={isDesktop ? colapsado : colapsadoMovil}
+          onToggleColapsado={isDesktop ? alternar(setColapsado, COLAPSADO_KEY) : () => setColapsadoMovil((v) => !v)}
+          secundarioColapsado={isDesktop ? secundarioColapsado : !secundarioMovilAbierto}
+          onToggleSecundario={
+            isDesktop ? alternar(setSecundarioColapsado, SECUNDARIO_KEY) : () => setSecundarioMovilAbierto((v) => !v)
+          }
           onMedida={setMedida}
         />
         {inmersivo ? (
@@ -124,6 +146,7 @@ export const AdminLayout = () => {
         ) : (
           <div className={animar} style={estiloContenido}>
             <Header />
+            <BannerSinConexion />
             <main id="contenido" tabIndex={-1} className="px-4 pb-8 pt-4 outline-none sm:px-6 sm:pt-5">
               <div className="mx-auto w-full max-w-7xl">
                 <Suspense fallback={<Loading variante="bloque" />}>

@@ -9,6 +9,7 @@ import { NOMBRE_SERVICIO_MENOR } from './estados';
 import { formatFecha } from '../../../utils/fecha';
 import { Boton } from '../../ui/Boton';
 import { Chip } from '../../ui/Controles';
+import { useEnLinea } from '../../../offline/conexion';
 
 interface Props {
   vehiculo: VehiculoControl;
@@ -42,6 +43,7 @@ export const FormularioSolicitud: React.FC<Props> = ({
   textoEnviar = 'Enviar solicitud',
   notaAgenda = 'La fecha y hora del servicio las define el operador al reservar con el taller.',
 }) => {
+  const enLinea = useEnLinea();
   const [km, setKm] = useState(String(vehiculo.kilometraje_actual));
   const [rutinario, setRutinario] = useState(false);
   const [reparacion, setReparacion] = useState(false);
@@ -268,7 +270,7 @@ export const FormularioSolicitud: React.FC<Props> = ({
         </Boton>
         <Boton type="submit" cargando={enviando}>
           <VscCheck className="h-4 w-4" />
-          {menor ? 'Enviar servicio menor' : textoEnviar}
+          {!enLinea ? 'Guardar para enviar' : menor ? 'Enviar servicio menor' : textoEnviar}
         </Boton>
       </div>
     </form>

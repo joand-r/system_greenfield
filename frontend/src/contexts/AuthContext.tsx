@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, ReactNode } from 'react
 import { notificacionesService } from '../services/notificaciones/notificaciones.service';
 import { authService } from '../services/auth/auth.service';
 import { restaurarSesionRecordada } from '../services/auth/sesion';
+import { esErrorDeRed } from '../offline/conexion';
 
 interface User {
   id: number;
@@ -25,6 +26,14 @@ interface AuthContextType {
   logout: () => void;
 }
 
+const usuarioGuardado = (): User | null => {
+  try {
+    return JSON.parse(sessionStorage.getItem('user') || 'null');
+  } catch {
+    return null;
+  }
+};
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -42,8 +51,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (!userData.debe_cambiar_clave) notificacionesService.tomarDispositivo();
         }
       } catch (error) {
-        console.error('Error al verificar sesión:', error);
-        authService.logout();
+        const guardado = esErrorDeRed(error) ? usuarioGuardado() : null;
+        if (guardado) {
+          setUser(guardado);
+        } else {
+          console.error('Error al verificar sesión:', error);
+          authService.logout();
+        }
       } finally {
         setLoading(false);
       }

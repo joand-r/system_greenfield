@@ -9,6 +9,16 @@ const getAuthHeaders = () => {
   };
 };
 
+interface OpcionesEnvio {
+  headers?: Record<string, string>;
+  timeoutMs?: number;
+}
+
+const errorDe = async (response: Response): Promise<Error> => {
+  const cuerpo = await response.json().catch(() => ({ message: 'Error en la petición' }));
+  return Object.assign(new Error(cuerpo.message || 'Error en la petición'), { status: response.status });
+};
+
 export const api = {
   get: async (endpoint: string, options?: { params?: Record<string, unknown> }) => {
     let url = `${API_URL}${endpoint}`;
@@ -36,28 +46,31 @@ export const api = {
         window.location.href = '/signin';
         throw new Error('Sesión expirada o no autenticado');
       }
-      const error = await response.json().catch(() => ({ message: 'Error en la petición' }));
-      throw new Error(error.message || 'Error en la petición');
+      throw await errorDe(response);
     }
 
     const data = await response.json();
     return { data };
   },
 
-  post: async (endpoint: string, body: unknown) => {
-    const response = await fetch(`${API_URL}${endpoint}`, {
-      method: 'POST',
-      headers: getAuthHeaders(),
-      body: JSON.stringify(body),
-    });
+  post: async (endpoint: string, body: unknown, opciones?: OpcionesEnvio) => {
+    const control = opciones?.timeoutMs ? new AbortController() : undefined;
+    const reloj = control ? setTimeout(() => control.abort(), opciones?.timeoutMs) : undefined;
+    try {
+      const response = await fetch(`${API_URL}${endpoint}`, {
+        method: 'POST',
+        headers: { ...getAuthHeaders(), ...opciones?.headers },
+        body: JSON.stringify(body),
+        signal: control?.signal,
+      });
 
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ message: 'Error en la petición' }));
-      throw new Error(error.message || 'Error en la petición');
+      if (!response.ok) throw await errorDe(response);
+
+      const data = await response.json();
+      return { data };
+    } finally {
+      if (reloj) clearTimeout(reloj);
     }
-
-    const data = await response.json();
-    return { data };
   },
 
   put: async (endpoint: string, body: unknown) => {
@@ -67,10 +80,7 @@ export const api = {
       body: JSON.stringify(body),
     });
 
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ message: 'Error en la petición' }));
-      throw new Error(error.message || 'Error en la petición');
-    }
+    if (!response.ok) throw await errorDe(response);
 
     const data = await response.json();
     return { data };
@@ -82,10 +92,7 @@ export const api = {
       headers: getAuthHeaders(),
     });
 
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ message: 'Error en la petición' }));
-      throw new Error(error.message || 'Error en la petición');
-    }
+    if (!response.ok) throw await errorDe(response);
 
     const data = await response.json();
     return { data };

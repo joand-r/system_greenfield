@@ -19,6 +19,7 @@ import { useNavegacion, type ModuloVisible } from './useNavegacion';
 import { useSolicitudesPendientes } from './useSolicitudesPendientes';
 import { BotonIcono, Boton } from '../ui/Boton';
 import { BotonLibre } from '../ui/Controles';
+import { ModalBase } from '../ui/ModalBase';
 
 const RUTA_SOLICITUDES = '/admin/panel/vehiculos/control/solicitudes';
 
@@ -250,7 +251,8 @@ export const Sidebar = ({
 
   const vertical = dock !== 'top';
   const hayPanel = !!activo && activo.secciones.length > 0;
-  const autoOcultar = !canDock && !vertical;
+  const movil = !canDock;
+  const autoOcultar = movil && !vertical;
 
   useLayoutEffect(() => {
     const nav = modulosRef.current;
@@ -560,6 +562,43 @@ export const Sidebar = ({
     </header>
   );
 
+  const listaSeccionesMenu = (clase: string) =>
+    activo ? (
+      <ul className={clase} aria-label={`Secciones de ${activo.title}`}>
+        {activo.secciones.map((s, i) => {
+          const SIcon = s.icon;
+          const esActiva = seccionActiva === s.path;
+          const cabecera = s.grupo && s.grupo !== activo.secciones[i - 1]?.grupo ? s.grupo : null;
+          return (
+            <li
+              key={s.path}
+              className={s.atajo ? 'mt-2 border-t border-black/10 pt-2 dark:border-white/10' : undefined}
+            >
+              {cabecera && (
+                <p className="px-2.5 pb-1 pt-3 text-[10px] font-bold uppercase tracking-wider text-body-color/80 dark:text-body-color-dark/80">
+                  {cabecera}
+                </p>
+              )}
+              <Link
+                to={s.path}
+                aria-current={esActiva ? 'page' : undefined}
+                className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
+                  esActiva
+                    ? 'bg-primary text-white shadow-btn'
+                    : 'text-black hover:bg-gray-light dark:text-white dark:hover:bg-white/10'
+                }`}
+              >
+                <SIcon className="h-4 w-4 shrink-0" />
+                <span className="min-w-0 truncate">{s.title}</span>
+                {s.path === RUTA_SOLICITUDES && <Insignia n={pendientes} activa={esActiva} />}
+                {s.atajo && <VscArrowRight aria-hidden className="ml-auto h-3.5 w-3.5 shrink-0 opacity-60" />}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    ) : null;
+
   const secundarioVertical =
     hayPanel && activo ? (
       secundarioColapsado ? (
@@ -602,42 +641,7 @@ export const Sidebar = ({
               {flechaLado(false)}
             </BotonIcono>
           </div>
-          <ul
-            className="min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-0.5 [scrollbar-width:thin]"
-            aria-label={`Secciones de ${activo.title}`}
-          >
-            {activo.secciones.map((s, i) => {
-              const SIcon = s.icon;
-              const esActiva = seccionActiva === s.path;
-              const cabecera = s.grupo && s.grupo !== activo.secciones[i - 1]?.grupo ? s.grupo : null;
-              return (
-                <li
-                  key={s.path}
-                  className={s.atajo ? 'mt-2 border-t border-black/10 pt-2 dark:border-white/10' : undefined}
-                >
-                  {cabecera && (
-                    <p className="px-2.5 pb-1 pt-3 text-[10px] font-bold uppercase tracking-wider text-body-color/80 dark:text-body-color-dark/80">
-                      {cabecera}
-                    </p>
-                  )}
-                  <Link
-                    to={s.path}
-                    aria-current={esActiva ? 'page' : undefined}
-                    className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
-                      esActiva
-                        ? 'bg-primary text-white shadow-btn'
-                        : 'text-black hover:bg-gray-light dark:text-white dark:hover:bg-white/10'
-                    }`}
-                  >
-                    <SIcon className="h-4 w-4 shrink-0" />
-                    <span className="min-w-0 truncate">{s.title}</span>
-                    {s.path === RUTA_SOLICITUDES && <Insignia n={pendientes} activa={esActiva} />}
-                    {s.atajo && <VscArrowRight aria-hidden className="ml-auto h-3.5 w-3.5 shrink-0 opacity-60" />}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          {listaSeccionesMenu('min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-0.5 [scrollbar-width:thin]')}
         </nav>
       )
     ) : null;
@@ -681,6 +685,42 @@ export const Sidebar = ({
       </nav>
     ) : null;
 
+  const seccionActual = activo?.secciones.find((x) => x.path === seccionActiva);
+  const secundarioMovil =
+    hayPanel && activo ? (
+      <>
+        <BotonLibre
+          type="button"
+          onClick={onToggleSecundario}
+          aria-haspopup="dialog"
+          aria-expanded={!secundarioColapsado}
+          aria-label={`Abrir el menú de ${activo.title}`}
+          className={`flex w-full animate-fadeIn items-center gap-2.5 rounded-2xl p-2 text-left sm:min-w-[16rem] ${surfaceSolida}`}
+        >
+          <span className={iconBox(true)}>
+            <activo.icon className="h-4 w-4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-titulo text-sm font-bold text-black dark:text-white">
+              {activo.title}
+            </span>
+            {seccionActual && (
+              <span className="block truncate text-[11px] text-body-color dark:text-body-color-dark">
+                {seccionActual.title}
+              </span>
+            )}
+          </span>
+          {pendientes > 0 && activo.secciones.some((x) => x.path === RUTA_SOLICITUDES) && (
+            <Insignia n={pendientes} activa={false} />
+          )}
+          <VscChevronDown className="mr-1 h-4 w-4 shrink-0 text-body-color" />
+        </BotonLibre>
+        <ModalBase isOpen={!secundarioColapsado} titulo={activo.title} icono={activo.icon} onClose={onToggleSecundario}>
+          {listaSeccionesMenu('-mx-2 -my-2 space-y-0.5')}
+        </ModalBase>
+      </>
+    ) : null;
+
   const zone = (z: Dock, className: string, label: string) => (
     <div
       className={`fixed ${className} flex items-center justify-center rounded-3xl border-2 border-dashed text-sm font-bold transition-colors ${
@@ -722,7 +762,7 @@ export const Sidebar = ({
         ) : (
           <div className="flex w-full max-w-[calc(100vw-1rem)] flex-col gap-3 sm:w-fit sm:max-w-[calc(100vw-2rem)]">
             {principalArriba}
-            {secundarioArriba}
+            {movil ? secundarioMovil : secundarioArriba}
           </div>
         )}
       </div>

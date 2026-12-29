@@ -48,6 +48,7 @@ export interface SolicitudMantenimiento {
   motivo_rechazo?: string | null;
   actividad_id?: Id | null;
   created_at: string;
+  creada_offline_en?: string | null;
   detalles?: TrabajoSolicitud[];
   ultima?: UltimoMantenimiento | null;
   alertas?: AlertaVehiculo[];

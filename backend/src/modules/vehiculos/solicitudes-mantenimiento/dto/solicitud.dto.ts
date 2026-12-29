@@ -52,6 +52,10 @@ export class CrearSolicitudDto {
   @ValidateNested({ each: true })
   @Type(() => TrabajoSolicitudDto)
   detalles: TrabajoSolicitudDto[];
+
+  @IsOptional()
+  @IsDateString({}, { message: 'La fecha en que se registró sin conexión no es válida' })
+  creada_offline_en?: string;
 }
 
 export class ReservarSolicitudDto {

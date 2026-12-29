@@ -60,7 +60,15 @@ export const DatosSolicitud: React.FC<{ s: SolicitudMantenimiento; sinEstado?: b
             etiqueta="Proveedor (taller)"
             valor={s.taller ? `${s.taller}${s.taller_direccion ? ` · ${s.taller_direccion}` : ''}` : undefined}
           />
-          <Dato icono={VscCalendar} etiqueta="Solicitada el" valor={formatFecha(s.created_at)} />
+          <Dato
+            icono={VscCalendar}
+            etiqueta="Solicitada el"
+            valor={
+              s.creada_offline_en
+                ? `${formatFecha(s.creada_offline_en)} (guardada sin conexión)`
+                : formatFecha(s.created_at)
+            }
+          />
           <Dato
             icono={VscCalendar}
             etiqueta="Fecha agendada"

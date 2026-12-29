@@ -6,6 +6,7 @@
  *   · Los vehículos dados de baja salen de `v_vehiculos_control`.
  *   · El estado del activo sigue a la asignación de la camioneta.
  *   · `v_vehiculo_km`: un solo km por camioneta, que usan `v_vehiculos_control` y las alertas por km.
+ *   · Solicitudes sin conexión: `solicitud_mantenimiento.clave_cliente` (única, evita duplicados al reenviar) y `creada_offline_en`.
  * Idempotente.
  */
 
@@ -1276,6 +1277,21 @@ const PARTES = [
 
     return { up, down };
     })(),
+  },
+  {
+    nombre: 'solicitud_clave_cliente',
+    async up(client) {
+      await client.query(`ALTER TABLE solicitud_mantenimiento ADD COLUMN IF NOT EXISTS clave_cliente uuid`);
+      await client.query(`ALTER TABLE solicitud_mantenimiento ADD COLUMN IF NOT EXISTS creada_offline_en timestamptz`);
+      await client.query(
+        `CREATE UNIQUE INDEX IF NOT EXISTS uq_solicitud_clave_cliente ON solicitud_mantenimiento (clave_cliente) WHERE clave_cliente IS NOT NULL`,
+      );
+    },
+    async down(client) {
+      await client.query(`DROP INDEX IF EXISTS uq_solicitud_clave_cliente`);
+      await client.query(`ALTER TABLE solicitud_mantenimiento DROP COLUMN IF EXISTS creada_offline_en`);
+      await client.query(`ALTER TABLE solicitud_mantenimiento DROP COLUMN IF EXISTS clave_cliente`);
+    },
   },
 ];
 

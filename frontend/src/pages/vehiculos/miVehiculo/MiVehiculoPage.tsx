@@ -9,6 +9,7 @@ import { EN_TRAMITE, InsigniaEstadoSolicitud } from '../../../components/vehicul
 import { solicitudService } from '../../../services/vehiculos/solicitudes.service';
 import type { MiVehiculoDatos } from '../../../components/vehiculos/solicitudes/index';
 import { BotonTarjeta } from '../../../components/ui/Controles';
+import { PendientesDeEnvio } from '../../../components/offline/PendientesDeEnvio';
 
 export const MiVehiculoPage: React.FC = () => {
   const navigate = useNavigate();
@@ -33,6 +34,8 @@ export const MiVehiculoPage: React.FC = () => {
       />
 
       <AvisoNotificaciones />
+
+      <PendientesDeEnvio />
 
       {error ? (
         <p className="tarjeta p-8 text-center text-sm font-semibold text-body-color dark:text-body-color-dark">

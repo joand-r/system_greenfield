@@ -15,6 +15,14 @@ import type {
   UltimoMantenimiento,
 } from '../../components/vehiculos/solicitudes/types';
 import { dato } from '../http/dato';
+import { conRespaldo } from '../../offline/respaldo';
+import { colaSolicitudes, type PendienteSolicitud } from '../../offline/cola';
+import { enLinea, esErrorDeRed } from '../../offline/conexion';
+
+export type ResultadoCrear =
+  { enviada: SolicitudMantenimiento; pendiente?: undefined } | { enviada?: undefined; pendiente: PendienteSolicitud };
+
+const ESPERA_ENVIO_MS = 15000;
 
 const OP = '/control-vehicular/solicitudes';
 
@@ -37,7 +45,7 @@ const ultimoMantenimientoDemo = async (activoId: Id): Promise<UltimoMantenimient
 
 export const solicitudService = {
   miVehiculo: async (): Promise<MiVehiculoDatos> => {
-    if (!MODO_DEMO) return dato(await api.get('/mi-vehiculo'));
+    if (!MODO_DEMO) return conRespaldo('mi-vehiculo', async () => dato(await api.get('/mi-vehiculo')));
     const [vehiculo, solicitudes] = await Promise.all([
       servidorDemo.obtenerVehiculo(COMERCIAL_DEMO.vehiculoId),
       Promise.resolve(demo.miSolicitudes()),
@@ -49,12 +57,15 @@ export const solicitudService = {
     };
   },
   opciones: async (): Promise<OpcionesSolicitud> => {
-    if (!MODO_DEMO) return dato(await api.get('/mi-vehiculo/opciones'));
+    if (!MODO_DEMO) return conRespaldo('opciones', async () => dato(await api.get('/mi-vehiculo/opciones')));
     const o = await servidorDemo.opciones();
     return { talleres: o.talleres, tipos_mantenimiento: o.tipos_mantenimiento };
   },
   preparar: async (activoId: Id): Promise<PrepararSolicitud> => {
-    if (!MODO_DEMO) return dato(await api.get(`/mi-vehiculo/vehiculos/${activoId}/preparar`));
+    if (!MODO_DEMO)
+      return conRespaldo(`preparar:${activoId}`, async () =>
+        dato(await api.get(`/mi-vehiculo/vehiculos/${activoId}/preparar`)),
+      );
     const vehiculo = await servidorDemo.obtenerVehiculo(activoId);
     return { vehiculo, ultima: await ultimoMantenimientoDemo(activoId) };
   },
@@ -71,6 +82,23 @@ export const solicitudService = {
       direccion: taller?.direccion,
       nombres,
     });
+  },
+  crearConRespaldo: async (activoId: Id, placa: string, d: CrearSolicitud): Promise<ResultadoCrear> => {
+    if (MODO_DEMO || !colaSolicitudes.disponible()) return { enviada: await solicitudService.crear(activoId, d) };
+    const clave = crypto.randomUUID();
+    if (!enLinea()) return { pendiente: await colaSolicitudes.encolar(activoId, placa, d, clave) };
+    try {
+      const enviada = dato<SolicitudMantenimiento>(
+        await api.post(`/mi-vehiculo/vehiculos/${activoId}/solicitudes`, d, {
+          headers: { 'Idempotency-Key': clave },
+          timeoutMs: ESPERA_ENVIO_MS,
+        }),
+      );
+      return { enviada };
+    } catch (causa) {
+      if (!esErrorDeRed(causa)) throw causa;
+      return { pendiente: await colaSolicitudes.encolar(activoId, placa, d, clave) };
+    }
   },
   cancelar: async (id: Id): Promise<SolicitudMantenimiento> =>
     MODO_DEMO ? demo.cancelar(id) : dato(await api.put(`/mi-vehiculo/solicitudes/${id}/cancelar`, {})),

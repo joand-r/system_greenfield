@@ -12,6 +12,7 @@ import {
 import { comoErrorPg } from '@/common/tipos/errores';
 
 const EN_TRAMITE = ['PENDIENTE', 'FIRMADA', 'RESERVADA'];
+const CLAVE_CLIENTE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 @Injectable()
 export class SolicitudService {
@@ -123,7 +124,12 @@ export class SolicitudService {
     };
   }
 
-  async crear(usuarioId: number, activoId: number, dto: CrearSolicitudDto, ip?: string) {
+  async crear(usuarioId: number, activoId: number, dto: CrearSolicitudDto, ip?: string, claveCliente?: string) {
+    const clave = claveCliente && CLAVE_CLIENTE.test(claveCliente) ? claveCliente.toLowerCase() : undefined;
+    if (clave) {
+      const existente = await this.repo.idPorClaveCliente(clave, usuarioId);
+      if (existente) return this.obtener(existente);
+    }
     const vehiculo = (await this.repo.vehiculosDelComercial(usuarioId)).find((v) => Number(v.id) === activoId);
     if (!vehiculo) throw new ForbiddenException('Ese vehículo no está asignado a ti');
     this.validarServicio(dto, 'requieres');
@@ -137,7 +143,20 @@ export class SolicitudService {
       throw new BadRequestException(
         `El vehículo ${vehiculo.placa} ya tiene la solicitud ${abierta.codigo} en trámite. Espera a que se complete o cancélala.`,
       );
-    const id = await this.conReglas(() => this.repo.crear(dto, usuarioId, activoId, ip));
+    let id: number;
+    try {
+      id = await this.conReglas(() =>
+        this.repo.crear(dto, usuarioId, activoId, ip, {
+          origen: 'COMERCIAL',
+          creada_por: usuarioId,
+          clave_cliente: clave ?? null,
+        }),
+      );
+    } catch (causa) {
+      const repetida = clave ? await this.repo.idPorClaveCliente(clave, usuarioId) : null;
+      if (!repetida) throw causa;
+      id = repetida;
+    }
     return this.obtener(id);
   }
 

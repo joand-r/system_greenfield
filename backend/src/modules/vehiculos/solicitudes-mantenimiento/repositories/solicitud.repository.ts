@@ -11,7 +11,7 @@ const SELECT_SOLICITUD = `
          s.fecha_agenda::TEXT AS fecha_agenda,
          TO_CHAR(s.hora_agenda_inicio, 'HH24:MI') AS hora_agenda_inicio,
          TO_CHAR(s.hora_agenda_fin, 'HH24:MI')    AS hora_agenda_fin,
-         s.firmada_at, s.firmado_url, s.reservada_at, s.motivo_rechazo, s.actividad_id, s.created_at,
+         s.firmada_at, s.firmado_url, s.reservada_at, s.motivo_rechazo, s.actividad_id, s.created_at, s.creada_offline_en,
          s.estado::TEXT AS estado_texto
     FROM solicitud_mantenimiento s
     JOIN activo a        ON a.id = s.activo_id
@@ -118,13 +118,18 @@ export class SolicitudRepository {
     comercialId: number,
     activoId: number,
     ip?: string,
-    extra?: { origen: 'COMERCIAL' | 'ENCARGADO'; creada_por: number; colaborador_nombre?: string | null },
+    extra?: {
+      origen: 'COMERCIAL' | 'ENCARGADO';
+      creada_por: number;
+      colaborador_nombre?: string | null;
+      clave_cliente?: string | null;
+    },
   ) {
     return this.transaccion(async (c) => {
       const r = await c.query(
         `INSERT INTO solicitud_mantenimiento
-           (activo_id, comercial_id, kilometraje, es_rutinario, es_reparacion, es_menor, taller_id, observaciones, origen, creada_por, colaborador_nombre, estado, reservada_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
+           (activo_id, comercial_id, kilometraje, es_rutinario, es_reparacion, es_menor, taller_id, observaciones, origen, creada_por, colaborador_nombre, clave_cliente, creada_offline_en, estado, reservada_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
                  CASE WHEN $6::boolean THEN 'RESERVADA'::estadosolicitudmantenimiento ELSE 'PENDIENTE'::estadosolicitudmantenimiento END,
                  CASE WHEN $6::boolean THEN CURRENT_TIMESTAMP ELSE NULL END)
          RETURNING id`,
@@ -140,6 +145,8 @@ export class SolicitudRepository {
           extra?.origen ?? 'COMERCIAL',
           extra?.creada_por ?? comercialId,
           extra?.colaborador_nombre ?? null,
+          extra?.clave_cliente ?? null,
+          d.creada_offline_en ?? null,
         ],
       );
       const id: number = r.rows[0].id;
@@ -159,6 +166,14 @@ export class SolicitudRepository {
       );
       return id;
     });
+  }
+
+  async idPorClaveCliente(clave: string, comercialId: number): Promise<number | null> {
+    const r = await this.db.query(
+      'SELECT id FROM solicitud_mantenimiento WHERE clave_cliente = $1 AND comercial_id = $2',
+      [clave, comercialId],
+    );
+    return r.rows[0] ? Number(r.rows[0].id) : null;
   }
 
   async contarPorAtender(): Promise<number> {

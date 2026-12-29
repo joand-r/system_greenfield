@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   HttpCode,
   HttpStatus,
   Param,
@@ -65,8 +66,9 @@ export class MiVehiculoController {
     @Body() dto: CrearSolicitudDto,
     @CurrentUser() u: UsuarioActual,
     @Req() req: Request,
+    @Headers('idempotency-key') clave?: string,
   ) {
-    return this.servicio.crear(u.id, id, dto, req.ip);
+    return this.servicio.crear(u.id, id, dto, req.ip, clave);
   }
 
   @Put('solicitudes/:id/cancelar')

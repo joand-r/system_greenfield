@@ -19,6 +19,9 @@ import { formatFecha } from '../../../utils/fecha';
 import { Boton } from '../../../components/ui/Boton';
 import { BotonTarjeta } from '../../../components/ui/Controles';
 import { comoErrorApp } from '../../../utils/errores';
+import { PendientesDeEnvio } from '../../../components/offline/PendientesDeEnvio';
+import { useColaSolicitudes } from '../../../offline/cola';
+import { enLinea } from '../../../offline/conexion';
 
 export const MiVehiculoDetallePage: React.FC = () => {
   const { id } = useParams();
@@ -29,6 +32,7 @@ export const MiVehiculoDetallePage: React.FC = () => {
   const [error, setError] = useState('');
   const [abierta, setAbierta] = useState<string | null>(null);
   const [cancelando, setCancelando] = useState<SolicitudMantenimiento | null>(null);
+  const { pendientes } = useColaSolicitudes();
 
   const cargar = useCallback(
     () =>
@@ -40,8 +44,12 @@ export const MiVehiculoDetallePage: React.FC = () => {
   );
   useEffect(() => {
     document.title = 'Mi Vehículo';
-    cargar();
-  }, [cargar]);
+    cargar().then(() => {
+      if (!enLinea() || !id) return;
+      solicitudService.preparar(id).catch(() => undefined);
+      solicitudService.opciones().catch(() => undefined);
+    });
+  }, [cargar, id]);
 
   const cancelar = async () => {
     if (!cancelando) return;
@@ -62,6 +70,7 @@ export const MiVehiculoDetallePage: React.FC = () => {
 
   const v = datos?.vehiculos.find((x) => String(x.id) === id);
   const activa = datos?.solicitudes.find((s) => String(s.activo_id) === id && EN_TRAMITE.includes(s.estado)) ?? null;
+  const guardada = pendientes.some((p) => String(p.activoId) === id && p.estado !== 'ERROR');
   const historial = (datos?.solicitudes || []).filter((s) => String(s.activo_id) === id);
 
   return (
@@ -101,7 +110,7 @@ export const MiVehiculoDetallePage: React.FC = () => {
               variante="tarjeta"
               className="flex items-center gap-4 p-5"
               type="button"
-              disabled={!!activa}
+              disabled={!!activa || guardada}
               onClick={() => navigate(`/admin/panel/mi-vehiculo/${v.id}/solicitud`)}
             >
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-white/10 dark:text-white">
@@ -112,12 +121,16 @@ export const MiVehiculoDetallePage: React.FC = () => {
                 <span className="block text-xs text-body-color dark:text-body-color-dark">
                   {activa
                     ? 'Este vehículo ya tiene una solicitud en trámite; espera a que se complete.'
-                    : 'Pide un mantenimiento o reparación para tu vehículo.'}
+                    : guardada
+                      ? 'Ya guardaste una solicitud; se enviará sola cuando haya señal.'
+                      : 'Pide un mantenimiento o reparación para tu vehículo.'}
                 </span>
               </span>
-              {!activa && <VscArrowRight className="h-5 w-5 shrink-0 text-body-color" />}
+              {!activa && !guardada && <VscArrowRight className="h-5 w-5 shrink-0 text-body-color" />}
             </BotonTarjeta>
           </section>
+
+          <PendientesDeEnvio activoId={v.id} />
 
           {activa && (
             <section className="tarjeta space-y-4 p-5 sm:p-6">
