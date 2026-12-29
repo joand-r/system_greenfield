@@ -100,11 +100,11 @@ export const modules: ModuleItem[] = [
     key: 'activos',
     title: 'Activos',
     corto: 'Activos',
-    description: 'Inventario de activos fijos y menores y su historial de movimientos.',
+    description: 'Inventario de activos fijos y menores y sus movimientos.',
     icon: VscPackage,
     secciones: [
       { title: 'Inventario de activos', path: '/admin/activos', icon: VscPackage, clave: 'activos' },
-      { title: 'Historial de movimientos', path: '/admin/movimientos', icon: VscArrowSwap, clave: 'movimientos' },
+      { title: 'Movimientos', path: '/admin/movimientos', icon: VscArrowSwap, clave: 'movimientos' },
       atajoConfiguracion('activos'),
     ],
   },

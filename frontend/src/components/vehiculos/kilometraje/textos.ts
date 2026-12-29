@@ -6,7 +6,7 @@ export const ETIQUETA_MOTIVO: Record<MotivoRevision, string> = {
   PLACA_DESCONOCIDA: 'Placa no registrada',
   KM_INVALIDO: 'Km no válido',
   KM_BAJA: 'Km menor al anterior',
-  KM_SALTO: 'Salto de km muy grande',
+  KM_SALTO: 'Km fuera de serie',
 };
 
 export const PUEDE_APROBARSE: MotivoRevision[] = ['KM_BAJA', 'KM_SALTO'];

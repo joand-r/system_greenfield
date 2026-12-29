@@ -34,22 +34,59 @@ export const aKm = (v: unknown): number | null => {
   return n;
 };
 
+const fechaValida = (a: number, m: number, d: number): string | null => {
+  if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+  return `${a}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+};
+
 export const aFechaIso = (v: unknown): string | null => {
   if (typeof v === 'number' && Number.isFinite(v)) {
     const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000);
     return d.toISOString().slice(0, 10);
   }
   const t = String(v ?? '').trim();
-  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(t);
-  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
-  const dmy = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(t);
-  if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+  const iso = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(t);
+  if (iso) return fechaValida(Number(iso[1]), Number(iso[2]), Number(iso[3]));
+  const dmy = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})(?!\d)/.exec(t);
+  if (dmy) {
+    const anio = dmy[3].length === 2 ? 2000 + Number(dmy[3]) : Number(dmy[3]);
+    return fechaValida(anio, Number(dmy[2]), Number(dmy[1]));
+  }
   return null;
 };
 
 const dias = (desde: string, hasta: string) => Math.round((Date.parse(hasta) - Date.parse(desde)) / 86400000);
 
 export const diasDesde = (fecha: string, hoy: string): number => Math.max(0, dias(fecha, hoy));
+
+const PESO_APROBADA = 1_000_000;
+
+const serieCoherente = (lista: LecturaEntrada[]): Set<number> => {
+  const n = lista.length;
+  const mejor: number[] = new Array(n).fill(0);
+  const previa: number[] = new Array(n).fill(-1);
+  const forzada = lista.map((l) => l.revision === 'APROBADA');
+  for (let i = 0; i < n; i++) {
+    let base = 0;
+    for (let j = 0; j < i; j++) {
+      const libre = forzada[i] || forzada[j];
+      const km = lista[i].km as number;
+      const kmAntes = lista[j].km as number;
+      const maximo = Math.max(SALTO_MAXIMO_POR_DIA, dias(lista[j].fecha, lista[i].fecha) * SALTO_MAXIMO_POR_DIA);
+      const compatible = libre || (km >= kmAntes && km - kmAntes <= maximo);
+      if (compatible && mejor[j] > base) {
+        base = mejor[j];
+        previa[i] = j;
+      }
+    }
+    mejor[i] = base + (forzada[i] ? PESO_APROBADA : 1);
+  }
+  let fin = -1;
+  for (let i = 0; i < n; i++) if (fin < 0 || mejor[i] > mejor[fin]) fin = i;
+  const serie = new Set<number>();
+  for (let i = fin; i >= 0; i = previa[i]) serie.add(i);
+  return serie;
+};
 
 export const evaluarLecturas = (lecturas: LecturaEntrada[]): LecturaEvaluada[] => {
   const resultado = new Map<number, LecturaEvaluada>();
@@ -73,25 +110,18 @@ export const evaluarLecturas = (lecturas: LecturaEntrada[]): LecturaEvaluada[] =
 
   for (const lista of porVehiculo.values()) {
     lista.sort((a, b) => a.fecha.localeCompare(b.fecha) || a.fuenteId.localeCompare(b.fuenteId));
+    const enSerie = serieCoherente(lista);
     let ultimoKm: number | null = null;
-    let ultimaFecha = '';
-    for (const l of lista) {
+    lista.forEach((l, i) => {
       const km = l.km as number;
-      let motivo: MotivoRevision | null = null;
-      if (l.revision !== 'APROBADA' && ultimoKm !== null) {
-        if (km < ultimoKm) motivo = 'KM_BAJA';
-        else if (km - ultimoKm > Math.max(SALTO_MAXIMO_POR_DIA, dias(ultimaFecha, l.fecha) * SALTO_MAXIMO_POR_DIA)) {
-          motivo = 'KM_SALTO';
-        }
-      }
-      if (motivo) {
-        resultado.set(l.id, { id: l.id, estado: 'REVISAR', motivo });
-      } else {
+      if (enSerie.has(i)) {
         resultado.set(l.id, { id: l.id, estado: 'VALIDA', motivo: null });
         ultimoKm = km;
-        ultimaFecha = l.fecha;
+        return;
       }
-    }
+      const motivo: MotivoRevision = ultimoKm !== null && km < ultimoKm ? 'KM_BAJA' : 'KM_SALTO';
+      resultado.set(l.id, { id: l.id, estado: 'REVISAR', motivo });
+    });
   }
 
   return lecturas.map((l) => resultado.get(l.id) as LecturaEvaluada);

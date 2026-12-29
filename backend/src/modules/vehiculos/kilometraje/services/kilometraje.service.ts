@@ -9,6 +9,7 @@ import {
 import { entorno } from '@/config';
 import { KilometrajeRepository } from '../repositories/kilometraje.repository';
 import { GoogleSheetsLector } from '../hoja/google-sheets.lector';
+import type { DiagnosticoHoja } from '../domain/hoja';
 import { DIAS_AL_DIA, diasDesde, evaluarLecturas, situacionKm } from '../domain/lecturas';
 import type { AccionRevision } from '../dto/kilometraje.dto';
 
@@ -17,10 +18,14 @@ type Origen = 'MANUAL' | 'AUTO';
 export const hoyEnBolivia = (ahora = new Date()): string =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'America/La_Paz' }).format(ahora);
 
+const LECTURAS_MINIMAS_PARA_PROTEGER = 20;
+const PROPORCION_MAXIMA_AUTOMATICA = 0.5;
+
 @Injectable()
 export class KilometrajeService {
   private readonly logger = new Logger(KilometrajeService.name);
   private enCurso = false;
+  private diagnosticoHoja: DiagnosticoHoja | null = null;
 
   constructor(
     private readonly repo: KilometrajeRepository,
@@ -57,6 +62,7 @@ export class KilometrajeService {
       configurada: entorno.hojaKilometraje.configurada,
       diasAlDia: DIAS_AL_DIA,
       ultimaSincronizacion: ultima,
+      diagnosticoHoja: this.diagnosticoHoja,
       totales: {
         alDia: contar('AL_DIA'),
         desactualizadas: contar('DESACTUALIZADA'),
@@ -68,7 +74,7 @@ export class KilometrajeService {
   }
 
   porRevisar() {
-    return this.repo.porRevisar(500);
+    return this.repo.porRevisar(2000);
   }
 
   async historial(activoId: number) {
@@ -92,14 +98,20 @@ export class KilometrajeService {
     this.enCurso = true;
     const id = await this.repo.abrirSincronizacion(origen, usuarioId);
     try {
-      const filas = await this.hoja.leer();
+      const { filas, diagnostico } = await this.hoja.leerConDiagnostico();
       const vehiculos = new Map((await this.repo.vehiculosPorPlaca()).map((v) => [v.placa, v.activoId]));
       const nuevas = await this.repo.guardarFilas(
         filas.map((f) => ({ ...f, activoId: f.placa ? (vehiculos.get(f.placa) ?? null) : null })),
       );
+      await this.retirarFilasQuitadas(
+        filas.map((f) => f.fuenteId),
+        origen,
+        diagnostico,
+      );
+      this.diagnosticoHoja = diagnostico;
       await this.reevaluar();
       await this.repo.cerrarSincronizacion(id, filas.length, nuevas, null);
-      return { leidas: filas.length, nuevas };
+      return { leidas: filas.length, nuevas, eliminadas: diagnostico.eliminadas, diagnostico };
     } catch (causa) {
       const mensaje = causa instanceof Error ? causa.message : 'Error desconocido';
       await this.repo.cerrarSincronizacion(id, null, null, mensaje.slice(0, 500));
@@ -116,6 +128,22 @@ export class KilometrajeService {
     const ultima = await this.repo.ultimaSincronizacionCorrecta();
     if (ultima && Date.now() - ultima.getTime() < minutos * 60_000 * 0.9) return;
     await this.sincronizar('AUTO');
+  }
+
+  private async retirarFilasQuitadas(ids: string[], origen: Origen, diagnostico: DiagnosticoHoja): Promise<void> {
+    if (!ids.length) return;
+    const [guardadas, ausentes] = await Promise.all([this.repo.contarLecturas(), this.repo.contarAusentes(ids)]);
+    if (!ausentes) return;
+    const demasiadas =
+      guardadas >= LECTURAS_MINIMAS_PARA_PROTEGER && ausentes > guardadas * PROPORCION_MAXIMA_AUTOMATICA;
+    if (origen === 'AUTO' && demasiadas) {
+      diagnostico.eliminacionOmitida = ausentes;
+      this.logger.warn(
+        `La hoja ya no trae ${ausentes} de ${guardadas} lecturas guardadas; no se borran solas, hace falta una lectura manual`,
+      );
+      return;
+    }
+    diagnostico.eliminadas = await this.repo.eliminarAusentes(ids);
   }
 
   private async reevaluar(): Promise<void> {

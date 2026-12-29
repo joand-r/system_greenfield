@@ -16,17 +16,24 @@ Pestaña `RENDICIONES` (nombre configurable). Se buscan las columnas **por su no
 No se leen ni se guardan teléfonos, NIT, montos ni imágenes.
 
 ## Reglas
-Las lecturas de cada camioneta se ordenan por fecha. Una lectura es **válida** si no baja respecto a la última válida y no sube más de 1.500 km por día transcurrido. Si no, va a **Por revisar** con su motivo:
+Las lecturas de cada camioneta se ordenan por fecha. El sistema busca la serie más larga que nunca baja y no sube más de 1.500 km por día transcurrido; esas lecturas son **válidas**. Un solo km equivocado (por ejemplo, uno demasiado alto) queda fuera de la serie y no arrastra a las lecturas buenas que le siguen. Si hay empate, la lectura más nueva es la que va a revisión. Las que quedan fuera van a **Por revisar** con su motivo, y la tabla muestra el km y la fecha válidos de antes y de después:
 
 | Motivo | Qué pasó |
 |---|---|
 | Sin placa / Placa no registrada | La fila no se puede ligar a una camioneta |
 | Km no válido | Vacío, negativo o con decimales (por ejemplo `9.431`) |
-| Km menor al anterior / Salto muy grande | Probable error de digitación |
+| Km menor al anterior / Km fuera de serie | Probable error de digitación |
 
 Desde la pantalla (permiso `vehiculos_registrar`) se puede **aprobar** una lectura con km bajo o con salto, o **descartarla**. Esa decisión se conserva al volver a leer la hoja.
 
 **Al día**: última lectura válida de hace 7 días o menos.
+
+## Filas que desaparecen de la hoja
+
+- Cada lectura deja en el sistema exactamente lo que hay en la hoja: una fila borrada, sin km o con la fecha ilegible se retira también de las lecturas guardadas.
+- Protecciones: si la hoja llega vacía no se borra nada; la lectura automática no retira de golpe más de la mitad de lo guardado (con 20 lecturas o más). En ese caso la pantalla avisa y se resuelve con «Leer la hoja ahora», que sí las retira.
+- Las aprobaciones o descartes hechos a mano sobre una fila retirada se pierden con ella.
+- El desplegable «Qué se leyó de la hoja» muestra filas leídas, ignoradas, con su causa, y retiradas.
 
 ## Qué NO hace (todavía)
 No cambia las alertas de mantenimiento ni el "kilometraje actual" del Control Vehicular. Son independientes: la pantalla muestra, de ser distinto, el km que hay en control.

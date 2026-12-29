@@ -27,7 +27,7 @@ export const HistorialActivo: React.FC<{ activoId: number | string }> = ({ activ
     <div className="rounded-xl border border-gray-200 bg-gray-50/50 p-4 dark:border-gray-700 dark:bg-gray-800/30">
       <h4 className="mb-4 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
         <VscHistory className="h-3.5 w-3.5" />
-        Historial de movimientos
+        Movimientos
       </h4>
       {error ? (
         <p className="py-4 text-center text-xs font-semibold text-red-600 dark:text-red-400">{error}</p>

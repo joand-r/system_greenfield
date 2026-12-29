@@ -22,7 +22,7 @@ export const MovimientosPage: React.FC = () => {
   const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
-    document.title = 'Historial de Movimientos';
+    document.title = 'Movimientos';
     cargarMovimientos();
   }, []);
 
@@ -63,7 +63,7 @@ export const MovimientosPage: React.FC = () => {
     <div className="space-y-6 font-fruitela">
       <EncabezadoPagina
         icono={VscArrowSwap}
-        titulo="Historial de Movimientos"
+        titulo="Movimientos"
         descripcion="Auditoría y trazabilidad de transferencias de activos entre sedes o sucursales"
         regresarA="/admin/panel"
         meta={<>Total movimientos registrados: {movimientos.length}</>}

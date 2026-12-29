@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { createSign } from 'node:crypto';
 import { entorno } from '@/config';
-import { COLUMNAS_HOJA, convertirFilas, type FilaHoja } from '../domain/hoja';
+import { COLUMNAS_HOJA, convertirFilasConDiagnostico, type DiagnosticoHoja, type FilaHoja } from '../domain/hoja';
 import { limpiarCorreo, normalizarClavePrivada } from './clave-privada';
 
 const ALCANCE = 'https://www.googleapis.com/auth/spreadsheets.readonly';
@@ -43,6 +43,10 @@ export class GoogleSheetsLector {
   }
 
   async leer(credenciales?: Credenciales): Promise<FilaHoja[]> {
+    return (await this.leerConDiagnostico(credenciales)).filas;
+  }
+
+  async leerConDiagnostico(credenciales?: Credenciales): Promise<{ filas: FilaHoja[]; diagnostico: DiagnosticoHoja }> {
     const c = credenciales ?? this.credenciales();
     const token = await this.token(c);
     const encabezados = await this.pedir<{ values?: unknown[][] }>(
@@ -63,7 +67,7 @@ export class GoogleSheetsLector {
     const columnas = Object.fromEntries(
       COLUMNAS_HOJA.map((nombre, i) => [nombre, datos.valueRanges?.[i]?.values?.[0] ?? []]),
     ) as Record<(typeof COLUMNAS_HOJA)[number], unknown[]>;
-    return convertirFilas(columnas);
+    return convertirFilasConDiagnostico(columnas);
   }
 
   private credenciales(): Credenciales {

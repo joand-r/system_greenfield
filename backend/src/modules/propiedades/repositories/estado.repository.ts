@@ -59,6 +59,8 @@ export class EstadoRepository {
                 COALESCE(mo.motor, '') AS "nroMotor"
            FROM activo a LEFT JOIN marca m ON m.id = a.marca_id LEFT JOIN motorizados mo ON mo.activo_id = a.id
           WHERE a.tipo_activo IN ('MAQUINARIA', 'VEHICULO') AND NOT EXISTS (SELECT 1 FROM prop_equipo q WHERE q.activo_id = a.id)
+            AND a.estado::text NOT IN ('TRANSFERIR', 'VENDIDO', 'DONADO', 'DANADO')
+            AND NOT (a.tipo_activo = 'VEHICULO' AND a.estado::text = 'DESUSO')
           ORDER BY a.codigo LIMIT 500`,
       [],
     );

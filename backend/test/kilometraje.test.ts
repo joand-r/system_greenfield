@@ -9,7 +9,8 @@ import {
   situacionKm,
   type LecturaEntrada,
 } from '@/modules/vehiculos/kilometraje/domain/lecturas';
-import { convertirFilas } from '@/modules/vehiculos/kilometraje/domain/hoja';
+import { convertirFilas, convertirFilasConDiagnostico } from '@/modules/vehiculos/kilometraje/domain/hoja';
+import { KilometrajeService } from '@/modules/vehiculos/kilometraje/services/kilometraje.service';
 import { GoogleSheetsLector, letraDeColumna } from '@/modules/vehiculos/kilometraje/hoja/google-sheets.lector';
 import { normalizarClavePrivada } from '@/modules/vehiculos/kilometraje/hoja/clave-privada';
 
@@ -145,6 +146,72 @@ test('una lectura aprobada es válida y pasa a ser la base; una descartada se ig
   );
 });
 
+test('un km alto equivocado no arrastra a las lecturas buenas que le siguen', () => {
+  const r = evaluarLecturas([
+    lectura(1, 361566, '2026-12-01'),
+    lectura(2, 362800, '2026-12-02'),
+    lectura(3, 363400, '2026-12-03'),
+    lectura(4, 371721, '2026-12-04'),
+    lectura(5, 363900, '2026-12-05'),
+    lectura(6, 364300, '2026-12-06'),
+    lectura(7, 364700, '2026-12-07'),
+  ]);
+  assert.deepEqual(
+    r.map((x) => [x.estado, x.motivo]),
+    [
+      ['VALIDA', null],
+      ['VALIDA', null],
+      ['VALIDA', null],
+      ['REVISAR', 'KM_SALTO'],
+      ['VALIDA', null],
+      ['VALIDA', null],
+      ['VALIDA', null],
+    ],
+  );
+});
+
+test('un km bajo equivocado al inicio no deja fuera a toda la serie', () => {
+  const r = evaluarLecturas([
+    lectura(1, 17, '2026-12-01'),
+    lectura(2, 361566, '2026-12-02'),
+    lectura(3, 361784, '2026-12-03'),
+    lectura(4, 362080, '2026-12-04'),
+  ]);
+  assert.deepEqual(
+    r.map((x) => x.estado),
+    ['REVISAR', 'VALIDA', 'VALIDA', 'VALIDA'],
+  );
+});
+
+test('con empate la lectura más nueva es la que va a revisar', () => {
+  const r = evaluarLecturas([
+    lectura(1, 1000, '2026-09-01'),
+    lectura(2, 1400, '2026-09-02'),
+    lectura(3, 1200, '2026-09-03'),
+  ]);
+  assert.deepEqual(
+    r.map((x) => [x.estado, x.motivo]),
+    [
+      ['VALIDA', null],
+      ['VALIDA', null],
+      ['REVISAR', 'KM_BAJA'],
+    ],
+  );
+});
+
+test('varias lecturas aprobadas a mano se respetan aunque no cuadren', () => {
+  const r = evaluarLecturas([
+    lectura(1, 50000, '2026-09-01'),
+    lectura(2, 100, '2026-09-02', { revision: 'APROBADA' }),
+    lectura(3, 150, '2026-09-03'),
+    lectura(4, 90000, '2026-09-04', { revision: 'APROBADA' }),
+  ]);
+  assert.deepEqual(
+    r.map((x) => x.estado),
+    ['VALIDA', 'VALIDA', 'VALIDA', 'VALIDA'],
+  );
+});
+
 test('la situación depende de la última lectura válida', () => {
   assert.equal(situacionKm('2026-12-27', '2026-12-28'), 'AL_DIA');
   assert.equal(situacionKm('2026-12-10', '2026-12-28'), 'DESACTUALIZADA');
@@ -272,4 +339,106 @@ test('una clave cortada o ajena da un mensaje claro y no muestra su contenido', 
     (e: Error) => /incompleta/.test(e.message) && !e.message.includes('AAAA'),
   );
   assert.throws(() => normalizarClavePrivada('texto cualquiera'), /BEGIN PRIVATE KEY/);
+});
+
+test('las fechas se entienden con barras, guiones, puntos y año de dos cifras', () => {
+  assert.equal(aFechaIso('28/12/2026 17:30:00'), '2026-12-28');
+  assert.equal(aFechaIso('28-12-2026'), '2026-12-28');
+  assert.equal(aFechaIso('5.1.2026'), '2026-01-05');
+  assert.equal(aFechaIso('05/01/26'), '2026-01-05');
+  assert.equal(aFechaIso('2026/01/05'), '2026-01-05');
+  assert.equal(aFechaIso('2026-01-05T10:00:00'), '2026-01-05');
+  assert.equal(aFechaIso('31/31/2026'), null);
+  assert.equal(aFechaIso('lunes 5 de enero'), null);
+});
+
+test('el diagnóstico dice qué filas se ignoraron y por qué', () => {
+  const col = (v: unknown[]) => v;
+  const { filas, diagnostico } = convertirFilasConDiagnostico({
+    ID_RENDICION: col(['a', 'b', 'b', '', 'e', 'f']),
+    FECHA_DOCUMENTO: col(['2026-01-01', '2026-01-02', '2026-01-03', '2026-01-04', 'sin fecha', '2026-01-06']),
+    FECHA_REGISTRO: col(['', '', '', '', '', '']),
+    RESPONSABLE: col(['x', 'x', 'x', 'x', 'x', 'x']),
+    KM: col([100, 200, 300, 400, 500, '']),
+    PLACA: col(['1111AAA', '1111AAA', '1111AAA', '1111AAA', '1111AAA', '1111AAA']),
+  });
+  assert.equal(filas.length, 2);
+  assert.deepEqual(
+    { ...diagnostico },
+    {
+      filasEnHoja: 6,
+      ultimaFilaConDatos: 7,
+      conKm: 5,
+      leidas: 2,
+      sinId: 1,
+      idRepetido: 1,
+      sinFecha: 1,
+      filasSinFecha: [6],
+      ejemplosFecha: ['sin fecha'],
+      ultimaFilaLeida: 3,
+      eliminadas: 0,
+      eliminacionOmitida: 0,
+    },
+  );
+});
+
+const servicioConHoja = (guardadas: number, enHoja: string[], ausentes: number) => {
+  const llamadas: string[][] = [];
+  const repo = {
+    abrirSincronizacion: async () => 1,
+    cerrarSincronizacion: async () => undefined,
+    vehiculosPorPlaca: async () => [],
+    guardarFilas: async () => 0,
+    contarLecturas: async () => guardadas,
+    contarAusentes: async () => ausentes,
+    eliminarAusentes: async (ids: string[]) => {
+      llamadas.push(ids);
+      return ausentes;
+    },
+    lecturasParaEvaluar: async () => [],
+    estadosActuales: async () => [],
+    actualizarEstados: async () => undefined,
+  };
+  const hoja = {
+    configurada: true,
+    leerConDiagnostico: async () => ({
+      filas: enHoja.map((id) => ({ fuenteId: id, placa: null, km: 1, fecha: '2026-01-01', responsable: null })),
+      diagnostico: convertirFilasConDiagnostico({
+        ID_RENDICION: [],
+        FECHA_DOCUMENTO: [],
+        FECHA_REGISTRO: [],
+        RESPONSABLE: [],
+        KM: [],
+        PLACA: [],
+      }).diagnostico,
+    }),
+  };
+  return { servicio: new KilometrajeService(repo as never, hoja as never), llamadas };
+};
+
+test('las filas que ya no están en la hoja se retiran del sistema', async () => {
+  const { servicio, llamadas } = servicioConHoja(10, ['a', 'b', 'c'], 2);
+  const r = await servicio.sincronizar('MANUAL');
+  assert.equal(r.eliminadas, 2);
+  assert.deepEqual(llamadas, [['a', 'b', 'c']]);
+});
+
+test('si la hoja llega vacía no se borra nada', async () => {
+  const { servicio, llamadas } = servicioConHoja(10, [], 10);
+  const r = await servicio.sincronizar('MANUAL');
+  assert.equal(r.eliminadas, 0);
+  assert.equal(llamadas.length, 0);
+});
+
+test('la lectura automática no borra de golpe más de la mitad; la manual sí', async () => {
+  const auto = servicioConHoja(100, ['a'], 90);
+  const ra = await auto.servicio.sincronizar('AUTO');
+  assert.equal(ra.eliminadas, 0);
+  assert.equal(ra.diagnostico.eliminacionOmitida, 90);
+  assert.equal(auto.llamadas.length, 0);
+  const manual = servicioConHoja(100, ['a'], 90);
+  const rm = await manual.servicio.sincronizar('MANUAL');
+  assert.equal(rm.eliminadas, 90);
+  const poca = servicioConHoja(10, ['a'], 9);
+  assert.equal((await poca.servicio.sincronizar('AUTO')).eliminadas, 9);
 });

@@ -48,6 +48,25 @@ export class KilometrajeRepository {
     return r.rows.filter((x) => x.nueva).length;
   }
 
+  async contarLecturas(): Promise<number> {
+    const r = await this.db.query(`SELECT count(*)::int AS n FROM lectura_km`);
+    return r.rows[0].n;
+  }
+
+  async contarAusentes(fuenteIds: string[]): Promise<number> {
+    const r = await this.db.query(`SELECT count(*)::int AS n FROM lectura_km WHERE NOT (fuente_id = ANY($1::text[]))`, [
+      fuenteIds,
+    ]);
+    return r.rows[0].n;
+  }
+
+  async eliminarAusentes(fuenteIds: string[]): Promise<number> {
+    const r = await this.db.query(`DELETE FROM lectura_km WHERE NOT (fuente_id = ANY($1::text[])) RETURNING id`, [
+      fuenteIds,
+    ]);
+    return r.rowCount ?? 0;
+  }
+
   async lecturasParaEvaluar(): Promise<LecturaEntrada[]> {
     const r = await this.db.query(
       `SELECT id::int AS id, activo_id::int AS "activoId", placa, km, to_char(fecha, 'YYYY-MM-DD') AS fecha, fuente_id AS "fuenteId", revision
@@ -96,8 +115,19 @@ export class KilometrajeRepository {
 
   async porRevisar(limite: number): Promise<Fila[]> {
     const r = await this.db.query(
-      `SELECT l.id::int AS id, l.fuente_id AS "fuenteId", l.placa, l.km, to_char(l.fecha, 'YYYY-MM-DD') AS fecha, l.responsable, l.motivo, l.activo_id::int AS "activoId", a.nombre AS vehiculo
-         FROM lectura_km l LEFT JOIN activo a ON a.id = l.activo_id
+      `SELECT l.id::int AS id, l.fuente_id AS "fuenteId", l.placa, l.km, to_char(l.fecha, 'YYYY-MM-DD') AS fecha, l.responsable, l.motivo,
+              l.activo_id::int AS "activoId", a.nombre AS vehiculo,
+              ant.km AS "kmAnterior", ant.fecha AS "fechaAnterior", sig.km AS "kmSiguiente", sig.fecha AS "fechaSiguiente"
+         FROM lectura_km l
+         LEFT JOIN activo a ON a.id = l.activo_id
+         LEFT JOIN LATERAL (
+           SELECT p.km, to_char(p.fecha, 'YYYY-MM-DD') AS fecha FROM lectura_km p
+            WHERE p.activo_id = l.activo_id AND p.estado = 'VALIDA' AND (p.fecha, p.fuente_id) < (l.fecha, l.fuente_id)
+            ORDER BY p.fecha DESC, p.fuente_id DESC LIMIT 1) ant ON true
+         LEFT JOIN LATERAL (
+           SELECT p.km, to_char(p.fecha, 'YYYY-MM-DD') AS fecha FROM lectura_km p
+            WHERE p.activo_id = l.activo_id AND p.estado = 'VALIDA' AND (p.fecha, p.fuente_id) > (l.fecha, l.fuente_id)
+            ORDER BY p.fecha ASC, p.fuente_id ASC LIMIT 1) sig ON true
         WHERE l.estado = 'REVISAR' ORDER BY l.fecha DESC, l.id DESC LIMIT ${limite}`,
     );
     return r.rows;

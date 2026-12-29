@@ -271,6 +271,24 @@ export class ControlVehicularRepository {
     return Number(id);
   }
 
+  /** El estado del activo sigue a la asignación: con acta vigente queda ASIGNADO; al darla de baja vuelve a DISPONIBLE */
+  private async sincronizarEstadoActivo(c: PoolClient, activoId: number): Promise<void> {
+    const vigente = await c.query(
+      `SELECT 1 FROM actividad_vehicular av JOIN actividad_entrega e ON e.actividad_id = av.id
+        WHERE av.activo_id = $1 AND av.estado = 'EN_CURSO' AND e.fecha_fin IS NULL LIMIT 1`,
+      [activoId],
+    );
+    if (vigente.rows.length) {
+      await c.query(
+        `UPDATE activo SET estado = 'ASIGNADO'
+          WHERE id = $1 AND estado::text NOT IN ('ASIGNADO', 'VENDIDO', 'DONADO', 'DANADO', 'TRANSFERIR', 'DESUSO')`,
+        [activoId],
+      );
+    } else {
+      await c.query(`UPDATE activo SET estado = 'DISPONIBLE' WHERE id = $1 AND estado = 'ASIGNADO'`, [activoId]);
+    }
+  }
+
   private async auditar(c: PoolClient, id: number, accion: string, datos: unknown, usuarioId?: number, ip?: string) {
     await this.auditoria.registrar(c, {
       usuario_id: usuarioId,
@@ -435,6 +453,7 @@ export class ControlVehicularRepository {
           a.tiene,
         ]);
       }
+      await this.sincronizarEstadoActivo(c, Number(d.activo_id));
       await this.auditar(c, id, 'ENTREGA', { tipo: 'ENTREGA', ...d, fotos: (d.fotos || []).length }, usuarioId, ip);
       return id;
     });
@@ -454,6 +473,7 @@ export class ControlVehicularRepository {
           a.tiene,
         ]);
       }
+      await this.sincronizarEstadoActivo(c, Number(d.activo_id));
       await this.auditar(c, id, 'BAJA', { tipo: 'BAJA', ...d, fotos: (d.fotos || []).length }, usuarioId, ip);
       return id;
     });
@@ -544,8 +564,14 @@ export class ControlVehicularRepository {
 
   async anular(id: number, usuarioId?: number, ip?: string) {
     return this.transaccion(async (c) => {
-      const r = await c.query(`UPDATE actividad_vehicular SET estado = 'ANULADA' WHERE id = $1 RETURNING id`, [id]);
-      if (r.rows.length) await this.auditar(c, id, 'ANULAR', { estado: 'ANULADA' }, usuarioId, ip);
+      const r = await c.query(
+        `UPDATE actividad_vehicular SET estado = 'ANULADA' WHERE id = $1 RETURNING id, activo_id`,
+        [id],
+      );
+      if (r.rows.length) {
+        await this.sincronizarEstadoActivo(c, Number(r.rows[0].activo_id));
+        await this.auditar(c, id, 'ANULAR', { estado: 'ANULADA' }, usuarioId, ip);
+      }
       return r.rows.length > 0;
     });
   }

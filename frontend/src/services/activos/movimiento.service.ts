@@ -30,6 +30,8 @@ export interface RegistrarMovimientoDTO {
   motivo?: string;
   responsable?: string;
   estado?: string;
+  fecha_movimiento?: string;
+  observaciones?: string;
 }
 
 export const movimientoService = {

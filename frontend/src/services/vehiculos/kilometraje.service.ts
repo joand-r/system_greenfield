@@ -32,10 +32,26 @@ export interface Sincronizacion {
   error: string | null;
 }
 
+export interface DiagnosticoHoja {
+  filasEnHoja: number;
+  ultimaFilaConDatos: number;
+  conKm: number;
+  leidas: number;
+  sinId: number;
+  idRepetido: number;
+  sinFecha: number;
+  filasSinFecha: number[];
+  ejemplosFecha: string[];
+  ultimaFilaLeida: number | null;
+  eliminadas: number;
+  eliminacionOmitida: number;
+}
+
 export interface ResumenKilometraje {
   configurada: boolean;
   diasAlDia: number;
   ultimaSincronizacion: Sincronizacion | null;
+  diagnosticoHoja: DiagnosticoHoja | null;
   totales: { alDia: number; desactualizadas: number; sinLecturas: number; porRevisar: number };
   vehiculos: VehiculoKm[];
 }
@@ -50,6 +66,10 @@ export interface LecturaPorRevisar {
   motivo: MotivoRevision;
   activoId: number | null;
   vehiculo: string | null;
+  kmAnterior: number | null;
+  fechaAnterior: string | null;
+  kmSiguiente: number | null;
+  fechaSiguiente: string | null;
 }
 
 export interface LecturaVehiculo {
@@ -74,6 +94,20 @@ const demoResumen = (): ResumenKilometraje => ({
     leidas: 120,
     nuevas: 4,
     error: null,
+  },
+  diagnosticoHoja: {
+    filasEnHoja: 5000,
+    ultimaFilaConDatos: 5001,
+    conKm: 120,
+    leidas: 118,
+    sinId: 0,
+    idRepetido: 0,
+    sinFecha: 2,
+    filasSinFecha: [4021, 4033],
+    ejemplosFecha: ['sin fecha', '(vacía)'],
+    ultimaFilaLeida: 4990,
+    eliminadas: 0,
+    eliminacionOmitida: 0,
   },
   totales: { alDia: 1, desactualizadas: 1, sinLecturas: 1, porRevisar: 2 },
   vehiculos: [
@@ -135,8 +169,10 @@ export const kilometrajeService = {
   historial: async (activoId: number): Promise<LecturaVehiculo[]> =>
     MODO_DEMO ? [] : dato(await api.get(`/control-vehicular/kilometraje/vehiculos/${activoId}/lecturas`)),
 
-  sincronizar: async (): Promise<{ leidas: number; nuevas: number }> =>
-    MODO_DEMO ? { leidas: 0, nuevas: 0 } : dato(await api.post('/control-vehicular/kilometraje/sincronizar', {})),
+  sincronizar: async (): Promise<{ leidas: number; nuevas: number; eliminadas: number }> =>
+    MODO_DEMO
+      ? { leidas: 0, nuevas: 0, eliminadas: 0 }
+      : dato(await api.post('/control-vehicular/kilometraje/sincronizar', {})),
 
   revisar: async (id: number, accion: AccionRevision): Promise<void> => {
     if (!MODO_DEMO) await api.put(`/control-vehicular/kilometraje/lecturas/${id}/revision`, { accion });

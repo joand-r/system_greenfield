@@ -20,11 +20,51 @@ import { comoErrorApp } from '../../../utils/errores';
 import {
   kilometrajeService,
   type AccionRevision,
+  type DiagnosticoHoja,
   type LecturaPorRevisar,
   type ResumenKilometraje,
   type SituacionKm,
   type VehiculoKm,
 } from '../../../services/vehiculos/kilometraje.service';
+
+const ResumenLecturaHoja: React.FC<{ d: DiagnosticoHoja }> = ({ d }) => {
+  const ignoradas = d.sinId + d.idRepetido + d.sinFecha;
+  return (
+    <details className="rounded-xl bg-white px-4 py-3 text-xs text-body-color shadow-sm dark:bg-gray-dark dark:text-body-color-dark">
+      <summary className="cursor-pointer font-semibold text-black dark:text-white">
+        Qué se leyó de la hoja
+        {ignoradas > 0 && (
+          <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
+            {ignoradas} filas ignoradas
+          </span>
+        )}
+      </summary>
+      <ul className="mt-2 space-y-1">
+        <li>Última fila con datos en la hoja: {d.ultimaFilaConDatos}</li>
+        <li>Filas con kilometraje: {d.conKm}</li>
+        <li>
+          Filas leídas: {d.leidas}
+          {d.ultimaFilaLeida ? ` (la última, la fila ${d.ultimaFilaLeida})` : ''}
+        </li>
+        {d.eliminadas > 0 && <li>Retiradas por haber desaparecido de la hoja: {d.eliminadas}</li>}
+        {d.eliminacionOmitida > 0 && (
+          <li className="font-semibold text-amber-700 dark:text-amber-300">
+            La hoja ya no trae {d.eliminacionOmitida} lecturas guardadas; no se retiran solas. Pulsa «Leer la hoja
+            ahora» si es correcto.
+          </li>
+        )}
+        {d.sinId > 0 && <li>Ignoradas por no tener ID: {d.sinId}</li>}
+        {d.idRepetido > 0 && <li>Ignoradas por ID repetido: {d.idRepetido}</li>}
+        {d.sinFecha > 0 && (
+          <li>
+            Ignoradas por fecha ilegible: {d.sinFecha}. Filas: {d.filasSinFecha.join(', ')}
+            {d.sinFecha > d.filasSinFecha.length ? '…' : ''}. Ejemplos: {d.ejemplosFecha.join(' | ')}
+          </li>
+        )}
+      </ul>
+    </details>
+  );
+};
 
 type Vista = 'todas' | SituacionKm | 'revisar';
 
@@ -64,7 +104,10 @@ export const KilometrajePage: React.FC = () => {
     setSincronizando(true);
     try {
       const r = await kilometrajeService.sincronizar();
-      toast.success('Hoja leída', `${r.leidas} filas leídas, ${r.nuevas} nuevas.`);
+      toast.success(
+        'Hoja leída',
+        `${r.leidas} filas leídas, ${r.nuevas} nuevas${r.eliminadas ? `, ${r.eliminadas} retiradas porque ya no están en la hoja` : ''}.`,
+      );
       await cargar();
     } catch (causa) {
       toast.error('No se pudo leer la hoja', comoErrorApp(causa)?.message);
@@ -125,6 +168,8 @@ export const KilometrajePage: React.FC = () => {
         </p>
       )}
 
+      {resumen?.diagnosticoHoja && <ResumenLecturaHoja d={resumen.diagnosticoHoja} />}
+
       <Pestanas<Vista>
         ariaLabel="Estado del kilometraje"
         valor={vista}
@@ -162,6 +207,22 @@ export const KilometrajePage: React.FC = () => {
             },
             { titulo: 'Km', render: (l) => km(l.km), derecha: true },
             { titulo: 'Responsable', render: (l) => l.responsable ?? '—', ocultarMovil: true },
+            {
+              titulo: 'Se compara con',
+              ocultarMovil: true,
+              render: (l) => (
+                <div className="space-y-0.5 text-xs text-body-color dark:text-body-color-dark">
+                  <p>
+                    Antes:{' '}
+                    {l.kmAnterior == null ? '—' : `${km(l.kmAnterior)} · ${fechaCorta(l.fechaAnterior as string)}`}
+                  </p>
+                  <p>
+                    Después:{' '}
+                    {l.kmSiguiente == null ? '—' : `${km(l.kmSiguiente)} · ${fechaCorta(l.fechaSiguiente as string)}`}
+                  </p>
+                </div>
+              ),
+            },
             { titulo: 'Motivo', render: (l) => <EstadoPill tono="aviso">{ETIQUETA_MOTIVO[l.motivo]}</EstadoPill> },
           ]}
           acciones={
