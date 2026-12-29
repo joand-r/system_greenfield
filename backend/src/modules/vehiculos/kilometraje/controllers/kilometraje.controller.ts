@@ -1,11 +1,23 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Post, Put, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseIntPipe,
+  Post,
+  Put,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { JwtAuthGuard } from '@/common/guards/jwt-auth.guard';
 import { ModuloGuard } from '@/common/guards/modulo.guard';
 import { Modulo } from '@/common/decorators/modulo.decorator';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
 import { UsuarioActual } from '@/common/tipos/usuario';
 import { KilometrajeService } from '../services/kilometraje.service';
-import { RevisarLecturaDto } from '../dto/kilometraje.dto';
+import { CargasQueryDto, RevisarLecturaDto } from '../dto/kilometraje.dto';
 
 @Controller('control-vehicular/kilometraje')
 @UseGuards(JwtAuthGuard, ModuloGuard)
@@ -21,6 +33,11 @@ export class KilometrajeController {
   @Get('por-revisar')
   porRevisar() {
     return this.servicio.porRevisar();
+  }
+
+  @Get('cargas')
+  cargas(@Query() q: CargasQueryDto) {
+    return this.servicio.cargas(q.desde, q.hasta);
   }
 
   @Get('vehiculos/:id/lecturas')

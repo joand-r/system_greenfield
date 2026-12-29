@@ -4,6 +4,8 @@ import { ESTADO_SOLICITUD } from './solicitudes/estados';
 import type { SolicitudMantenimiento } from './solicitudes/types';
 import { TIPOS_ACTIVIDAD } from './tipos';
 import type { ActividadDetalle, VehiculoControl } from './types';
+import type { LecturaVehiculo } from '../../services/vehiculos/kilometraje.service';
+import { fechaCorta } from '../recepcion/fechas';
 import { GRIS_CAJA, SUAVE, TEXTO, VERDE, cargarImagen, km } from './reportePdfBase';
 
 const SITUACION: Record<string, string> = {
@@ -13,12 +15,14 @@ const SITUACION: Record<string, string> = {
   EN_TALLER: 'En taller',
 };
 const ESTADO: Record<string, string> = { EN_CURSO: 'En curso', FINALIZADA: 'Finalizada', ANULADA: 'Anulada' };
+const MAX_CARGAS_PDF = 60;
 const DANIO: Record<string, string> = { PUBLICO: 'Público', PRIVADO: 'Privado', AMBOS: 'Público y privado' };
 
 export const generarReporteVehiculoPdf = async (
   v: VehiculoControl,
   actividades: ActividadDetalle[],
   solicitudes: SolicitudMantenimiento[],
+  cargas: LecturaVehiculo[] = [],
 ): Promise<void> => {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const W = doc.internal.pageSize.getWidth();
@@ -98,6 +102,7 @@ export const generarReporteVehiculoPdf = async (
     (t) => `${t.label}: ${actividades.filter((a) => a.tipo === t.value && a.estado !== 'ANULADA').length}`,
   );
   conteo.push(`Solicitudes: ${solicitudes.length}`);
+  conteo.push(`Cargas de combustible: ${cargas.length}`);
   texto(conteo.join('     '), M + 1, false, 9);
   y += 10;
 
@@ -188,6 +193,48 @@ export const generarReporteVehiculoPdf = async (
       if (s.fecha_agenda) dato('Agenda', formatFechaHoraTexto(s.fecha_agenda, s.hora_agenda_inicio));
       y += 2.5;
     });
+  }
+
+  if (cargas.length) {
+    asegurar(24);
+    y += 2;
+    texto(`Cargas de combustible (${cargas.length})`, M, true, 11, VERDE);
+    y += 5;
+    const recorrido = cargas.reduce((t, c) => t + (c.estado === 'VALIDA' ? (c.recorridos ?? 0) : 0), 0);
+    texto(`Recorrido entre cargas: ${km(recorrido)}`, M + 1, false, 9, SUAVE);
+    y += 6;
+    const columnas = [M + 3, M + 32, M + 66, M + 98];
+    const encabezado = () => {
+      doc.setFillColor(...GRIS_CAJA);
+      doc.rect(M, y - 4, ANCHO, 6.5, 'F');
+      ['Fecha', 'Km', 'Recorrido', 'Responsable'].forEach((t, i) => texto(t, columnas[i], true, 8.5));
+      y += 5.5;
+    };
+    encabezado();
+    cargas.slice(0, MAX_CARGAS_PDF).forEach((c) => {
+      if (y + 5 > H - 16) {
+        doc.addPage();
+        y = 18;
+        encabezado();
+      }
+      const porRevisar = c.estado === 'REVISAR';
+      texto(fechaCorta(c.fecha), columnas[0], false, 8.5);
+      texto(km(c.km), columnas[1], false, 8.5);
+      texto(c.recorridos == null ? '—' : `+${km(c.recorridos)}`, columnas[2], false, 8.5);
+      texto(`${c.responsable || '—'}${porRevisar ? ' (por revisar)' : ''}`.slice(0, 44), columnas[3], false, 8.5);
+      y += 5;
+    });
+    if (cargas.length > MAX_CARGAS_PDF) {
+      y += 1;
+      texto(
+        `Se muestran las últimas ${MAX_CARGAS_PDF}; el historial completo está en Kilometraje.`,
+        M + 1,
+        false,
+        8,
+        SUAVE,
+      );
+      y += 5;
+    }
   }
 
   const n = doc.getNumberOfPages();

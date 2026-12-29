@@ -45,6 +45,40 @@ export class ControlVehicularRepository {
     return r.rows;
   }
 
+  async mantenimientoProximo(fraccion: number) {
+    const r = await this.db.query(
+      `SELECT v.id::int AS activo_id, v.placa, v.nombre, v.modelo, v.situacion, v.comercial_actual,
+              tm.nombre AS servicio, r.cada_km::int AS cada_km, base.km::int AS km_base, lectura.km::int AS km_actual,
+              (lectura.km - base.km)::int AS km_recorridos, (r.cada_km - (lectura.km - base.km))::int AS km_faltan,
+              base.fecha AS fecha_base
+         FROM v_vehiculos_control v
+        CROSS JOIN regla_alerta_km r
+         JOIN tipo_mantenimiento tm ON tm.id = r.tipo_mantenimiento_id
+         LEFT JOIN LATERAL (SELECT t.id FROM tipo_mantenimiento t WHERE lower(t.nombre) = 'preventivo' LIMIT 1) tm_rut
+           ON r.tipo_mantenimiento_id = (SELECT t2.id FROM tipo_mantenimiento t2 WHERE lower(t2.nombre) = 'cambio de aceite' LIMIT 1)
+        CROSS JOIN LATERAL (
+              SELECT av.kilometraje AS km, m.fecha_inicio::text AS fecha
+                FROM actividad_vehicular av
+                JOIN actividad_mantenimiento m ON m.actividad_id = av.id
+                JOIN mantenimiento_detalle md ON md.mantenimiento_id = av.id
+               WHERE av.activo_id = v.id AND av.estado = 'FINALIZADA'
+                 AND md.tipo_mantenimiento_id = ANY (ARRAY[r.tipo_mantenimiento_id, tm_rut.id])
+                 AND md.realizado IS NOT FALSE AND av.kilometraje > 0
+               ORDER BY m.fecha_inicio DESC, av.id DESC LIMIT 1) base
+        CROSS JOIN LATERAL (SELECT k.km FROM v_vehiculo_km k WHERE k.activo_id = v.id) lectura
+        WHERE r.activo
+          AND (lectura.km - base.km) >= r.cada_km * $1::numeric
+          AND NOT EXISTS (
+                SELECT 1 FROM actividad_vehicular av
+                  JOIN actividad_mantenimiento m ON m.actividad_id = av.id AND m.fecha_fin IS NULL
+                  JOIN mantenimiento_detalle md ON md.mantenimiento_id = av.id
+                 WHERE av.activo_id = v.id AND av.estado = 'EN_CURSO' AND md.tipo_mantenimiento_id = r.tipo_mantenimiento_id)
+        ORDER BY (r.cada_km - (lectura.km - base.km)), v.placa, tm.nombre`,
+      [fraccion],
+    );
+    return r.rows;
+  }
+
   async obtenerVehiculo(id: number) {
     const r = await this.db.query('SELECT * FROM v_vehiculos_control WHERE id = $1', [id]);
     return r.rows[0] || null;

@@ -94,7 +94,7 @@ export class KilometrajeRepository {
     );
   }
 
-  async resumenVehiculos(): Promise<Fila[]> {
+  async resumenVehiculos(activoId?: number): Promise<Fila[]> {
     const r = await this.db.query(
       `SELECT v.id::int AS id, v.placa, v.nombre, v.modelo, v.situacion, v.comercial_actual AS "asignadoA",
               CASE WHEN v.kilometraje_fecha IS NULL THEN NULL ELSE v.kilometraje_actual END::int AS km,
@@ -105,7 +105,9 @@ export class KilometrajeRepository {
          LEFT JOIN LATERAL (
               SELECT l.responsable FROM lectura_km l
                WHERE l.activo_id = v.id AND l.estado = 'VALIDA' ORDER BY l.fecha DESC, l.fuente_id DESC LIMIT 1) ult ON true
+        WHERE ${activoId == null ? 'v.entrega_actual_id IS NOT NULL' : 'v.id = $1'}
         ORDER BY v.placa`,
+      activoId == null ? [] : [activoId],
     );
     return r.rows;
   }
@@ -137,9 +139,32 @@ export class KilometrajeRepository {
 
   async historial(activoId: number, limite: number): Promise<Fila[]> {
     const r = await this.db.query(
-      `SELECT id::int AS id, fuente_id AS "fuenteId", placa, km, to_char(fecha, 'YYYY-MM-DD') AS fecha, responsable, estado, motivo, revision
-         FROM lectura_km WHERE activo_id = $1 ORDER BY fecha DESC, fuente_id DESC LIMIT ${limite}`,
+      `WITH validas AS (
+         SELECT id, km - LAG(km) OVER (ORDER BY fecha, fuente_id) AS recorridos
+           FROM lectura_km WHERE activo_id = $1 AND estado = 'VALIDA' AND km IS NOT NULL)
+       SELECT l.id::int AS id, l.fuente_id AS "fuenteId", l.placa, l.km, to_char(l.fecha, 'YYYY-MM-DD') AS fecha,
+              l.responsable, l.estado, l.motivo, l.revision, v.recorridos::int AS recorridos
+         FROM lectura_km l LEFT JOIN validas v ON v.id = l.id
+        WHERE l.activo_id = $1 ORDER BY l.fecha DESC, l.fuente_id DESC LIMIT ${limite}`,
       [activoId],
+    );
+    return r.rows;
+  }
+
+  async cargas(desde: string, hasta: string, limite: number): Promise<Fila[]> {
+    const r = await this.db.query(
+      `WITH validas AS (
+         SELECT id, km - LAG(km) OVER (PARTITION BY activo_id ORDER BY fecha, fuente_id) AS recorridos
+           FROM lectura_km WHERE estado = 'VALIDA' AND activo_id IS NOT NULL AND km IS NOT NULL)
+       SELECT l.id::int AS id, l.activo_id::int AS "activoId", coalesce(mo.placa, l.placa) AS placa, a.nombre AS vehiculo,
+              to_char(l.fecha, 'YYYY-MM-DD') AS fecha, l.km, l.responsable, l.estado, v.recorridos::int AS recorridos
+         FROM lectura_km l
+         JOIN activo a ON a.id = l.activo_id
+         LEFT JOIN motorizados mo ON mo.activo_id = a.id
+         LEFT JOIN validas v ON v.id = l.id
+        WHERE l.estado <> 'DESCARTADA' AND l.fecha BETWEEN $1::date AND $2::date
+        ORDER BY l.fecha DESC, l.fuente_id DESC LIMIT ${limite}`,
+      [desde, hasta],
     );
     return r.rows;
   }

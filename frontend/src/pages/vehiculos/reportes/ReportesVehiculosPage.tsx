@@ -13,10 +13,12 @@ import type { ActividadResumen, VehiculoControl } from '../../../components/vehi
 import { ModalSeguimiento, claveFila } from '../../../components/vehiculos/reportes';
 import type { FilaDetalleCamioneta, GuardarSeguimiento } from '../../../components/vehiculos/reportes';
 import {
+  armarCombustible,
   armarEventos,
   armarTaller,
   FILTROS_FLOTA_VACIOS,
   OPCIONES_ESTADO_EVENTO,
+  OPCIONES_ESTADO_CARGA,
   OPCIONES_EVENTO,
   OPCIONES_FASE,
   VISTAS_FLOTA,
@@ -29,6 +31,7 @@ import { valores } from '../../../components/reportes/filtros';
 import type { ModeloReporte } from '../../../components/reportes/modelo';
 import { vehiculoService } from '../../../services/vehiculos/vehiculos.service';
 import { reportesService } from '../../../services/vehiculos/reportes.service';
+import { kilometrajeService, type CargaCombustible } from '../../../services/vehiculos/kilometraje.service';
 import { useToast } from '../../../contexts/ToastContext';
 import { useAuth } from '../../../contexts/AuthContext';
 import { hoyISO } from '../../../utils/fecha';
@@ -54,6 +57,7 @@ export const ReportesVehiculosPage: React.FC = () => {
   const [vehiculos, setVehiculos] = useState<VehiculoControl[]>([]);
   const [eventos, setEventos] = useState<ActividadResumen[] | null>(null);
   const [taller, setTaller] = useState<FilaDetalleCamioneta[] | null>(null);
+  const [cargas, setCargas] = useState<CargaCombustible[] | null>(null);
   const [editando, setEditando] = useState<FilaDetalleCamioneta | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [eligiendo, setEligiendo] = useState(false);
@@ -87,27 +91,40 @@ export const ReportesVehiculosPage: React.FC = () => {
       });
   }, [vista]);
 
+  useEffect(() => {
+    if (vista !== 'combustible') return;
+    setCargas(null);
+    kilometrajeService
+      .cargas(desde, hasta)
+      .then(setCargas)
+      .catch((e) => {
+        setCargas([]);
+        toast.error('No se pudieron cargar las cargas de combustible', comoErrorApp(e)?.message);
+      });
+  }, [vista, desde, hasta]);
+
   const placas = useMemo(() => new Map(vehiculos.map((v) => [String(v.id), v.placa || v.nombre])), [vehiculos]);
   const modelo = useMemo(() => {
     if (vista === 'taller') return taller ? armarTaller(taller, fl, hoyISO(), placas) : MODELO_VACIO;
+    if (vista === 'combustible') return cargas ? armarCombustible(cargas, fl, desde, hasta, placas) : MODELO_VACIO;
     return eventos ? armarEventos(eventos, fl, desde, hasta, placas) : MODELO_VACIO;
-  }, [vista, taller, eventos, fl, desde, hasta, placas]);
-  const cargando = vista === 'taller' ? !taller : !eventos;
+  }, [vista, taller, cargas, eventos, fl, desde, hasta, placas]);
+  const cargando = vista === 'taller' ? !taller : vista === 'combustible' ? !cargas : !eventos;
 
   const poner = (campo: keyof FiltrosFlota, valor: string) => setFl((a) => ({ ...a, [campo]: valor }));
   const cambiarVista = (v: string) =>
     setFl((a) => ({ ...FILTROS_FLOTA_VACIOS, q: a.q, activo: a.activo, vista: v as VistaFlota }));
 
-  const filtros: FiltroUI[] = [
-    {
-      clave: 'activo',
-      etiqueta: 'Camionetas',
-      todos: 'Todas',
-      opciones: vehiculos.map((v) => ({ valor: String(v.id), texto: v.placa ? `${v.placa} · ${v.nombre}` : v.nombre })),
-      valor: fl.activo,
-      onChange: (v) => poner('activo', v),
-    },
-    ...(vista === 'eventos'
+  const filtroEstado = (clave: 'estado' | 'fase', opciones: { valor: string; texto: string }[]): FiltroUI => ({
+    clave,
+    etiqueta: 'Estado',
+    todos: 'Todos los estados',
+    opciones,
+    valor: fl[clave],
+    onChange: (v: string) => poner(clave, v),
+  });
+  const filtrosDeVista: FiltroUI[] =
+    vista === 'eventos'
       ? [
           {
             clave: 'tipo',
@@ -117,25 +134,21 @@ export const ReportesVehiculosPage: React.FC = () => {
             valor: fl.tipo,
             onChange: (v: string) => poner('tipo', v),
           },
-          {
-            clave: 'estado',
-            etiqueta: 'Estado',
-            todos: 'Todos los estados',
-            opciones: OPCIONES_ESTADO_EVENTO,
-            valor: fl.estado,
-            onChange: (v: string) => poner('estado', v),
-          },
+          filtroEstado('estado', OPCIONES_ESTADO_EVENTO),
         ]
-      : [
-          {
-            clave: 'fase',
-            etiqueta: 'Estado',
-            todos: 'Todos los estados',
-            opciones: OPCIONES_FASE,
-            valor: fl.fase,
-            onChange: (v: string) => poner('fase', v),
-          },
-        ]),
+      : vista === 'combustible'
+        ? [filtroEstado('estado', OPCIONES_ESTADO_CARGA)]
+        : [filtroEstado('fase', OPCIONES_FASE)];
+  const filtros: FiltroUI[] = [
+    {
+      clave: 'activo',
+      etiqueta: 'Camionetas',
+      todos: 'Todas',
+      opciones: vehiculos.map((v) => ({ valor: String(v.id), texto: v.placa ? `${v.placa} · ${v.nombre}` : v.nombre })),
+      valor: fl.activo,
+      onChange: (v) => poner('activo', v),
+    },
+    ...filtrosDeVista,
   ];
 
   const guardar = async (d: GuardarSeguimiento) => {
@@ -192,7 +205,7 @@ export const ReportesVehiculosPage: React.FC = () => {
         vistas={VISTAS_FLOTA}
         vista={vista}
         onVista={cambiarVista}
-        periodo={vista === 'eventos' ? periodo : null}
+        periodo={vista === 'taller' ? null : periodo}
         filtros={filtros}
         q={fl.q}
         onQ={(v) => poner('q', v)}

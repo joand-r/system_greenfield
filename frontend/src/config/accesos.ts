@@ -40,14 +40,19 @@ export const RUTA_MODULO: { prefijo: string; clave: string }[] = [
   { prefijo: '/admin/panel/vehiculos/control/incidencia', clave: 'vehiculos_registrar' },
   { prefijo: '/admin/panel/vehiculos/control/mantenimiento/nuevo', clave: 'vehiculos_registrar' },
   { prefijo: '/admin/panel/vehiculos/control', clave: 'vehiculos' },
+  { prefijo: '/admin/panel/vehiculos/alertas', clave: 'vehiculos' },
   { prefijo: '/admin/panel/vehiculos/kilometraje', clave: 'vehiculos' },
   { prefijo: '/admin/panel/vehiculos/reportes', clave: 'vehiculos' },
   { prefijo: '/admin/panel/vehiculos', clave: 'vehiculos_grupo' },
   { prefijo: '/admin/panel/activos', clave: 'activos' },
   { prefijo: '/admin/panel/lineas', clave: 'lineas' },
   { prefijo: '/admin/panel', clave: 'panel' },
+  { prefijo: '/admin/activos/inicio', clave: 'activos_grupo' },
+  { prefijo: '/admin/activos/reportes', clave: 'activos_reportes' },
   { prefijo: '/admin/activos/registrar', clave: 'activos_registrar' },
   { prefijo: '/admin/activos', clave: 'activos' },
+  { prefijo: '/admin/lineas/inicio', clave: 'lineas_grupo' },
+  { prefijo: '/admin/lineas/reportes', clave: 'lineas_reportes' },
   { prefijo: '/admin/lineas/registrar', clave: 'lineas_registrar' },
   { prefijo: '/admin/lineas/celulares', clave: 'celulares' },
   { prefijo: '/admin/lineas', clave: 'lineas' },
@@ -131,19 +136,23 @@ export const tieneAcceso = (tiene: (clave: string) => boolean, clave: string): b
         ? (GRUPOS_GESTION.find((g) => g.clave === clave.slice('gestion_grupo:'.length))?.secciones ?? []).some((g) =>
             tiene(g.permiso),
           )
-        : clave === 'prop_grupo'
-          ? CLAVES_PROPIEDADES.some((c) => tiene(c))
-          : clave === 'rec_grupo'
-            ? CLAVES_RECEPCION.some((c) => tiene(c))
-            : clave === 'caja_grupo'
-              ? tiene('caja_chica') ||
-                tiene('caja_ver') ||
-                tiene('caja_reposicion') ||
-                tiene('caja_alertas') ||
-                tiene('caja_config')
-              : clave === 'caja_ver_grupo'
-                ? tiene('caja_chica') || tiene('caja_ver')
-                : tiene(clave);
+        : clave === 'activos_grupo' || clave === 'activos_reportes'
+          ? tiene('activos') || tiene('movimientos')
+          : clave === 'lineas_grupo' || clave === 'lineas_reportes'
+            ? tiene('lineas') || tiene('celulares')
+            : clave === 'prop_grupo'
+              ? CLAVES_PROPIEDADES.some((c) => tiene(c))
+              : clave === 'rec_grupo'
+                ? CLAVES_RECEPCION.some((c) => tiene(c))
+                : clave === 'caja_grupo'
+                  ? tiene('caja_chica') ||
+                    tiene('caja_ver') ||
+                    tiene('caja_reposicion') ||
+                    tiene('caja_alertas') ||
+                    tiene('caja_config')
+                  : clave === 'caja_ver_grupo'
+                    ? tiene('caja_chica') || tiene('caja_ver')
+                    : tiene(clave);
 
 export const claveDeRuta = (pathname: string): string | null => {
   const p = pathname.replace(/\/+$/, '');

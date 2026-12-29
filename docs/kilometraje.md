@@ -2,6 +2,18 @@
 
 Vehículos → **Kilometraje**: muestra el km al día de cada camioneta, leído de la hoja de rendiciones de combustible.
 
+## Qué muestra la pantalla
+Solo las camionetas **asignadas a alguien** (con acta de entrega vigente). Tres tarjetas filtran la lista:
+
+- **Asignadas**: todas, con su km actual, la fecha y la fuente del último registro.
+- **Desactualizadas**: asignadas sin ningún registro de km en los últimos 7 días (o sin ninguno), las más atrasadas primero.
+- **Por revisar de la hoja**: lecturas dudosas de la hoja, de cualquier placa. Se aprueban o se descartan ahí.
+
+Al tocar una camioneta se abre su página de cargas de combustible (`/admin/panel/vehiculos/kilometraje/:id`): km actual, cargas y recorrido de los últimos 30 días, promedio entre cargas y la tabla compacta de cargas con su recorrido desde la carga anterior.
+
+## En los reportes
+Vehículos → Reportes tiene la vista **Combustible**: las cargas del período, con filtro por camioneta y estado, en PDF o Excel. El reporte de cada camioneta incluye su sección «Cargas de combustible» (las últimas 60).
+
 ## Qué lee
 Pestaña `RENDICIONES` (nombre configurable). Se buscan las columnas **por su nombre**, no por su posición:
 
@@ -65,7 +77,7 @@ Base de datos (todo en `005_vehiculos`): tablas `lectura_km` (una fila por fila 
 ## Puntos técnicos
 - La lectura usa la API de Sheets con un token firmado (RS256) con `node:crypto`: sin dependencias nuevas.
 - Cada ciclo automático lee solo si pasó el tiempo configurado desde la última lectura correcta. Una lectura a la vez.
-- API: `GET /control-vehicular/kilometraje`, `GET …/por-revisar`, `GET …/vehiculos/:id/lecturas`, `POST …/sincronizar`, `PUT …/lecturas/:id/revision`.
+- API: `GET /control-vehicular/kilometraje`, `GET …/por-revisar`, `GET …/cargas?desde&hasta`, `GET …/vehiculos/:id/lecturas`, `POST …/sincronizar`, `PUT …/lecturas/:id/revision`.
 
 ## Qué se guarda y cuánto
 

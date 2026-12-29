@@ -12,6 +12,7 @@ import { GoogleSheetsLector } from '../hoja/google-sheets.lector';
 import type { DiagnosticoHoja } from '../domain/hoja';
 import { DIAS_AL_DIA, diasDesde, evaluarLecturas, situacionKm } from '../domain/lecturas';
 import type { AccionRevision } from '../dto/kilometraje.dto';
+import type { Fila } from '@/database/fila';
 
 type Origen = 'MANUAL' | 'AUTO';
 
@@ -32,6 +33,24 @@ export class KilometrajeService {
     private readonly hoja: GoogleSheetsLector,
   ) {}
 
+  private aVehiculoKm(f: Fila, hoy: string) {
+    return {
+      id: f.id,
+      placa: f.placa,
+      nombre: f.nombre,
+      modelo: f.modelo,
+      situacion: f.situacion,
+      asignadoA: f.asignadoA,
+      kmActual: f.km ?? null,
+      fechaUltima: f.fechaUltima ?? null,
+      diasSinLectura: f.fechaUltima ? diasDesde(f.fechaUltima, hoy) : null,
+      estadoKm: situacionKm(f.fechaUltima, hoy),
+      responsableUltimo: f.responsableUltimo ?? null,
+      pendientes: f.pendientes,
+      fuenteKm: f.fuenteKm ?? null,
+    };
+  }
+
   async resumen() {
     const [filas, ultima, porRevisar] = await Promise.all([
       this.repo.resumenVehiculos(),
@@ -39,36 +58,14 @@ export class KilometrajeService {
       this.repo.contarPorRevisar(),
     ]);
     const hoy = hoyEnBolivia();
-    const vehiculos = filas.map((f) => {
-      const estadoKm = situacionKm(f.fechaUltima, hoy);
-      return {
-        id: f.id,
-        placa: f.placa,
-        nombre: f.nombre,
-        modelo: f.modelo,
-        situacion: f.situacion,
-        asignadoA: f.asignadoA,
-        kmActual: f.km ?? null,
-        fechaUltima: f.fechaUltima ?? null,
-        diasSinLectura: f.fechaUltima ? diasDesde(f.fechaUltima, hoy) : null,
-        estadoKm,
-        responsableUltimo: f.responsableUltimo ?? null,
-        pendientes: f.pendientes,
-        fuenteKm: f.fuenteKm ?? null,
-      };
-    });
-    const contar = (e: string) => vehiculos.filter((v) => v.estadoKm === e).length;
+    const vehiculos = filas.map((f) => this.aVehiculoKm(f, hoy));
+    const alDia = vehiculos.filter((v) => v.estadoKm === 'AL_DIA').length;
     return {
       configurada: entorno.hojaKilometraje.configurada,
       diasAlDia: DIAS_AL_DIA,
       ultimaSincronizacion: ultima,
       diagnosticoHoja: this.diagnosticoHoja,
-      totales: {
-        alDia: contar('AL_DIA'),
-        desactualizadas: contar('DESACTUALIZADA'),
-        sinLecturas: contar('SIN_LECTURAS'),
-        porRevisar,
-      },
+      totales: { asignadas: vehiculos.length, alDia, desactualizadas: vehiculos.length - alDia, porRevisar },
       vehiculos,
     };
   }
@@ -78,7 +75,16 @@ export class KilometrajeService {
   }
 
   async historial(activoId: number) {
-    return this.repo.historial(activoId, 300);
+    const [fila, lecturas] = await Promise.all([
+      this.repo.resumenVehiculos(activoId),
+      this.repo.historial(activoId, 300),
+    ]);
+    if (!fila[0]) throw new NotFoundException('Vehículo no encontrado');
+    return { vehiculo: this.aVehiculoKm(fila[0], hoyEnBolivia()), lecturas };
+  }
+
+  cargas(desde: string, hasta: string) {
+    return this.repo.cargas(desde.slice(0, 10), hasta.slice(0, 10), 5000);
   }
 
   async revisar(id: number, accion: AccionRevision, usuarioId: number | null) {

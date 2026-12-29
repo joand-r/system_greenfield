@@ -52,7 +52,7 @@ export interface ResumenKilometraje {
   diasAlDia: number;
   ultimaSincronizacion: Sincronizacion | null;
   diagnosticoHoja: DiagnosticoHoja | null;
-  totales: { alDia: number; desactualizadas: number; sinLecturas: number; porRevisar: number };
+  totales: { asignadas: number; alDia: number; desactualizadas: number; porRevisar: number };
   vehiculos: VehiculoKm[];
 }
 
@@ -82,6 +82,24 @@ export interface LecturaVehiculo {
   estado: EstadoLectura;
   motivo: MotivoRevision | null;
   revision: 'APROBADA' | 'DESCARTADA' | null;
+  recorridos: number | null;
+}
+
+export interface HistorialVehiculo {
+  vehiculo: VehiculoKm;
+  lecturas: LecturaVehiculo[];
+}
+
+export interface CargaCombustible {
+  id: number;
+  activoId: number;
+  placa: string;
+  vehiculo: string;
+  fecha: string;
+  km: number | null;
+  responsable: string | null;
+  estado: 'VALIDA' | 'REVISAR';
+  recorridos: number | null;
 }
 
 const demoResumen = (): ResumenKilometraje => ({
@@ -109,7 +127,7 @@ const demoResumen = (): ResumenKilometraje => ({
     eliminadas: 0,
     eliminacionOmitida: 0,
   },
-  totales: { alDia: 1, desactualizadas: 1, sinLecturas: 1, porRevisar: 2 },
+  totales: { asignadas: 3, alDia: 1, desactualizadas: 2, porRevisar: 2 },
   vehiculos: [
     {
       id: 1,
@@ -131,8 +149,8 @@ const demoResumen = (): ResumenKilometraje => ({
       placa: '2222BBB',
       nombre: 'Camioneta de ejemplo 2',
       modelo: 'Ranger',
-      situacion: 'DISPONIBLE',
-      asignadoA: null,
+      situacion: 'ASIGNADO',
+      asignadoA: 'Otra persona de ejemplo',
       kmActual: 98300,
       fechaUltima: '2026-12-01',
       diasSinLectura: 27,
@@ -146,8 +164,8 @@ const demoResumen = (): ResumenKilometraje => ({
       placa: '3333CCC',
       nombre: 'Camioneta de ejemplo 3',
       modelo: 'L200',
-      situacion: 'DISPONIBLE',
-      asignadoA: null,
+      situacion: 'ASIGNADO',
+      asignadoA: 'Tercera persona de ejemplo',
       kmActual: null,
       fechaUltima: null,
       diasSinLectura: null,
@@ -159,6 +177,44 @@ const demoResumen = (): ResumenKilometraje => ({
   ],
 });
 
+const demoCargas = (): CargaCombustible[] =>
+  demoResumen().vehiculos.flatMap((v) =>
+    demoHistorial(v.id).lecturas.map((l) => ({
+      id: v.id * 100 + l.id,
+      activoId: v.id,
+      placa: v.placa,
+      vehiculo: v.nombre,
+      fecha: l.fecha,
+      km: l.km,
+      responsable: l.responsable,
+      estado: 'VALIDA' as const,
+      recorridos: l.recorridos,
+    })),
+  );
+
+const demoHistorial = (activoId: number): HistorialVehiculo => {
+  const vehiculo = demoResumen().vehiculos.find((v) => v.id === activoId) ?? demoResumen().vehiculos[0];
+  const base = vehiculo.kmActual ?? 0;
+  const dia = (atras: number) => new Date(Date.now() - atras * 86400000).toISOString().slice(0, 10);
+  return {
+    vehiculo,
+    lecturas: base
+      ? [0, 6, 13, 20].map((atras, i) => ({
+          id: i + 1,
+          fuenteId: `demo-${i}`,
+          placa: vehiculo.placa,
+          km: base - i * 420,
+          fecha: dia(atras),
+          responsable: 'Persona de ejemplo',
+          estado: 'VALIDA' as const,
+          motivo: null,
+          revision: null,
+          recorridos: i < 3 ? 420 : null,
+        }))
+      : [],
+  };
+};
+
 export const kilometrajeService = {
   resumen: async (): Promise<ResumenKilometraje> =>
     MODO_DEMO ? demoResumen() : dato(await api.get('/control-vehicular/kilometraje')),
@@ -166,8 +222,15 @@ export const kilometrajeService = {
   porRevisar: async (): Promise<LecturaPorRevisar[]> =>
     MODO_DEMO ? [] : dato(await api.get('/control-vehicular/kilometraje/por-revisar')),
 
-  historial: async (activoId: number): Promise<LecturaVehiculo[]> =>
-    MODO_DEMO ? [] : dato(await api.get(`/control-vehicular/kilometraje/vehiculos/${activoId}/lecturas`)),
+  historial: async (activoId: number): Promise<HistorialVehiculo> =>
+    MODO_DEMO
+      ? demoHistorial(activoId)
+      : dato(await api.get(`/control-vehicular/kilometraje/vehiculos/${activoId}/lecturas`)),
+
+  cargas: async (desde: string, hasta: string): Promise<CargaCombustible[]> =>
+    MODO_DEMO
+      ? demoCargas().filter((c) => c.fecha >= desde && c.fecha <= hasta)
+      : dato(await api.get('/control-vehicular/kilometraje/cargas', { params: { desde, hasta } })),
 
   sincronizar: async (): Promise<{ leidas: number; nuevas: number; eliminadas: number }> =>
     MODO_DEMO

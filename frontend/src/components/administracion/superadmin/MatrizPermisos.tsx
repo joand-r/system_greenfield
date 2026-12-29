@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { VscLock, VscClose, VscDiscard } from 'react-icons/vsc';
+import { VscLock, VscClose, VscDiscard, VscInfo } from 'react-icons/vsc';
 import {
   superadminService,
   ModuloPermiso,
@@ -11,7 +11,9 @@ import { SkeletonTabla } from '../../ui/Skeleton';
 import ConfirmModal from '../../ui/ConfirmModal';
 import { Boton, BotonIcono, BotonNuevo } from '../../ui/Boton';
 import { CampoBusqueda } from '../../ui/CampoBusqueda';
-import { Interruptor as InterruptorUI, BotonTarjeta, BotonLink } from '../../ui/Controles';
+import { Interruptor as InterruptorUI, BotonTarjeta, BotonLink, BotonLibre, Chip } from '../../ui/Controles';
+import SearchableSelect from '../../ui/SearchableSelect';
+import { Insignia } from '../../ui/Insignia';
 import { BotonEliminar } from '../../ui/TablaDatos';
 import { comoErrorApp } from '../../../utils/errores';
 
@@ -82,24 +84,45 @@ const cadena = (clave: string, nuevo: boolean, tiene: (c: string) => boolean): [
   return [[clave, nuevo]];
 };
 
-const NombrePermiso: React.FC<{ m: ItemPermiso }> = ({ m }) => (
-  <div className={`flex items-start gap-2 ${m.hijo ? 'pl-6' : ''}`}>
-    {m.hijo && (
-      <span aria-hidden className="mt-0.5 select-none text-base leading-none text-primary/40 dark:text-white/30">
-        └
-      </span>
-    )}
-    <div>
-      <p className={`text-black dark:text-white ${m.hijo ? 'text-[13px] font-semibold' : 'font-semibold'}`}>
-        {m.nombre}
-        {SENSIBLES.has(m.clave) && (
-          <span className="ml-2 rounded-full bg-amber-500/15 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">
-            Sensible
-          </span>
-        )}
-      </p>
-      <p className="text-xs text-body-color dark:text-body-color-dark">{m.descripcion}</p>
+interface NombrePermisoProps {
+  m: ItemPermiso;
+  abierto: boolean;
+  onAlternar: () => void;
+  grupo?: string;
+}
+
+const NombrePermiso: React.FC<NombrePermisoProps> = ({ m, abierto, onAlternar, grupo }) => (
+  <div className={`min-w-0 ${m.hijo ? 'pl-5' : ''}`}>
+    <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+      {m.hijo && (
+        <span aria-hidden className="select-none text-base leading-none text-primary/40 dark:text-white/30">
+          └
+        </span>
+      )}
+      <BotonLibre
+        onClick={onAlternar}
+        aria-expanded={abierto}
+        title={m.descripcion ?? m.nombre}
+        className="flex min-w-0 items-center gap-1.5 rounded text-left"
+      >
+        <span className={`text-black dark:text-white ${m.hijo ? 'text-[13px] font-medium' : 'text-sm font-semibold'}`}>
+          {m.nombre}
+        </span>
+        <VscInfo
+          aria-hidden
+          className={`h-3.5 w-3.5 shrink-0 ${abierto ? 'text-primary dark:text-white' : 'text-body-color/40 dark:text-body-color-dark/40'}`}
+        />
+      </BotonLibre>
+      {grupo && (
+        <span className="text-[10px] font-bold uppercase tracking-wide text-body-color/70 dark:text-body-color-dark/70">
+          {grupo}
+        </span>
+      )}
+      {SENSIBLES.has(m.clave) && <Insignia tono="aviso">Sensible</Insignia>}
     </div>
+    {abierto && m.descripcion && (
+      <p className="mt-1 text-xs text-body-color dark:text-body-color-dark">{m.descripcion}</p>
+    )}
   </div>
 );
 
@@ -115,6 +138,10 @@ export const MatrizPermisos: React.FC<{ vista: Vista }> = ({ vista }) => {
   const [buscando, setBuscando] = useState(false);
   const [usuario, setUsuario] = useState<UsuarioPermisos | null>(null);
   const [cargandoUsuario, setCargandoUsuario] = useState(false);
+  const [grupoSel, setGrupoSel] = useState('');
+  const [verTodas, setVerTodas] = useState(false);
+  const [alternadas, setAlternadas] = useState<Set<string>>(new Set());
+  const [soloPersonalizados, setSoloPersonalizados] = useState(false);
 
   const [creando, setCreando] = useState(false);
   const [nombreRol, setNombreRol] = useState('');
@@ -162,6 +189,7 @@ export const MatrizPermisos: React.FC<{ vista: Vista }> = ({ vista }) => {
   const elegirUsuario = async (id: number | string) => {
     setResultados([]);
     setBusqueda('');
+    setSoloPersonalizados(false);
     setCargandoUsuario(true);
     try {
       const r = await superadminService.getMatrizUsuario(id);
@@ -253,6 +281,49 @@ export const MatrizPermisos: React.FC<{ vista: Vista }> = ({ vista }) => {
   };
 
   const grupos = agrupar(modulos);
+  const grupoActual = grupos.find((g) => g.grupo === grupoSel) ?? grupos[0];
+
+  const abierto = (clave: string) => alternadas.has(clave) !== verTodas;
+  const alternar = (clave: string) =>
+    setAlternadas((prev) => {
+      const sig = new Set(prev);
+      if (sig.has(clave)) sig.delete(clave);
+      else sig.add(clave);
+      return sig;
+    });
+  const cambiarVerTodas = () => {
+    setVerTodas((v) => !v);
+    setAlternadas(new Set());
+  };
+
+  const selectorGrupo = (cuenta: (items: ItemPermiso[]) => string) => (
+    <SearchableSelect
+      placeholder="Elegir módulo"
+      value={grupoActual?.grupo ?? ''}
+      options={grupos.map((g) => ({ id: g.grupo, label: `${g.grupo} · ${cuenta(g.items)}` }))}
+      onChange={setGrupoSel}
+      className="w-full sm:w-72"
+    />
+  );
+
+  const botonDescripciones = (
+    <Chip tamano="sm" icono={VscInfo} activo={verTodas} onClick={cambiarVerTodas}>
+      Ver descripciones
+    </Chip>
+  );
+
+  const personalizados = usuario ? modulos.filter((m) => usuario.permisos[m.clave]?.origen === 'usuario') : [];
+  const filtrando = soloPersonalizados && personalizados.length > 0;
+  const activosDe = (items: ItemPermiso[]) => items.filter((m) => !!usuario?.permisos[m.clave]?.acceso).length;
+  const esAdmin = usuario?.rol === 'Administrador';
+
+  const itemsUsuario: (ItemPermiso & { etiquetaGrupo?: string })[] = filtrando
+    ? grupos.flatMap((g) =>
+        g.items
+          .filter((m) => usuario?.permisos[m.clave]?.origen === 'usuario')
+          .map((m) => ({ ...m, hijo: false, etiquetaGrupo: g.grupo })),
+      )
+    : (grupoActual?.items ?? []);
 
   return (
     <div className="space-y-4">
@@ -263,7 +334,7 @@ export const MatrizPermisos: React.FC<{ vista: Vista }> = ({ vista }) => {
           </h2>
           <p className="text-xs text-body-color dark:text-body-color-dark">
             {vista === 'roles'
-              ? 'Marca qué módulos y acciones tiene cada rol. Todos sus usuarios lo heredan.'
+              ? 'Elige un grupo y marca qué puede hacer cada rol. Todos sus usuarios lo heredan.'
               : 'Busca a una persona y dale o quítale algo distinto de lo que dice su rol.'}
           </p>
         </div>
@@ -273,66 +344,63 @@ export const MatrizPermisos: React.FC<{ vista: Vista }> = ({ vista }) => {
         <SkeletonTabla filas={8} columnas={4} />
       ) : vista === 'roles' ? (
         <>
-          <div className="flex justify-end">
-            <BotonNuevo onClick={() => setCreando(true)}>Nuevo rol</BotonNuevo>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {selectorGrupo((items) => `${items.length}`)}
+            <div className="flex items-center gap-2">
+              {botonDescripciones}
+              <BotonNuevo onClick={() => setCreando(true)}>Nuevo rol</BotonNuevo>
+            </div>
           </div>
 
-          <div className="tarjeta overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
-              <thead>
-                <tr className="border-b border-stroke dark:border-stroke-dark">
-                  <th className="px-5 py-4 text-xs font-bold uppercase tracking-wide text-body-color dark:text-body-color-dark">
-                    Módulo
-                  </th>
-                  {roles.map((r) => (
-                    <th key={r.id} className="px-4 py-4 text-center align-top">
-                      <p className="flex items-center justify-center gap-1 text-sm font-bold text-black dark:text-white">
-                        {r.nombre}
-                        {!r.es_sistema && <BotonEliminar titulo="Eliminar rol" onClick={() => setRolAEliminar(r)} />}
-                      </p>
-                      <p className="text-[11px] font-normal text-body-color dark:text-body-color-dark">
-                        {r.usuarios} usuario{r.usuarios === 1 ? '' : 's'}
-                      </p>
+          {grupoActual && (
+            <div className="tarjeta overflow-x-auto">
+              <table className="w-full min-w-[560px] text-left text-sm">
+                <thead>
+                  <tr className="border-b border-stroke dark:border-stroke-dark">
+                    <th className="px-5 py-3 text-xs font-bold uppercase tracking-wide text-body-color dark:text-body-color-dark">
+                      {grupoActual.grupo}
                     </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {grupos.map((g) => (
-                  <React.Fragment key={g.grupo}>
-                    <tr className="bg-gray-light/60 dark:bg-white/5">
-                      <td
-                        colSpan={roles.length + 1}
-                        className="px-5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-primary dark:text-white/70"
-                      >
-                        {g.grupo}
-                      </td>
-                    </tr>
-                    {g.items.map((m) => (
-                      <tr
-                        key={m.clave}
-                        className={`border-b border-stroke last:border-0 dark:border-stroke-dark ${m.hijo ? 'bg-gray-light/30 dark:bg-white/[0.02]' : ''}`}
-                      >
-                        <td className="px-5 py-3">
-                          <NombrePermiso m={m} />
-                        </td>
-                        {roles.map((r) => (
-                          <td key={r.id} className="px-4 py-3 text-center">
-                            <Interruptor
-                              activo={!!r.permisos[m.clave]}
-                              bloqueado={r.nombre === 'Administrador'}
-                              onChange={() => cambiarRol(r, m.clave)}
-                              etiqueta={`${r.nombre} · ${m.nombre}`}
-                            />
-                          </td>
-                        ))}
-                      </tr>
+                    {roles.map((r) => (
+                      <th key={r.id} className="px-4 py-3 text-center align-top">
+                        <p className="flex items-center justify-center gap-1 text-sm font-bold text-black dark:text-white">
+                          {r.nombre}
+                          {!r.es_sistema && <BotonEliminar titulo="Eliminar rol" onClick={() => setRolAEliminar(r)} />}
+                        </p>
+                        <p className="whitespace-nowrap text-[11px] font-normal text-body-color dark:text-body-color-dark">
+                          {r.usuarios} usuario{r.usuarios === 1 ? '' : 's'} ·{' '}
+                          <span className="font-semibold">
+                            {grupoActual.items.filter((m) => !!r.permisos[m.clave]).length}/{grupoActual.items.length}
+                          </span>
+                        </p>
+                      </th>
                     ))}
-                  </React.Fragment>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                  </tr>
+                </thead>
+                <tbody>
+                  {grupoActual.items.map((m) => (
+                    <tr
+                      key={m.clave}
+                      className={`border-b border-stroke last:border-0 hover:bg-gray-light/50 dark:border-stroke-dark dark:hover:bg-white/5 ${m.hijo ? 'bg-gray-light/30 dark:bg-white/[0.02]' : ''}`}
+                    >
+                      <td className="w-full px-5 py-1.5">
+                        <NombrePermiso m={m} abierto={abierto(m.clave)} onAlternar={() => alternar(m.clave)} />
+                      </td>
+                      {roles.map((r) => (
+                        <td key={r.id} className="px-4 py-1.5 text-center">
+                          <Interruptor
+                            activo={!!r.permisos[m.clave]}
+                            bloqueado={r.nombre === 'Administrador'}
+                            onChange={() => cambiarRol(r, m.clave)}
+                            etiqueta={`${r.nombre} · ${m.nombre}`}
+                          />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </>
       ) : (
         <div className="space-y-4">
@@ -369,40 +437,68 @@ export const MatrizPermisos: React.FC<{ vista: Vista }> = ({ vista }) => {
           </div>
 
           {cargandoUsuario ? (
-            <SkeletonTabla filas={modulos.length || 8} columnas={2} />
+            <SkeletonTabla filas={8} columnas={2} />
           ) : !usuario ? (
             <p className="tarjeta p-8 text-center text-sm text-body-color dark:text-body-color-dark">
               Escribe el nombre o el correo de un usuario para ver y cambiar sus permisos.
             </p>
           ) : (
-            <div className="tarjeta overflow-hidden">
-              <div className="flex items-center justify-between gap-3 border-b border-stroke px-5 py-4 dark:border-stroke-dark">
-                <div>
+            <div className="space-y-4">
+              <div className="tarjeta flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                <div className="min-w-0">
                   <p className="font-bold text-black dark:text-white">{usuario.nombre}</p>
-                  <p className="text-xs text-body-color dark:text-body-color-dark">
-                    {usuario.email} · <span className="font-semibold">{usuario.rol || 'Sin rol'}</span>
-                  </p>
+                  <p className="text-xs text-body-color dark:text-body-color-dark">{usuario.email}</p>
                 </div>
-                <BotonIcono onClick={() => setUsuario(null)} etiqueta="Cerrar">
-                  <VscClose className="h-5 w-5" />
-                </BotonIcono>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Insignia tono="info">{usuario.rol || 'Sin rol'}</Insignia>
+                  <Insignia tono="ok">
+                    {modulos.filter((m) => !!usuario.permisos[m.clave]?.acceso).length} de {modulos.length} activos
+                  </Insignia>
+                  <Insignia tono={personalizados.length ? 'aviso' : 'neutro'}>
+                    {personalizados.length} personalizado{personalizados.length === 1 ? '' : 's'}
+                  </Insignia>
+                  <BotonIcono onClick={() => setUsuario(null)} etiqueta="Cerrar">
+                    <VscClose className="h-5 w-5" />
+                  </BotonIcono>
+                </div>
               </div>
-              {grupos.map((g) => (
-                <div key={g.grupo}>
-                  <p className="bg-gray-light/60 px-5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-primary dark:bg-white/5 dark:text-white/70">
-                    {g.grupo}
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                {filtrando ? (
+                  <p className="text-sm font-semibold text-black dark:text-white">
+                    Solo lo que se cambió a esta persona
                   </p>
-                  {g.items.map((m) => {
+                ) : (
+                  selectorGrupo((items) => `${activosDe(items)}/${items.length}`)
+                )}
+                <div className="flex items-center gap-2">
+                  {personalizados.length > 0 && (
+                    <Chip tamano="sm" activo={soloPersonalizados} onClick={() => setSoloPersonalizados((v) => !v)}>
+                      Solo personalizados
+                    </Chip>
+                  )}
+                  {botonDescripciones}
+                </div>
+              </div>
+
+              <div className="tarjeta overflow-hidden">
+                <div className="lg:columns-2 lg:gap-0">
+                  {itemsUsuario.map((m) => {
                     const p = usuario.permisos[m.clave];
-                    const esAdmin = usuario.rol === 'Administrador';
+                    const propio = p?.origen === 'usuario';
                     return (
                       <div
                         key={m.clave}
-                        className={`flex items-center justify-between gap-4 border-b border-stroke px-5 py-3 last:border-0 dark:border-stroke-dark ${m.hijo ? 'bg-gray-light/30 dark:bg-white/[0.02]' : ''}`}
+                        className={`flex break-inside-avoid items-center justify-between gap-3 border-b border-l-2 border-stroke px-4 py-2 dark:border-stroke-dark ${propio ? 'border-l-amber-500 bg-amber-500/5' : 'border-l-transparent'} ${m.hijo ? 'bg-gray-light/30 dark:bg-white/[0.02]' : ''}`}
                       >
-                        <NombrePermiso m={m} />
-                        <div className="flex items-center gap-3">
-                          {p?.origen === 'usuario' ? (
+                        <NombrePermiso
+                          m={m}
+                          grupo={m.etiquetaGrupo}
+                          abierto={abierto(m.clave)}
+                          onAlternar={() => alternar(m.clave)}
+                        />
+                        <div className="flex shrink-0 items-center gap-2">
+                          {propio ? (
                             <BotonLink
                               tono="aviso"
                               tamano="xs"
@@ -428,7 +524,7 @@ export const MatrizPermisos: React.FC<{ vista: Vista }> = ({ vista }) => {
                     );
                   })}
                 </div>
-              ))}
+              </div>
             </div>
           )}
         </div>

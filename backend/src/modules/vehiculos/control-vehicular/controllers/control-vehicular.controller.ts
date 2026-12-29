@@ -53,6 +53,11 @@ export class ControlVehicularController {
     return this.servicio.opciones();
   }
 
+  @Get('mantenimiento-proximo')
+  mantenimientoProximo() {
+    return this.servicio.mantenimientoProximo();
+  }
+
   @Get('actividades')
   actividades(
     @Query('activo_id') activo_id?: string,

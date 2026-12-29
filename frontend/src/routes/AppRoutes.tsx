@@ -21,8 +21,16 @@ const PanelModuloPage = lazy(() =>
 const ControlVehicularPage = lazy(() =>
   import('../pages/vehiculos/control/ControlVehicularPage').then((m) => ({ default: m.ControlVehicularPage })),
 );
+const AlertasMantenimientoPage = lazy(() =>
+  import('../pages/vehiculos/alertas/AlertasMantenimientoPage').then((m) => ({ default: m.AlertasMantenimientoPage })),
+);
 const KilometrajePage = lazy(() =>
   import('../pages/vehiculos/kilometraje/KilometrajePage').then((m) => ({ default: m.KilometrajePage })),
+);
+const KilometrajeVehiculoPage = lazy(() =>
+  import('../pages/vehiculos/kilometraje/KilometrajeVehiculoPage').then((m) => ({
+    default: m.KilometrajeVehiculoPage,
+  })),
 );
 const ReportesVehiculosPage = lazy(() =>
   import('../pages/vehiculos/reportes/ReportesVehiculosPage').then((m) => ({ default: m.ReportesVehiculosPage })),
@@ -64,6 +72,18 @@ const ActividadVehicularDetallePage = lazy(() =>
   import('../pages/vehiculos/control/ActividadVehicularDetallePage').then((m) => ({
     default: m.ActividadVehicularDetallePage,
   })),
+);
+const InicioActivosPage = lazy(() =>
+  import('../pages/activos/InicioActivosPage').then((m) => ({ default: m.InicioActivosPage })),
+);
+const ReportesActivosPage = lazy(() =>
+  import('../pages/activos/ReportesActivosPage').then((m) => ({ default: m.ReportesActivosPage })),
+);
+const InicioLineasPage = lazy(() =>
+  import('../pages/telefonia/InicioLineasPage').then((m) => ({ default: m.InicioLineasPage })),
+);
+const ReportesLineasPage = lazy(() =>
+  import('../pages/telefonia/ReportesLineasPage').then((m) => ({ default: m.ReportesLineasPage })),
 );
 const ActivosPage = lazy(() => import('../pages/activos/ActivosPage').then((m) => ({ default: m.ActivosPage })));
 const RegistrarActivoPage = lazy(() =>
@@ -240,7 +260,9 @@ export const AppRoutes: React.FC = () => {
               path="panel/vehiculos/control-general"
               element={<Navigate to="/admin/panel/vehiculos/reportes" replace />}
             />
+            <Route path="panel/vehiculos/alertas" element={<AlertasMantenimientoPage />} />
             <Route path="panel/vehiculos/kilometraje" element={<KilometrajePage />} />
+            <Route path="panel/vehiculos/kilometraje/:id" element={<KilometrajeVehiculoPage />} />
             <Route path="panel/vehiculos/reportes" element={<ReportesVehiculosPage />} />
             <Route
               path="panel/vehiculos/reportes/control-general"
@@ -271,9 +293,13 @@ export const AppRoutes: React.FC = () => {
             <Route path="panel/mi-vehiculo/:id/solicitud" element={<SolicitudMantenimientoPage />} />
             <Route path="panel/:modulo" element={<PanelModuloPage />} />
 
+            <Route path="activos/inicio" element={<InicioActivosPage />} />
+            <Route path="activos/reportes" element={<ReportesActivosPage />} />
             <Route path="activos" element={<ActivosPage />} />
             <Route path="activos/registrar" element={<RegistrarActivoPage />} />
 
+            <Route path="lineas/inicio" element={<InicioLineasPage />} />
+            <Route path="lineas/reportes" element={<ReportesLineasPage />} />
             <Route path="lineas" element={<LineasPage />} />
             <Route path="lineas/registrar" element={<RegistrarLineaPage />} />
             <Route path="lineas/celulares" element={<CelularesPage />} />

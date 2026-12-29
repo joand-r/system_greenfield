@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { LiaTruckPickupSolid } from 'react-icons/lia';
-import { VscCheck, VscHistory, VscSync, VscTrash } from 'react-icons/vsc';
+import { useNavigate } from 'react-router-dom';
+import { LiaGasPumpSolid, LiaTruckPickupSolid } from 'react-icons/lia';
+import { VscCheck, VscSync, VscTrash, VscWarning, VscWatch } from 'react-icons/vsc';
 import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
 import { Boton } from '../../../components/ui/Boton';
-import { Pestanas } from '../../../components/ui/Pestanas';
+import { TarjetasFiltro } from '../../../components/ui/TarjetasFiltro';
 import { BotonFila, EstadoPill, TablaDatos } from '../../../components/ui/TablaDatos';
-import { HistorialKilometraje } from '../../../components/vehiculos/kilometraje/HistorialKilometraje';
 import {
   ETIQUETA_MOTIVO,
   PUEDE_APROBARSE,
@@ -21,67 +21,25 @@ import { comoErrorApp } from '../../../utils/errores';
 import {
   kilometrajeService,
   type AccionRevision,
-  type DiagnosticoHoja,
   type LecturaPorRevisar,
   type ResumenKilometraje,
-  type SituacionKm,
-  type VehiculoKm,
 } from '../../../services/vehiculos/kilometraje.service';
 
-const ResumenLecturaHoja: React.FC<{ d: DiagnosticoHoja }> = ({ d }) => {
-  const ignoradas = d.sinId + d.idRepetido + d.sinFecha;
-  return (
-    <details className="rounded-xl bg-white px-4 py-3 text-xs text-body-color shadow-sm dark:bg-gray-dark dark:text-body-color-dark">
-      <summary className="cursor-pointer font-semibold text-black dark:text-white">
-        Qué se leyó de la hoja
-        {ignoradas > 0 && (
-          <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
-            {ignoradas} filas ignoradas
-          </span>
-        )}
-      </summary>
-      <ul className="mt-2 space-y-1">
-        <li>Última fila con datos en la hoja: {d.ultimaFilaConDatos}</li>
-        <li>Filas con kilometraje: {d.conKm}</li>
-        <li>
-          Filas leídas: {d.leidas}
-          {d.ultimaFilaLeida ? ` (la última, la fila ${d.ultimaFilaLeida})` : ''}
-        </li>
-        {d.eliminadas > 0 && <li>Retiradas por haber desaparecido de la hoja: {d.eliminadas}</li>}
-        {d.eliminacionOmitida > 0 && (
-          <li className="font-semibold text-amber-700 dark:text-amber-300">
-            La hoja ya no trae {d.eliminacionOmitida} lecturas guardadas; no se retiran solas. Pulsa «Leer la hoja
-            ahora» si es correcto.
-          </li>
-        )}
-        {d.sinId > 0 && <li>Ignoradas por no tener ID: {d.sinId}</li>}
-        {d.idRepetido > 0 && <li>Ignoradas por ID repetido: {d.idRepetido}</li>}
-        {d.sinFecha > 0 && (
-          <li>
-            Ignoradas por fecha ilegible: {d.sinFecha}. Filas: {d.filasSinFecha.join(', ')}
-            {d.sinFecha > d.filasSinFecha.length ? '…' : ''}. Ejemplos: {d.ejemplosFecha.join(' | ')}
-          </li>
-        )}
-      </ul>
-    </details>
-  );
-};
-
-type Vista = 'todas' | SituacionKm | 'revisar';
+type Vista = 'asignadas' | 'desactualizadas' | 'revisar';
 
 const hora = (iso: string) =>
   new Date(iso).toLocaleString('es-BO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 export const KilometrajePage: React.FC = () => {
   const { tienePermiso } = useAuth();
+  const navigate = useNavigate();
   const toast = useToast();
   const puedeRevisar = tienePermiso('vehiculos_registrar');
   const [resumen, setResumen] = useState<ResumenKilometraje | null>(null);
   const [porRevisar, setPorRevisar] = useState<LecturaPorRevisar[]>([]);
   const [cargando, setCargando] = useState(true);
   const [sincronizando, setSincronizando] = useState(false);
-  const [vista, setVista] = useState<Vista>('todas');
-  const [historial, setHistorial] = useState<VehiculoKm | null>(null);
+  const [vista, setVista] = useState<Vista>('asignadas');
   const [trabajando, setTrabajando] = useState<number | null>(null);
 
   const cargar = useCallback(async () => {
@@ -104,11 +62,8 @@ export const KilometrajePage: React.FC = () => {
   const sincronizar = async () => {
     setSincronizando(true);
     try {
-      const r = await kilometrajeService.sincronizar();
-      toast.success(
-        'Hoja leída',
-        `${r.leidas} filas leídas, ${r.nuevas} nuevas${r.eliminadas ? `, ${r.eliminadas} retiradas porque ya no están en la hoja` : ''}.`,
-      );
+      await kilometrajeService.sincronizar();
+      toast.success('Hoja leída', 'El kilometraje está al día con la hoja.');
       await cargar();
     } catch (causa) {
       toast.error('No se pudo leer la hoja', comoErrorApp(causa)?.message);
@@ -132,9 +87,15 @@ export const KilometrajePage: React.FC = () => {
 
   const vehiculos = useMemo(() => resumen?.vehiculos ?? [], [resumen]);
   const filas = useMemo(
-    () => (vista === 'todas' || vista === 'revisar' ? vehiculos : vehiculos.filter((v) => v.estadoKm === vista)),
+    () =>
+      vista === 'desactualizadas'
+        ? vehiculos
+            .filter((v) => v.estadoKm !== 'AL_DIA')
+            .sort((a, b) => (b.diasSinLectura ?? Infinity) - (a.diasSinLectura ?? Infinity))
+        : vehiculos,
     [vehiculos, vista],
   );
+  const verCargas = (id: number) => navigate(`/admin/panel/vehiculos/kilometraje/${id}`);
   const t = resumen?.totales;
   const ultima = resumen?.ultimaSincronizacion;
 
@@ -143,8 +104,8 @@ export const KilometrajePage: React.FC = () => {
       <EncabezadoPagina
         icono={LiaTruckPickupSolid}
         titulo="Kilometraje"
-        descripcion="Kilometraje al día de cada camioneta, del último registro: combustible, revisión o mantenimiento"
         regresarA="/admin/panel/vehiculos"
+        meta={ultima && !ultima.error ? `Hoja leída el ${hora(ultima.terminadaEn)}` : undefined}
         acciones={
           puedeRevisar && resumen?.configurada ? (
             <Boton icono={VscSync} cargando={sincronizando} textoCargando="Leyendo…" onClick={sincronizar}>
@@ -159,28 +120,40 @@ export const KilometrajePage: React.FC = () => {
           La hoja todavía no está conectada en el servidor. Cuando se configure, el kilometraje se actualiza solo.
         </div>
       )}
-      {ultima && (
-        <p
-          className={`text-xs ${ultima.error ? 'font-semibold text-red-600 dark:text-red-400' : 'text-body-color dark:text-body-color-dark'}`}
-        >
-          {ultima.error
-            ? `La última lectura de la hoja falló (${hora(ultima.terminadaEn)}): ${ultima.error}`
-            : `Hoja leída el ${hora(ultima.terminadaEn)} · ${ultima.leidas ?? 0} filas, ${ultima.nuevas ?? 0} nuevas · ${ultima.origen === 'AUTO' ? 'automática' : 'manual'}`}
-        </p>
+      {ultima?.error && (
+        <div className="rounded-xl bg-red-100 px-4 py-3 text-xs font-semibold text-red-700 dark:bg-red-900/30 dark:text-red-300">
+          La última lectura de la hoja falló ({hora(ultima.terminadaEn)}): {ultima.error}
+        </div>
       )}
 
-      {resumen?.diagnosticoHoja && <ResumenLecturaHoja d={resumen.diagnosticoHoja} />}
-
-      <Pestanas<Vista>
-        ariaLabel="Estado del kilometraje"
+      <TarjetasFiltro<Vista>
+        etiqueta="Qué mostrar del kilometraje"
         valor={vista}
-        onCambio={setVista}
+        onChange={setVista}
+        columnasMovil={1}
         opciones={[
-          { id: 'todas', label: 'Todas', cantidad: vehiculos.length },
-          { id: 'AL_DIA', label: 'Al día', cantidad: t?.alDia ?? 0 },
-          { id: 'DESACTUALIZADA', label: 'Desactualizadas', cantidad: t?.desactualizadas ?? 0 },
-          { id: 'SIN_LECTURAS', label: 'Sin lecturas', cantidad: t?.sinLecturas ?? 0 },
-          { id: 'revisar', label: 'Por revisar', cantidad: t?.porRevisar ?? 0 },
+          {
+            valor: 'asignadas',
+            titulo: 'Asignadas',
+            icono: LiaTruckPickupSolid,
+            tono: 'primario',
+            cuenta: t?.asignadas ?? null,
+          },
+          {
+            valor: 'desactualizadas',
+            titulo: 'Desactualizadas',
+            icono: VscWatch,
+            tono: 'aviso',
+            cuenta: t?.desactualizadas ?? null,
+            detalle: resumen ? `más de ${resumen.diasAlDia} días sin registro` : undefined,
+          },
+          {
+            valor: 'revisar',
+            titulo: 'Por revisar de la hoja',
+            icono: VscWarning,
+            tono: 'peligro',
+            cuenta: t?.porRevisar ?? null,
+          },
         ]}
       />
 
@@ -259,10 +232,14 @@ export const KilometrajePage: React.FC = () => {
           busqueda={(v) => `${v.placa} ${v.nombre} ${v.asignadoA ?? ''} ${v.responsableUltimo ?? ''}`}
           placeholder="Buscar por placa, camioneta o responsable..."
           iconoVacio={LiaTruckPickupSolid}
-          vacio="No hay camionetas en esta vista."
+          vacio={
+            vista === 'desactualizadas'
+              ? 'Todas las camionetas asignadas están al día.'
+              : 'No hay camionetas asignadas.'
+          }
           nombre="camionetas"
           colorFila={(v) => SITUACION[v.estadoKm].tono}
-          onFila={setHistorial}
+          onFila={(v) => verCargas(v.id)}
           columnas={[
             {
               titulo: 'Camioneta',
@@ -277,6 +254,7 @@ export const KilometrajePage: React.FC = () => {
             {
               titulo: 'Km actual',
               derecha: true,
+              className: 'whitespace-nowrap',
               render: (v) => (
                 <div>
                   <p className="text-sm font-bold">{km(v.kmActual)}</p>
@@ -310,17 +288,13 @@ export const KilometrajePage: React.FC = () => {
             },
           ]}
           acciones={(v) => (
-            <BotonFila icono={VscHistory} titulo="Ver historial" tono="info" onClick={() => setHistorial(v)} />
+            <BotonFila
+              icono={LiaGasPumpSolid}
+              titulo="Ver cargas de combustible"
+              tono="info"
+              onClick={() => verCargas(v.id)}
+            />
           )}
-        />
-      )}
-
-      {historial && (
-        <HistorialKilometraje
-          vehiculo={historial}
-          puedeRevisar={puedeRevisar}
-          onClose={() => setHistorial(null)}
-          onCambio={cargar}
         />
       )}
     </div>

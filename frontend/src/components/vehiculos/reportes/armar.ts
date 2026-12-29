@@ -5,8 +5,9 @@ import type { ActividadResumen } from '../types';
 import { detalleDe, responsableDe } from '../general/reporteGeneral';
 import { ESTADOS_FILA } from './formato';
 import { claveFila, type FilaDetalleCamioneta } from './types';
+import type { CargaCombustible } from '../../../services/vehiculos/kilometraje.service';
 
-export type VistaFlota = 'eventos' | 'taller';
+export type VistaFlota = 'eventos' | 'combustible' | 'taller';
 
 export interface FiltrosFlota {
   q: string;
@@ -27,6 +28,7 @@ export const FILTROS_FLOTA_VACIOS: FiltrosFlota = {
 
 export const VISTAS_FLOTA: { valor: VistaFlota; texto: string }[] = [
   { valor: 'eventos', texto: 'Eventos' },
+  { valor: 'combustible', texto: 'Combustible' },
   { valor: 'taller', texto: 'En trámite y taller' },
 ];
 
@@ -35,6 +37,10 @@ export const OPCIONES_ESTADO_EVENTO = [
   { valor: 'POR_VALIDAR', texto: 'Por validar' },
   { valor: 'FINALIZADA', texto: 'Finalizados' },
   { valor: 'ANULADA', texto: 'Anulados' },
+];
+export const OPCIONES_ESTADO_CARGA = [
+  { valor: 'VALIDA', texto: 'Válidas' },
+  { valor: 'REVISAR', texto: 'Por revisar' },
 ];
 export const OPCIONES_EVENTO = TIPOS_ACTIVIDAD.map((t) => ({ valor: t.value, texto: t.label }));
 export const OPCIONES_FASE = (Object.keys(ESTADOS_FILA) as (keyof typeof ESTADOS_FILA)[]).map((k) => ({
@@ -237,5 +243,66 @@ export const armarTaller = (
     filas,
     totales: null,
     archivo: `flota-en-taller_${hoy}`,
+  };
+};
+
+export const armarCombustible = (
+  cargas: CargaCombustible[],
+  f: FiltrosFlota,
+  desde: string,
+  hasta: string,
+  placas: Map<string, string>,
+): ModeloReporte => {
+  const lista = cargas.filter(
+    (c) =>
+      cumpleTexto(f.activo, String(c.activoId)) &&
+      cumpleTexto(f.estado, c.estado) &&
+      hay(f.q, c.placa, c.vehiculo, c.responsable),
+  );
+  const columnas: ColumnaReporte[] = [
+    { titulo: 'Fecha', tipo: 'fecha', peso: 1.3, ancho: 13 },
+    { titulo: 'Placa', peso: 1.2, ancho: 12 },
+    { titulo: 'Vehículo', peso: 2.4, ancho: 28, ocultarMovil: true },
+    { titulo: 'Responsable', peso: 2.4, ancho: 28 },
+    { titulo: 'Km', tipo: 'entero', peso: 1.2, ancho: 12 },
+    { titulo: 'Recorrido', tipo: 'entero', peso: 1.2, ancho: 12, ocultarMovil: true },
+    { titulo: 'Estado', peso: 1.4, ancho: 14, tonos: { Válida: 'ok', 'Por revisar': 'aviso' } },
+  ];
+  const filas: FilaReporte[] = lista.map((c) => ({
+    id: String(c.id),
+    celdas: [
+      c.fecha,
+      c.placa,
+      c.vehiculo,
+      c.responsable,
+      c.km,
+      c.recorridos,
+      c.estado === 'VALIDA' ? 'Válida' : 'Por revisar',
+    ],
+  }));
+  return {
+    titulo: 'Flota · Combustible',
+    periodo: periodoTexto(desde, hasta),
+    filtros: [
+      textoFiltro('Camionetas', nombresPlacas(valores(f.activo), placas)),
+      textoFiltro(
+        'Estado',
+        valores(f.estado).map((v) => OPCIONES_ESTADO_CARGA.find((o) => o.valor === v)?.texto),
+      ),
+      f.q ? `Búsqueda: ${f.q}` : null,
+    ].filter(Boolean) as string[],
+    resumen: [
+      { etiqueta: 'Cargas', valor: String(lista.length) },
+      { etiqueta: 'Camionetas', valor: String(new Set(lista.map((c) => c.activoId)).size) },
+      {
+        etiqueta: 'Km recorridos',
+        valor: lista.reduce((t, c) => t + (c.recorridos ?? 0), 0).toLocaleString('es-BO'),
+      },
+      { etiqueta: 'Por revisar', valor: String(lista.filter((c) => c.estado === 'REVISAR').length) },
+    ],
+    columnas,
+    filas,
+    totales: null,
+    archivo: `flota-combustible_${desde}_${hasta}`,
   };
 };

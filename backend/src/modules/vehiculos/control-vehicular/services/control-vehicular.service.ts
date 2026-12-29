@@ -16,6 +16,8 @@ import {
 } from '../dto/actividad.dto';
 import { comoErrorPg } from '@/common/tipos/errores';
 
+const FRACCION_PROXIMO = 0.85;
+
 @Injectable()
 export class ControlVehicularService {
   constructor(
@@ -36,6 +38,14 @@ export class ControlVehicularService {
     const v = await this.repo.obtenerVehiculo(id);
     if (!v) throw new NotFoundException('Vehículo no encontrado');
     return (await this.conAlertas([v]))[0];
+  }
+
+  async mantenimientoProximo() {
+    const filas = await this.repo.mantenimientoProximo(FRACCION_PROXIMO);
+    return {
+      fraccionProximo: FRACCION_PROXIMO,
+      items: filas.map((f) => ({ ...f, estado: Number(f.km_faltan) <= 0 ? 'VENCIDO' : 'PROXIMO' })),
+    };
   }
 
   listarActividades(f: { activo_id?: string; tipo?: string; estado?: string; limite?: string }) {
