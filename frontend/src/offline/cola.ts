@@ -29,6 +29,7 @@ export interface AvisoCola {
 const CANAL = 'gf-cola';
 const ETIQUETA_SYNC = 'gf-cola';
 const REINTENTO_MS = 60000;
+const REINTENTO_PERIODICO_MS = 15 * 60 * 1000;
 
 const sesionActual = () => {
   try {
@@ -71,6 +72,7 @@ export const colaSolicitudes = {
     };
     await colaGuardar(item);
     avisarCambio();
+    colaSolicitudes.programarEnvio();
     colaSolicitudes.enviarAhora();
     return item;
   },
@@ -94,7 +96,24 @@ export const colaSolicitudes = {
   reintentar: async (item: PendienteSolicitud) => {
     await colaGuardar({ ...item, estado: 'PENDIENTE', intentos: 0, error: undefined });
     avisarCambio();
+    colaSolicitudes.programarEnvio();
     colaSolicitudes.enviarAhora();
+  },
+
+  programarEnvio: async () => {
+    if (!hayServiceWorker()) return;
+    try {
+      const registro = (await conTiempo(navigator.serviceWorker.ready, 3000)) as ServiceWorkerRegistration & {
+        sync?: { register: (e: string) => Promise<void> };
+        periodicSync?: { register: (e: string, o: { minInterval: number }) => Promise<void> };
+      };
+      await registro.sync?.register(ETIQUETA_SYNC).catch(() => undefined);
+      await registro.periodicSync
+        ?.register(ETIQUETA_SYNC, { minInterval: REINTENTO_PERIODICO_MS })
+        .catch(() => undefined);
+    } catch {
+      return;
+    }
   },
 
   enviarAhora: async () => {
@@ -104,8 +123,6 @@ export const colaSolicitudes = {
     try {
       const registro = await conTiempo(navigator.serviceWorker.ready, 3000);
       registro.active?.postMessage({ tipo: 'flush', sesion });
-      const sync = (registro as ServiceWorkerRegistration & { sync?: { register: (e: string) => Promise<void> } }).sync;
-      await sync?.register(ETIQUETA_SYNC);
     } catch {
       return;
     }

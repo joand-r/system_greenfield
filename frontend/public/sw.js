@@ -277,6 +277,11 @@ self.addEventListener('message', (event) => {
   if (d.tipo === 'flush') event.waitUntil(enviarCola(d.sesion).catch(() => null));
 });
 
+self.addEventListener('periodicsync', (event) => {
+  if (event.tag !== 'gf-cola') return;
+  event.waitUntil(enviarCola().catch(() => null));
+});
+
 self.addEventListener('sync', (event) => {
   if (event.tag !== 'gf-cola') return;
   event.waitUntil(
@@ -296,14 +301,17 @@ self.addEventListener('push', (event) => {
     d = { titulo: 'Greenfield', mensaje: event.data ? event.data.text() : '' };
   }
   event.waitUntil(
-    self.registration.showNotification(d.titulo || 'Greenfield', {
-      body: d.mensaje || '',
-      icon: '/icons/icon-192.png',
-      badge: '/icons/badge-96.png',
-      tag: d.tipo || 'greenfield',
-      renotify: true,
-      data: { ruta: d.ruta || '/' },
-    }),
+    Promise.all([
+      self.registration.showNotification(d.titulo || 'Greenfield', {
+        body: d.mensaje || '',
+        icon: '/icons/icon-192.png',
+        badge: '/icons/badge-96.png',
+        tag: d.tipo || 'greenfield',
+        renotify: true,
+        data: { ruta: d.ruta || '/' },
+      }),
+      enviarCola().catch(() => null),
+    ]),
   );
 });
 
