@@ -13,6 +13,8 @@ export interface FilaGuardada extends FilaHoja {
   activoId: number | null;
 }
 
+const SINCRONIZACIONES_GUARDADAS = 50;
+
 @Injectable()
 export class KilometrajeRepository {
   constructor(private readonly db: DatabaseService) {}
@@ -94,15 +96,15 @@ export class KilometrajeRepository {
 
   async resumenVehiculos(): Promise<Fila[]> {
     const r = await this.db.query(
-      `SELECT v.id::int AS id, v.placa, v.nombre, v.modelo, v.situacion, v.comercial_actual AS "asignadoA", v.kilometraje_actual::int AS "kmControl",
-              ult.km, to_char(ult.fecha, 'YYYY-MM-DD') AS "fechaUltima", ult.responsable AS "responsableUltimo",
+      `SELECT v.id::int AS id, v.placa, v.nombre, v.modelo, v.situacion, v.comercial_actual AS "asignadoA",
+              CASE WHEN v.kilometraje_fecha IS NULL THEN NULL ELSE v.kilometraje_actual END::int AS km,
+              to_char(v.kilometraje_fecha, 'YYYY-MM-DD') AS "fechaUltima", v.kilometraje_fuente AS "fuenteKm",
+              CASE WHEN v.kilometraje_fuente = 'COMBUSTIBLE' THEN ult.responsable END AS "responsableUltimo",
               (SELECT count(*)::int FROM lectura_km p WHERE p.activo_id = v.id AND p.estado = 'REVISAR') AS pendientes
          FROM v_vehiculos_control v
-         JOIN activo a ON a.id = v.id
          LEFT JOIN LATERAL (
-              SELECT l.km, l.fecha, l.responsable FROM lectura_km l
+              SELECT l.responsable FROM lectura_km l
                WHERE l.activo_id = v.id AND l.estado = 'VALIDA' ORDER BY l.fecha DESC, l.fuente_id DESC LIMIT 1) ult ON true
-        WHERE a.estado NOT IN ('VENDIDO', 'DONADO', 'DESUSO')
         ORDER BY v.placa`,
     );
     return r.rows;
@@ -172,6 +174,12 @@ export class KilometrajeRepository {
     await this.db.query(
       `UPDATE lectura_km_sync SET terminada_en = CURRENT_TIMESTAMP, leidas = $2, nuevas = $3, error = $4 WHERE id = $1`,
       [id, leidas, nuevas, error],
+    );
+    await this.db.query(
+      `DELETE FROM lectura_km_sync
+        WHERE id < COALESCE((SELECT min(id) FROM (SELECT id FROM lectura_km_sync ORDER BY id DESC LIMIT $1) recientes), 0)
+          AND id IS DISTINCT FROM (SELECT id FROM lectura_km_sync WHERE error IS NULL AND terminada_en IS NOT NULL ORDER BY id DESC LIMIT 1)`,
+      [SINCRONIZACIONES_GUARDADAS],
     );
   }
 

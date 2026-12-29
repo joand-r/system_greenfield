@@ -9,6 +9,18 @@ export const ETIQUETA_MOTIVO: Record<MotivoRevision, string> = {
   KM_SALTO: 'Km fuera de serie',
 };
 
+export const FUENTE_KM: Record<string, string> = {
+  COMBUSTIBLE: 'Combustible',
+  REVISION: 'Revisión',
+  MANTENIMIENTO: 'Mantenimiento',
+  ENTREGA: 'Entrega',
+  BAJA: 'Baja de asignación',
+  PRESTAMO: 'Préstamo',
+  SINIESTRO: 'Siniestro',
+  INCIDENCIA: 'Incidencia',
+  TRASPASO: 'Traspaso',
+};
+
 export const PUEDE_APROBARSE: MotivoRevision[] = ['KM_BAJA', 'KM_SALTO'];
 
 export const SITUACION: Record<SituacionKm, { tono: TonoFila; texto: string }> = {

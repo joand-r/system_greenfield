@@ -54,7 +54,7 @@ export class KilometrajeService {
         estadoKm,
         responsableUltimo: f.responsableUltimo ?? null,
         pendientes: f.pendientes,
-        kmControl: f.kmControl || null,
+        fuenteKm: f.fuenteKm ?? null,
       };
     });
     const contar = (e: string) => vehiculos.filter((v) => v.estadoKm === e).length;

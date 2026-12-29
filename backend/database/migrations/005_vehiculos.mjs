@@ -1,7 +1,12 @@
 /**
  * 005 · Vehículos: control vehicular
  *
- * Reúne la antigua 016_control_vehicular y las observaciones al devolver un préstamo de camioneta. Idempotente.
+ * Reúne la antigua 016_control_vehicular, las observaciones al devolver un préstamo de camioneta y el kilometraje:
+ *   · `lectura_km` y `lectura_km_sync`: lecturas de combustible de la hoja de rendiciones.
+ *   · Los vehículos dados de baja salen de `v_vehiculos_control`.
+ *   · El estado del activo sigue a la asignación de la camioneta.
+ *   · `v_vehiculo_km`: un solo km por camioneta, que usan `v_vehiculos_control` y las alertas por km.
+ * Idempotente.
  */
 
 const P016 = (() => {
@@ -811,6 +816,466 @@ const PARTES = [
     async down(client) {
       await client.query(`ALTER TABLE actividad_prestamo DROP COLUMN IF EXISTS observaciones_devolucion`);
     },
+  },
+  {
+    nombre: 'lectura_km',
+    ...(() => {
+    /**
+     * Kilometraje desde la hoja de rendiciones: una lectura por cada fila de combustible (placa, km, fecha y id de la fila).
+     *
+     *   - `lectura_km.fuente_id` es el id de la fila en la hoja: sincronizar dos veces no duplica nada.
+     *   - `estado`: VALIDA (cuenta para el km actual), REVISAR (dato dudoso, con su `motivo`) o DESCARTADA (la descartó una persona).
+     *   - `revision`: APROBADA fuerza que una lectura dudosa valga; DESCARTADA la saca. Se conserva al volver a sincronizar.
+     *   - `lectura_km_sync`: registro de cada sincronización (cuándo, quién la pidió, cuántas filas, si falló).
+     */
+
+    async function up(client) {
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS lectura_km (
+          id           BIGSERIAL PRIMARY KEY,
+          fuente_id    VARCHAR(80) NOT NULL UNIQUE,
+          placa        VARCHAR(20),
+          activo_id    BIGINT REFERENCES activo(id) ON DELETE SET NULL,
+          km           INTEGER CHECK (km IS NULL OR km >= 0),
+          fecha        DATE NOT NULL,
+          responsable  VARCHAR(150),
+          estado       VARCHAR(10) NOT NULL DEFAULT 'REVISAR' CHECK (estado IN ('VALIDA', 'REVISAR', 'DESCARTADA')),
+          motivo       VARCHAR(20),
+          revision     VARCHAR(10) CHECK (revision IN ('APROBADA', 'DESCARTADA')),
+          revisada_por BIGINT REFERENCES usuario(id) ON DELETE SET NULL,
+          created_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          updated_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_lectura_km_activo_fecha ON lectura_km (activo_id, fecha DESC);
+        DROP TRIGGER IF EXISTS trg_lectura_km_updated ON lectura_km;
+        CREATE TRIGGER trg_lectura_km_updated BEFORE UPDATE ON lectura_km FOR EACH ROW EXECUTE FUNCTION trg_set_updated_at();
+
+        CREATE TABLE IF NOT EXISTS lectura_km_sync (
+          id           BIGSERIAL PRIMARY KEY,
+          iniciada_en  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          terminada_en TIMESTAMPTZ,
+          origen       VARCHAR(10) NOT NULL CHECK (origen IN ('MANUAL', 'AUTO')),
+          usuario_id   BIGINT REFERENCES usuario(id) ON DELETE SET NULL,
+          leidas       INTEGER,
+          nuevas       INTEGER,
+          error        TEXT
+        );
+        CREATE INDEX IF NOT EXISTS idx_lectura_km_sync_inicio ON lectura_km_sync (iniciada_en DESC);
+      `);
+    }
+
+    async function down(client) {
+      await client.query(`
+        DROP TABLE IF EXISTS lectura_km_sync;
+        DROP TABLE IF EXISTS lectura_km;
+      `);
+    }
+
+    return { up, down };
+    })(),
+  },
+  {
+    nombre: 'vehiculos_de_baja_fuera_de_control',
+    ...(() => {
+    /**
+     * Una camioneta dada de baja deja de aparecer en el módulo Vehículos.
+     *
+     * `v_vehiculos_control` es la fuente de todo el módulo (control, alertas, solicitudes de mantenimiento, inicio, kilometraje,
+     * información vehicular). Hasta hoy listaba también los vehículos con estado VENDIDO, DONADO, DANADO, TRANSFERIR o DESUSO.
+     *
+     *   - La vista conserva las mismas columnas y solo agrega esa condición al WHERE (CREATE OR REPLACE VIEW).
+     *   - No toca tablas ni filas: el vehículo y todo su historial siguen en Activos (pestaña de bajas) y en Movimientos.
+     *   - Se parte de la definición que tenga la base en ese momento. Si no tiene la forma esperada, se aborta sin cambiar nada.
+     *   - Idempotente.
+     *
+     * down: devuelve la vista a su definición anterior.
+     */
+
+    const ESTADOS_FUERA = ['TRANSFERIR', 'VENDIDO', 'DONADO', 'DANADO', 'DESUSO'];
+    const FILTRO_BASE = "((a.tipo_activo)::text = 'VEHICULO'::text)";
+    const FIN_ORIGINAL = new RegExp(`WHERE\\s+${FILTRO_BASE.replace(/[()]/g, '\\$&')}\\s*$`);
+    const FIN_NUEVO = /WHERE\s+\(\(\(a\.tipo_activo\)::text = 'VEHICULO'::text\)\s+AND\s+[\s\S]*\)\s*$/;
+
+    const definicion = async (client) => {
+      const r = await client.query(`SELECT pg_get_viewdef('v_vehiculos_control'::regclass) AS definicion`);
+      return r.rows[0].definicion.trim().replace(/;$/, '');
+    };
+
+    async function up(client) {
+      const actual = await definicion(client);
+      if (FIN_NUEVO.test(actual)) return;
+      if (!FIN_ORIGINAL.test(actual)) {
+        throw new Error('v_vehiculos_control no tiene la forma esperada: no se modificó nada');
+      }
+      const lista = ESTADOS_FUERA.map((e) => `'${e}'::text`).join(', ');
+      const nueva = actual.replace(
+        FIN_ORIGINAL,
+        `WHERE (${FILTRO_BASE} AND ((a.estado)::text <> ALL (ARRAY[${lista}])))`,
+      );
+      await client.query(`CREATE OR REPLACE VIEW v_vehiculos_control AS ${nueva}`);
+    }
+
+    async function down(client) {
+      const actual = await definicion(client);
+      if (!FIN_NUEVO.test(actual)) return;
+      const anterior = actual.replace(FIN_NUEVO, `WHERE ${FILTRO_BASE}`);
+      await client.query(`CREATE OR REPLACE VIEW v_vehiculos_control AS ${anterior}`);
+    }
+
+    return { up, down };
+    })(),
+  },
+  {
+    nombre: 'estado_activo_camionetas_asignadas',
+    ...(() => {
+    /**
+     * El estado de una camioneta en Activos sigue a su asignación.
+     *
+     * Hasta hoy, entregar una camioneta con acta no cambiaba su estado en Activos. Desde ahora lo hace el sistema
+     * (ASIGNADO al entregar, DISPONIBLE al dar de baja la asignación). Esta migración corrige solo las camionetas que ya
+     * están asignadas con acta vigente y siguen con otro estado.
+     *
+     *   - Solo cambia el estado de camionetas con asignación vigente; no toca las que ya dicen ASIGNADO ni las dadas de baja
+     *     (VENDIDO, DONADO, DANADO, TRANSFERIR) o en desuso.
+     *   - Es solo de datos. Idempotente.
+     *
+     * down: no hace nada: no se guardó el estado anterior de cada camioneta.
+     */
+
+    async function up(client) {
+      await client.query(`
+        UPDATE activo a
+           SET estado = 'ASIGNADO'
+         WHERE a.tipo_activo = 'VEHICULO'
+           AND a.estado::text NOT IN ('ASIGNADO', 'VENDIDO', 'DONADO', 'DANADO', 'TRANSFERIR', 'DESUSO')
+           AND EXISTS (
+             SELECT 1
+               FROM actividad_vehicular av
+               JOIN actividad_entrega e ON e.actividad_id = av.id
+              WHERE av.activo_id = a.id AND av.estado = 'EN_CURSO' AND e.fecha_fin IS NULL
+           )
+      `);
+    }
+
+    async function down() {
+      // El estado anterior de cada camioneta no se conserva.
+    }
+
+    return { up, down };
+    })(),
+  },
+  {
+    nombre: 'km_unico_por_camioneta',
+    ...(() => {
+    /**
+     * Un solo kilometraje por camioneta, con su fecha y su fuente.
+     *
+     * Hasta hoy había dos "km actual" distintos: Control Vehicular usaba el MAYOR km de las actividades y las alertas de
+     * mantenimiento usaban la ÚLTIMA actividad. El km de las cargas de combustible (hoja de rendiciones, `lectura_km`) no contaba.
+     *
+     *   - `v_vehiculo_km`: una fila por camioneta con su km más reciente por fecha (si el mismo día hay varios, el mayor).
+     *     Fuentes: actividades no anuladas (revisión, mantenimiento, entrega, baja, préstamo, siniestro, incidencia), la
+     *     devolución de un préstamo y las lecturas VALIDAS del combustible. Se calcula sola: anular una actividad o descartar
+     *     una lectura corrige el km sin hacer nada más.
+     *   - `v_vehiculos_control.kilometraje_actual` y las alertas por km usan esa vista. Se agregan al final las columnas
+     *     `kilometraje_fecha` y `kilometraje_fuente`.
+     *   - Solo cambian vistas: no se toca ningún dato. Idempotente.
+     *
+     * down: deja las vistas como estaban y elimina `v_vehiculo_km`.
+     */
+
+    const VISTA_KM = `
+    SELECT DISTINCT ON (t.activo_id) t.activo_id, t.km, t.fecha, t.fuente
+      FROM (
+        SELECT av.activo_id, av.kilometraje AS km, (av.created_at)::date AS fecha, (av.tipo)::text AS fuente
+          FROM actividad_vehicular av
+         WHERE av.estado <> 'ANULADA'::estadoactividadvehicular AND av.kilometraje > 0
+        UNION ALL
+        SELECT av.activo_id, p.km_devolucion AS km, p.fecha_fin AS fecha, 'PRESTAMO'::text AS fuente
+          FROM actividad_prestamo p
+          JOIN actividad_vehicular av ON av.id = p.actividad_id
+         WHERE av.estado <> 'ANULADA'::estadoactividadvehicular AND p.km_devolucion > 0 AND p.fecha_fin IS NOT NULL
+        UNION ALL
+        SELECT l.activo_id, l.km, l.fecha, 'COMBUSTIBLE'::text AS fuente
+          FROM lectura_km l
+         WHERE l.estado = 'VALIDA' AND l.activo_id IS NOT NULL AND l.km > 0
+      ) t
+     ORDER BY t.activo_id, t.fecha DESC, t.km DESC`;
+
+    const CONTROL_NUEVO = `
+    SELECT a.id,
+        a.codigo,
+        a.nombre,
+        a.imagen,
+        mo.placa,
+        mo.modelo,
+        mo.color,
+        mo.anho,
+        mo.tipo_vehiculo,
+        a.lugar_id,
+        l.nombre AS lugar,
+        COALESCE(( SELECT k.km
+               FROM v_vehiculo_km k
+              WHERE (k.activo_id = a.id)), 0) AS kilometraje_actual,
+            CASE
+                WHEN (EXISTS ( SELECT 1
+                   FROM (actividad_vehicular av
+                     JOIN actividad_mantenimiento m ON ((m.actividad_id = av.id)))
+                  WHERE ((av.activo_id = a.id) AND (av.estado = 'EN_CURSO'::estadoactividadvehicular) AND (m.fecha_fin IS NULL)))) THEN 'EN_TALLER'::text
+                WHEN (EXISTS ( SELECT 1
+                   FROM (actividad_vehicular av
+                     JOIN actividad_prestamo p ON ((p.actividad_id = av.id)))
+                  WHERE ((av.activo_id = a.id) AND (av.estado = 'EN_CURSO'::estadoactividadvehicular) AND (p.fecha_fin IS NULL)))) THEN 'EN_PRESTAMO'::text
+                WHEN (ent.actividad_id IS NOT NULL) THEN 'ASIGNADO'::text
+                ELSE 'DISPONIBLE'::text
+            END AS situacion,
+        (ent.receptor_nombre)::character varying(255) AS comercial_actual,
+        ( SELECT u.id
+               FROM usuario u
+              WHERE (u.personal_id = ent.personal_id)) AS comercial_actual_id,
+        (( SELECT count(*) AS count
+               FROM solicitud_mantenimiento s
+              WHERE ((s.activo_id = a.id) AND (s.estado = ANY (ARRAY['PENDIENTE'::estadosolicitudmantenimiento, 'FIRMADA'::estadosolicitudmantenimiento])))))::integer AS solicitudes_abiertas,
+        ent.personal_id AS asignado_personal_id,
+        ent.receptor_cargo AS asignado_cargo,
+        ent.actividad_id AS entrega_actual_id,
+        (ent.fecha)::text AS asignado_desde,
+        ((ent.actividad_id IS NULL) AND (NOT (EXISTS ( SELECT 1
+               FROM (actividad_vehicular av
+                 JOIN actividad_mantenimiento m ON ((m.actividad_id = av.id)))
+              WHERE ((av.activo_id = a.id) AND (av.estado = 'EN_CURSO'::estadoactividadvehicular) AND (m.fecha_fin IS NULL))))) AND (NOT (EXISTS ( SELECT 1
+               FROM (actividad_vehicular av
+                 JOIN actividad_prestamo p ON ((p.actividad_id = av.id)))
+              WHERE ((av.activo_id = a.id) AND (av.estado = 'EN_CURSO'::estadoactividadvehicular) AND (p.fecha_fin IS NULL)))))) AS disponible_acta,
+        ( SELECT k.fecha
+               FROM v_vehiculo_km k
+              WHERE (k.activo_id = a.id)) AS kilometraje_fecha,
+        ( SELECT k.fuente
+               FROM v_vehiculo_km k
+              WHERE (k.activo_id = a.id)) AS kilometraje_fuente
+       FROM (((activo a
+         JOIN motorizados mo ON ((mo.activo_id = a.id)))
+         LEFT JOIN lugar l ON ((l.id = a.lugar_id)))
+         LEFT JOIN LATERAL ( SELECT av.id AS actividad_id,
+                av.personal_id,
+                e.receptor_nombre,
+                e.receptor_cargo,
+                e.fecha
+               FROM (actividad_vehicular av
+                 JOIN actividad_entrega e ON ((e.actividad_id = av.id)))
+              WHERE ((av.activo_id = a.id) AND (av.estado = 'EN_CURSO'::estadoactividadvehicular) AND (e.fecha_fin IS NULL))
+              ORDER BY av.id DESC
+             LIMIT 1) ent ON (true))
+      WHERE (((a.tipo_activo)::text = 'VEHICULO'::text) AND ((a.estado)::text <> ALL (ARRAY['TRANSFERIR'::text, 'VENDIDO'::text, 'DONADO'::text, 'DANADO'::text, 'DESUSO'::text])))`;
+
+    const ALERTAS_NUEVO = `
+    SELECT v.id AS activo_id,
+        'KM'::text AS tipo,
+        tm.nombre AS servicio,
+        r.cada_km,
+        base.km AS km_base,
+        lectura.km AS km_actual,
+        (lectura.km - base.km) AS km_recorridos,
+        NULL::bigint AS solicitud_id,
+        NULL::text AS comercial,
+        base.fecha AS fecha_base
+       FROM (((((v_vehiculos_control v
+         CROSS JOIN regla_alerta_km r)
+         JOIN tipo_mantenimiento tm ON ((tm.id = r.tipo_mantenimiento_id)))
+         LEFT JOIN LATERAL ( SELECT t.id
+               FROM tipo_mantenimiento t
+              WHERE (lower((t.nombre)::text) = 'preventivo'::text)
+             LIMIT 1) tm_rut ON ((r.tipo_mantenimiento_id = ( SELECT t2.id
+               FROM tipo_mantenimiento t2
+              WHERE (lower((t2.nombre)::text) = 'cambio de aceite'::text)
+             LIMIT 1))))
+         CROSS JOIN LATERAL ( SELECT av.kilometraje AS km,
+                (m.fecha_inicio)::text AS fecha
+               FROM ((actividad_vehicular av
+                 JOIN actividad_mantenimiento m ON ((m.actividad_id = av.id)))
+                 JOIN mantenimiento_detalle md ON ((md.mantenimiento_id = av.id)))
+              WHERE ((av.activo_id = v.id) AND (av.estado = 'FINALIZADA'::estadoactividadvehicular) AND (md.tipo_mantenimiento_id = ANY (ARRAY[r.tipo_mantenimiento_id, tm_rut.id])) AND (md.realizado IS NOT FALSE) AND (av.kilometraje > 0))
+              ORDER BY m.fecha_inicio DESC, av.id DESC
+             LIMIT 1) base)
+         CROSS JOIN LATERAL ( SELECT k.km
+               FROM v_vehiculo_km k
+              WHERE (k.activo_id = v.id)) lectura)
+      WHERE (r.activo AND ((lectura.km - base.km) >= r.cada_km) AND (NOT (EXISTS ( SELECT 1
+               FROM ((actividad_vehicular av
+                 JOIN actividad_mantenimiento m ON (((m.actividad_id = av.id) AND (m.fecha_fin IS NULL))))
+                 JOIN mantenimiento_detalle md ON ((md.mantenimiento_id = av.id)))
+              WHERE ((av.activo_id = v.id) AND (av.estado = 'EN_CURSO'::estadoactividadvehicular) AND (md.tipo_mantenimiento_id = r.tipo_mantenimiento_id))))))
+    UNION ALL
+     SELECT s.activo_id,
+        'REPETIDO'::text AS tipo,
+        tm.nombre AS servicio,
+        NULL::integer AS cada_km,
+        ult.kilometraje AS km_base,
+        NULL::integer AS km_actual,
+        NULL::integer AS km_recorridos,
+        s.id AS solicitud_id,
+        u.nombre AS comercial,
+        ult.fecha AS fecha_base
+       FROM (((((solicitud_mantenimiento s
+         JOIN usuario u ON ((u.id = s.comercial_id)))
+         JOIN solicitud_mantenimiento_detalle d ON ((d.solicitud_id = s.id)))
+         JOIN tipo_mantenimiento tm ON ((tm.id = d.tipo_mantenimiento_id)))
+         JOIN LATERAL ( SELECT av.id,
+                av.kilometraje,
+                (m.fecha_inicio)::text AS fecha
+               FROM (actividad_vehicular av
+                 JOIN actividad_mantenimiento m ON ((m.actividad_id = av.id)))
+              WHERE ((av.activo_id = s.activo_id) AND (av.estado <> 'ANULADA'::estadoactividadvehicular))
+              ORDER BY m.fecha_inicio DESC, av.id DESC
+             LIMIT 1) ult ON (true))
+         JOIN mantenimiento_detalle md ON (((md.mantenimiento_id = ult.id) AND (md.tipo_mantenimiento_id = d.tipo_mantenimiento_id))))
+      WHERE (s.estado = ANY (ARRAY['PENDIENTE'::estadosolicitudmantenimiento, 'FIRMADA'::estadosolicitudmantenimiento, 'RESERVADA'::estadosolicitudmantenimiento]))`;
+
+    const CONTROL_ANTERIOR = `
+    SELECT a.id,
+        a.codigo,
+        a.nombre,
+        a.imagen,
+        mo.placa,
+        mo.modelo,
+        mo.color,
+        mo.anho,
+        mo.tipo_vehiculo,
+        a.lugar_id,
+        l.nombre AS lugar,
+        COALESCE(( SELECT max(GREATEST(av.kilometraje, COALESCE(p.km_devolucion, 0))) AS max
+               FROM (actividad_vehicular av
+                 LEFT JOIN actividad_prestamo p ON ((p.actividad_id = av.id)))
+              WHERE ((av.activo_id = a.id) AND (av.estado <> 'ANULADA'::estadoactividadvehicular))), 0) AS kilometraje_actual,
+            CASE
+                WHEN (EXISTS ( SELECT 1
+                   FROM (actividad_vehicular av
+                     JOIN actividad_mantenimiento m ON ((m.actividad_id = av.id)))
+                  WHERE ((av.activo_id = a.id) AND (av.estado = 'EN_CURSO'::estadoactividadvehicular) AND (m.fecha_fin IS NULL)))) THEN 'EN_TALLER'::text
+                WHEN (EXISTS ( SELECT 1
+                   FROM (actividad_vehicular av
+                     JOIN actividad_prestamo p ON ((p.actividad_id = av.id)))
+                  WHERE ((av.activo_id = a.id) AND (av.estado = 'EN_CURSO'::estadoactividadvehicular) AND (p.fecha_fin IS NULL)))) THEN 'EN_PRESTAMO'::text
+                WHEN (ent.actividad_id IS NOT NULL) THEN 'ASIGNADO'::text
+                ELSE 'DISPONIBLE'::text
+            END AS situacion,
+        (ent.receptor_nombre)::character varying(255) AS comercial_actual,
+        ( SELECT u.id
+               FROM usuario u
+              WHERE (u.personal_id = ent.personal_id)) AS comercial_actual_id,
+        (( SELECT count(*) AS count
+               FROM solicitud_mantenimiento s
+              WHERE ((s.activo_id = a.id) AND (s.estado = ANY (ARRAY['PENDIENTE'::estadosolicitudmantenimiento, 'FIRMADA'::estadosolicitudmantenimiento])))))::integer AS solicitudes_abiertas,
+        ent.personal_id AS asignado_personal_id,
+        ent.receptor_cargo AS asignado_cargo,
+        ent.actividad_id AS entrega_actual_id,
+        (ent.fecha)::text AS asignado_desde,
+        ((ent.actividad_id IS NULL) AND (NOT (EXISTS ( SELECT 1
+               FROM (actividad_vehicular av
+                 JOIN actividad_mantenimiento m ON ((m.actividad_id = av.id)))
+              WHERE ((av.activo_id = a.id) AND (av.estado = 'EN_CURSO'::estadoactividadvehicular) AND (m.fecha_fin IS NULL))))) AND (NOT (EXISTS ( SELECT 1
+               FROM (actividad_vehicular av
+                 JOIN actividad_prestamo p ON ((p.actividad_id = av.id)))
+              WHERE ((av.activo_id = a.id) AND (av.estado = 'EN_CURSO'::estadoactividadvehicular) AND (p.fecha_fin IS NULL)))))) AS disponible_acta
+       FROM (((activo a
+         JOIN motorizados mo ON ((mo.activo_id = a.id)))
+         LEFT JOIN lugar l ON ((l.id = a.lugar_id)))
+         LEFT JOIN LATERAL ( SELECT av.id AS actividad_id,
+                av.personal_id,
+                e.receptor_nombre,
+                e.receptor_cargo,
+                e.fecha
+               FROM (actividad_vehicular av
+                 JOIN actividad_entrega e ON ((e.actividad_id = av.id)))
+              WHERE ((av.activo_id = a.id) AND (av.estado = 'EN_CURSO'::estadoactividadvehicular) AND (e.fecha_fin IS NULL))
+              ORDER BY av.id DESC
+             LIMIT 1) ent ON (true))
+      WHERE (((a.tipo_activo)::text = 'VEHICULO'::text) AND ((a.estado)::text <> ALL (ARRAY['TRANSFERIR'::text, 'VENDIDO'::text, 'DONADO'::text, 'DANADO'::text, 'DESUSO'::text])))`;
+
+    const ALERTAS_ANTERIOR = `
+    SELECT v.id AS activo_id,
+        'KM'::text AS tipo,
+        tm.nombre AS servicio,
+        r.cada_km,
+        base.km AS km_base,
+        lectura.km AS km_actual,
+        (lectura.km - base.km) AS km_recorridos,
+        NULL::bigint AS solicitud_id,
+        NULL::text AS comercial,
+        base.fecha AS fecha_base
+       FROM (((((v_vehiculos_control v
+         CROSS JOIN regla_alerta_km r)
+         JOIN tipo_mantenimiento tm ON ((tm.id = r.tipo_mantenimiento_id)))
+         LEFT JOIN LATERAL ( SELECT t.id
+               FROM tipo_mantenimiento t
+              WHERE (lower((t.nombre)::text) = 'preventivo'::text)
+             LIMIT 1) tm_rut ON ((r.tipo_mantenimiento_id = ( SELECT t2.id
+               FROM tipo_mantenimiento t2
+              WHERE (lower((t2.nombre)::text) = 'cambio de aceite'::text)
+             LIMIT 1))))
+         CROSS JOIN LATERAL ( SELECT av.kilometraje AS km,
+                (m.fecha_inicio)::text AS fecha
+               FROM ((actividad_vehicular av
+                 JOIN actividad_mantenimiento m ON ((m.actividad_id = av.id)))
+                 JOIN mantenimiento_detalle md ON ((md.mantenimiento_id = av.id)))
+              WHERE ((av.activo_id = v.id) AND (av.estado = 'FINALIZADA'::estadoactividadvehicular) AND (md.tipo_mantenimiento_id = ANY (ARRAY[r.tipo_mantenimiento_id, tm_rut.id])) AND (md.realizado IS NOT FALSE) AND (av.kilometraje > 0))
+              ORDER BY m.fecha_inicio DESC, av.id DESC
+             LIMIT 1) base)
+         CROSS JOIN LATERAL ( SELECT GREATEST(av.kilometraje, COALESCE(p.km_devolucion, 0)) AS km
+               FROM (actividad_vehicular av
+                 LEFT JOIN actividad_prestamo p ON ((p.actividad_id = av.id)))
+              WHERE ((av.activo_id = v.id) AND (av.estado <> 'ANULADA'::estadoactividadvehicular) AND (av.kilometraje > 0))
+              ORDER BY av.created_at DESC, av.id DESC
+             LIMIT 1) lectura)
+      WHERE (r.activo AND ((lectura.km - base.km) >= r.cada_km) AND (NOT (EXISTS ( SELECT 1
+               FROM ((actividad_vehicular av
+                 JOIN actividad_mantenimiento m ON (((m.actividad_id = av.id) AND (m.fecha_fin IS NULL))))
+                 JOIN mantenimiento_detalle md ON ((md.mantenimiento_id = av.id)))
+              WHERE ((av.activo_id = v.id) AND (av.estado = 'EN_CURSO'::estadoactividadvehicular) AND (md.tipo_mantenimiento_id = r.tipo_mantenimiento_id))))))
+    UNION ALL
+     SELECT s.activo_id,
+        'REPETIDO'::text AS tipo,
+        tm.nombre AS servicio,
+        NULL::integer AS cada_km,
+        ult.kilometraje AS km_base,
+        NULL::integer AS km_actual,
+        NULL::integer AS km_recorridos,
+        s.id AS solicitud_id,
+        u.nombre AS comercial,
+        ult.fecha AS fecha_base
+       FROM (((((solicitud_mantenimiento s
+         JOIN usuario u ON ((u.id = s.comercial_id)))
+         JOIN solicitud_mantenimiento_detalle d ON ((d.solicitud_id = s.id)))
+         JOIN tipo_mantenimiento tm ON ((tm.id = d.tipo_mantenimiento_id)))
+         JOIN LATERAL ( SELECT av.id,
+                av.kilometraje,
+                (m.fecha_inicio)::text AS fecha
+               FROM (actividad_vehicular av
+                 JOIN actividad_mantenimiento m ON ((m.actividad_id = av.id)))
+              WHERE ((av.activo_id = s.activo_id) AND (av.estado <> 'ANULADA'::estadoactividadvehicular))
+              ORDER BY m.fecha_inicio DESC, av.id DESC
+             LIMIT 1) ult ON (true))
+         JOIN mantenimiento_detalle md ON (((md.mantenimiento_id = ult.id) AND (md.tipo_mantenimiento_id = d.tipo_mantenimiento_id))))
+      WHERE (s.estado = ANY (ARRAY['PENDIENTE'::estadosolicitudmantenimiento, 'FIRMADA'::estadosolicitudmantenimiento, 'RESERVADA'::estadosolicitudmantenimiento]))`;
+
+    async function up(client) {
+      await client.query(`CREATE OR REPLACE VIEW v_vehiculo_km AS ${VISTA_KM}`);
+      await client.query(`CREATE OR REPLACE VIEW v_vehiculos_control AS ${CONTROL_NUEVO}`);
+      await client.query(`CREATE OR REPLACE VIEW v_alertas_vehiculo AS ${ALERTAS_NUEVO}`);
+      await client.query('DROP INDEX IF EXISTS idx_lectura_km_estado');
+    }
+
+    async function down(client) {
+      await client.query('DROP VIEW IF EXISTS v_alertas_vehiculo');
+      await client.query('DROP VIEW IF EXISTS v_vehiculos_control');
+      await client.query(`CREATE VIEW v_vehiculos_control AS ${CONTROL_ANTERIOR}`);
+      await client.query(`CREATE VIEW v_alertas_vehiculo AS ${ALERTAS_ANTERIOR}`);
+      await client.query('DROP VIEW IF EXISTS v_vehiculo_km');
+      await client.query('CREATE INDEX IF NOT EXISTS idx_lectura_km_estado ON lectura_km (estado)');
+    }
+
+    return { up, down };
+    })(),
   },
 ];
 

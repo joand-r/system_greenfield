@@ -34,9 +34,15 @@ const FUSIONES = {
 };
 const FUSIONADAS_VIEJAS = [...new Set(Object.values(FUSIONES).flat())];
 
-// Migraciones con fecha que ya se sumaron al archivo de su módulo (2026-12-28). Mismo criterio: producción ya las tenía aplicadas.
+// Migraciones con fecha que ya se sumaron al archivo de su módulo (2026-12-28 y 2026-12-29). Mismo criterio: producción ya las tenía aplicadas.
 const ABSORBIDAS = {
-  '005_vehiculos': ['20261228_180000_prestamo_observaciones_devolucion'],
+  '005_vehiculos': [
+    '20261228_180000_prestamo_observaciones_devolucion',
+    '20261228_210000_lectura_km',
+    '20261229_100000_vehiculos_de_baja_fuera_de_control',
+    '20261229_110000_estado_activo_camionetas_asignadas',
+    '20261229_120000_km_unico_por_camioneta',
+  ],
   '007_activos': ['20261228_200000_activo_cantidad'],
   '009_recepcion': ['20261228_160000_tipo_personal', '20261228_190000_personal_carnet_vence'],
 };

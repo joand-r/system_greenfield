@@ -35,8 +35,14 @@ Desde la pantalla (permiso `vehiculos_registrar`) se puede **aprobar** una lectu
 - Las aprobaciones o descartes hechos a mano sobre una fila retirada se pierden con ella.
 - El desplegable «Qué se leyó de la hoja» muestra filas leídas, ignoradas, con su causa, y retiradas.
 
-## Qué NO hace (todavía)
-No cambia las alertas de mantenimiento ni el "kilometraje actual" del Control Vehicular. Son independientes: la pantalla muestra, de ser distinto, el km que hay en control.
+## Un solo km por camioneta
+
+La vista `v_vehiculo_km` da, por camioneta, su km más reciente por fecha (si el mismo día hay varios, el mayor), con su fuente:
+
+- actividades no anuladas: revisión, mantenimiento, entrega, baja, préstamo (y su devolución), siniestro, incidencia;
+- lecturas **válidas** del combustible (hoja). Las que están por revisar o descartadas no cuentan.
+
+Ese km es el `kilometraje_actual` de `v_vehiculos_control` (con `kilometraje_fecha` y `kilometraje_fuente`) y el que usan las alertas de mantenimiento por km. Es una vista: anular una actividad o descartar una lectura corrige el km solo.
 
 ## Configuración (Render)
 1. En Google Cloud: crear un proyecto, activar **Google Sheets API** y crear una **cuenta de servicio**. Descargar su clave JSON (no subirla al repo).
@@ -54,9 +60,15 @@ No cambia las alertas de mantenimiento ni el "kilometraje actual" del Control Ve
 4. Reiniciar el backend. Sin estas variables la pantalla funciona, pero avisa que la hoja no está conectada.
 
 ## Base de datos
-Migración `20261228_210000_lectura_km`: tablas `lectura_km` (una fila por fila de la hoja) y `lectura_km_sync` (registro de cada lectura). Al cerrar la etapa se une a `005_vehiculos`.
+Base de datos (todo en `005_vehiculos`): tablas `lectura_km` (una fila por fila de la hoja) y `lectura_km_sync` (registro de cada lectura), y la vista `v_vehiculo_km`.
 
 ## Puntos técnicos
 - La lectura usa la API de Sheets con un token firmado (RS256) con `node:crypto`: sin dependencias nuevas.
 - Cada ciclo automático lee solo si pasó el tiempo configurado desde la última lectura correcta. Una lectura a la vez.
 - API: `GET /control-vehicular/kilometraje`, `GET …/por-revisar`, `GET …/vehiculos/:id/lecturas`, `POST …/sincronizar`, `PUT …/lecturas/:id/revision`.
+
+## Qué se guarda y cuánto
+
+- Una fila por registro de combustible con placa, km y fecha (`lectura_km`). No hay una tabla de "km actual": el km vigente se calcula en `v_vehiculo_km` y no ocupa espacio.
+- El km de revisiones, mantenimientos y demás actividades ya vive en cada actividad; no se copia a ninguna parte.
+- El registro de lecturas de la hoja (`lectura_km_sync`) conserva solo las últimas 50 y la última correcta.

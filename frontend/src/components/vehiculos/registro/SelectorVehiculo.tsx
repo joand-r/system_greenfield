@@ -3,6 +3,7 @@ import { VscClose, VscSearch } from 'react-icons/vsc';
 import { vehiculoService } from '../../../services/vehiculos/vehiculos.service';
 import { useDebounce } from '../../../hooks/useDebounce';
 import { SITUACION_VEHICULO } from '../tipos';
+import { FUENTE_KM } from '../kilometraje/textos';
 import type { VehiculoControl } from '../types';
 
 import { BotonIcono } from '../../ui/Boton';
@@ -61,6 +62,7 @@ export const SelectorVehiculo: React.FC<Props> = ({
           </p>
           <p className="text-[11px] text-body-color dark:text-body-color-dark">
             Último kilometraje: <b>{value.kilometraje_actual.toLocaleString('es-BO')} km</b>
+            {value.kilometraje_fuente ? ` · ${FUENTE_KM[value.kilometraje_fuente] ?? value.kilometraje_fuente}` : ''}
           </p>
         </div>
         <BotonIcono type="button" onClick={() => onChange(null)} etiqueta="Cambiar vehículo" className="shrink-0">

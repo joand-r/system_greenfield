@@ -18,6 +18,8 @@ export interface VehiculoControl {
   tipo_vehiculo?: string | null;
   lugar?: string | null;
   kilometraje_actual: number;
+  kilometraje_fecha?: string | null;
+  kilometraje_fuente?: string | null;
   situacion: SituacionVehiculo;
   comercial_actual?: string | null;
   comercial_actual_id?: Id | null;

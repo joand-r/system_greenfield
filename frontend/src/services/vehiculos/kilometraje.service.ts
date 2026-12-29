@@ -20,7 +20,7 @@ export interface VehiculoKm {
   estadoKm: SituacionKm;
   responsableUltimo: string | null;
   pendientes: number;
-  kmControl: number | null;
+  fuenteKm: string | null;
 }
 
 export interface Sincronizacion {
@@ -124,7 +124,7 @@ const demoResumen = (): ResumenKilometraje => ({
       estadoKm: 'AL_DIA',
       responsableUltimo: 'Persona de ejemplo',
       pendientes: 1,
-      kmControl: 44800,
+      fuenteKm: 'COMBUSTIBLE',
     },
     {
       id: 2,
@@ -139,7 +139,7 @@ const demoResumen = (): ResumenKilometraje => ({
       estadoKm: 'DESACTUALIZADA',
       responsableUltimo: 'Otra persona',
       pendientes: 0,
-      kmControl: null,
+      fuenteKm: null,
     },
     {
       id: 3,
@@ -154,7 +154,7 @@ const demoResumen = (): ResumenKilometraje => ({
       estadoKm: 'SIN_LECTURAS',
       responsableUltimo: null,
       pendientes: 0,
-      kmControl: null,
+      fuenteKm: null,
     },
   ],
 });

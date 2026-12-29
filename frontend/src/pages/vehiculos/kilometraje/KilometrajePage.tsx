@@ -9,6 +9,7 @@ import { HistorialKilometraje } from '../../../components/vehiculos/kilometraje/
 import {
   ETIQUETA_MOTIVO,
   PUEDE_APROBARSE,
+  FUENTE_KM,
   SITUACION,
   haceDias,
   km,
@@ -142,7 +143,7 @@ export const KilometrajePage: React.FC = () => {
       <EncabezadoPagina
         icono={LiaTruckPickupSolid}
         titulo="Kilometraje"
-        descripcion="Kilometraje al día de cada camioneta, leído de las rendiciones de combustible"
+        descripcion="Kilometraje al día de cada camioneta, del último registro: combustible, revisión o mantenimiento"
         regresarA="/admin/panel/vehiculos"
         acciones={
           puedeRevisar && resumen?.configurada ? (
@@ -279,22 +280,18 @@ export const KilometrajePage: React.FC = () => {
               render: (v) => (
                 <div>
                   <p className="text-sm font-bold">{km(v.kmActual)}</p>
-                  {v.kmControl != null && v.kmActual != null && v.kmControl !== v.kmActual && (
-                    <p className="text-[11px] text-body-color dark:text-body-color-dark">
-                      En control: {km(v.kmControl)}
-                    </p>
-                  )}
                 </div>
               ),
             },
             {
-              titulo: 'Última lectura',
+              titulo: 'Último registro',
               render: (v) =>
                 v.fechaUltima ? (
                   <div>
                     <p>{fechaCorta(v.fechaUltima)}</p>
                     <p className="text-[11px] text-body-color dark:text-body-color-dark">
                       {haceDias(v.diasSinLectura)}
+                      {v.fuenteKm ? ` · ${FUENTE_KM[v.fuenteKm] ?? v.fuenteKm}` : ''}
                       {v.responsableUltimo ? ` · ${v.responsableUltimo}` : ''}
                     </p>
                   </div>
