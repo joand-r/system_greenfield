@@ -77,6 +77,7 @@ export const claseEstadoSuperficie = (estado?: string | null) => {
       return 'bg-sky-100 text-sky-800 dark:bg-sky-500/25 dark:text-sky-200';
     case 'BAJA':
     case 'DANADO':
+    case 'EXTRAVIADO':
     case 'DESHABILITADO':
       return 'bg-red-100 text-red-800 dark:bg-red-500/25 dark:text-red-200';
     default:

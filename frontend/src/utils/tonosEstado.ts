@@ -15,6 +15,7 @@ export const tonoEstadoActivo = (estado?: string | null): TonoFila => {
       return 'aviso';
     case 'BAJA':
     case 'DANADO':
+    case 'EXTRAVIADO':
       return 'peligro';
     case 'MANTENIMIENTO':
     case 'DONADO':

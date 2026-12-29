@@ -7,6 +7,7 @@
  *   · El estado del activo sigue a la asignación de la camioneta.
  *   · `v_vehiculo_km`: un solo km por camioneta, que usan `v_vehiculos_control` y las alertas por km.
  *   · Solicitudes sin conexión: `solicitud_mantenimiento.clave_cliente` (única, evita duplicados al reenviar) y `creada_offline_en`.
+ *   · Un vehículo EXTRAVIADO sale de `v_vehiculos_control`, igual que las demás bajas (el estado se agrega en 007_activos).
  * Idempotente.
  */
 
@@ -1292,6 +1293,35 @@ const PARTES = [
       await client.query(`ALTER TABLE solicitud_mantenimiento DROP COLUMN IF EXISTS creada_offline_en`);
       await client.query(`ALTER TABLE solicitud_mantenimiento DROP COLUMN IF EXISTS clave_cliente`);
     },
+  },
+  {
+    nombre: 'vehiculos_extraviados_fuera_de_control',
+    ...(() => {
+    const DESPUES = "'DESUSO'::text";
+    const CON_EXTRAVIADO = "'DESUSO'::text, 'EXTRAVIADO'::text";
+
+    const definicion = async (client) => {
+      const r = await client.query(`SELECT pg_get_viewdef('v_vehiculos_control'::regclass) AS definicion`);
+      return r.rows[0].definicion.trim().replace(/;$/, '');
+    };
+
+    async function up(client) {
+      const actual = await definicion(client);
+      if (actual.includes("'EXTRAVIADO'::text")) return;
+      if (!actual.includes(DESPUES)) {
+        throw new Error('v_vehiculos_control no tiene la forma esperada: no se modificó nada');
+      }
+      await client.query(`CREATE OR REPLACE VIEW v_vehiculos_control AS ${actual.replace(DESPUES, CON_EXTRAVIADO)}`);
+    }
+
+    async function down(client) {
+      const actual = await definicion(client);
+      if (!actual.includes(CON_EXTRAVIADO)) return;
+      await client.query(`CREATE OR REPLACE VIEW v_vehiculos_control AS ${actual.replace(CON_EXTRAVIADO, DESPUES)}`);
+    }
+
+    return { up, down };
+    })(),
   },
 ];
 

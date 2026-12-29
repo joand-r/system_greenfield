@@ -1,7 +1,7 @@
 {
   "name": "Greenfield — Gestión de Activos",
   "short_name": "Greenfield",
-  "start_url": "/",
+  "start_url": "/admin",
   "scope": "/",
   "display": "standalone",
   "background_color": "#06402B",

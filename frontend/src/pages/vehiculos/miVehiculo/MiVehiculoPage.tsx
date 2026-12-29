@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LiaTruckPickupSolid } from 'react-icons/lia';
 import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
@@ -10,19 +10,35 @@ import { solicitudService } from '../../../services/vehiculos/solicitudes.servic
 import type { MiVehiculoDatos } from '../../../components/vehiculos/solicitudes/index';
 import { BotonTarjeta } from '../../../components/ui/Controles';
 import { PendientesDeEnvio } from '../../../components/offline/PendientesDeEnvio';
+import { useColaSolicitudes } from '../../../offline/cola';
 
 export const MiVehiculoPage: React.FC = () => {
   const navigate = useNavigate();
   const [datos, setDatos] = useState<MiVehiculoDatos | null>(null);
   const [error, setError] = useState('');
 
+  const { pendientes } = useColaSolicitudes();
+  const cantidad = useRef(pendientes.length);
+
+  const cargar = useCallback(
+    () =>
+      solicitudService
+        .miVehiculo()
+        .then(setDatos)
+        .catch((e) => setError(e.message || 'No se pudieron cargar tus vehículos')),
+    [],
+  );
+
   useEffect(() => {
     document.title = 'Mi Vehículo';
-    solicitudService
-      .miVehiculo()
-      .then(setDatos)
-      .catch((e) => setError(e.message || 'No se pudieron cargar tus vehículos'));
-  }, []);
+    cargar();
+  }, [cargar]);
+
+  useEffect(() => {
+    if (cantidad.current === pendientes.length) return;
+    cantidad.current = pendientes.length;
+    cargar();
+  }, [pendientes.length, cargar]);
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 font-fruitela">

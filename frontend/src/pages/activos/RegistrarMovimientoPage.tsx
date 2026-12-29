@@ -27,6 +27,7 @@ const MOTIVOS_BAJA = [
   { valor: 'VENDIDO', titulo: 'Vendido' },
   { valor: 'DONADO', titulo: 'Donado' },
   { valor: 'DANADO', titulo: 'Dañado' },
+  { valor: 'EXTRAVIADO', titulo: 'Extraviado' },
 ] as const;
 
 const TarjetaTipo: React.FC<{

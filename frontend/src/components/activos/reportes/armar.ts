@@ -61,7 +61,7 @@ export const REPORTES: DefReporte[] = [
   { clave: 'bajas', titulo: 'Bajas y traspasos', usaPeriodo: false, filtros: ['tipo', 'estado', 'lugar'] },
 ];
 
-export const ESTADOS_FUERA = ['TRANSFERIR', 'VENDIDO', 'DONADO', 'DANADO'];
+export const ESTADOS_FUERA = ['TRANSFERIR', 'VENDIDO', 'DONADO', 'DANADO', 'EXTRAVIADO'];
 export const enServicio = (a: Activo) => !ESTADOS_FUERA.includes(a.estado ?? '');
 
 const ESTADOS_EN_SERVICIO = ['NUEVO', 'USADO', 'DISPONIBLE', 'ASIGNADO', 'REPARADO', 'DESUSO'];
@@ -242,12 +242,13 @@ const armarBajas = (d: DatosActivos, f: FiltrosReporte): ModeloReporte => {
   const cuenta = (e: string) => lista.filter((a) => a.estado === e).length;
   return {
     titulo: 'Activos · Bajas y traspasos',
-    periodo: 'Vendidos, donados, dañados y por transferir',
+    periodo: 'Vendidos, donados, dañados, extraviados y por transferir',
     filtros: textosFiltro(f, ['tipo', 'estado', 'lugar']),
     resumen: [
       { etiqueta: 'Registros', valor: String(lista.length) },
       { etiqueta: 'Por transferir', valor: String(cuenta('TRANSFERIR')) },
       { etiqueta: 'Dañados', valor: String(cuenta('DANADO')) },
+      { etiqueta: 'Extraviados', valor: String(cuenta('EXTRAVIADO')) },
       { etiqueta: 'Vendidos o donados', valor: String(cuenta('VENDIDO') + cuenta('DONADO')) },
     ],
     columnas: COLUMNAS_ACTIVO,

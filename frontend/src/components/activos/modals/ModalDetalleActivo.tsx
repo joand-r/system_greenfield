@@ -59,6 +59,8 @@ const getColorEstado = (estado: string) => {
       return 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400';
     case 'VENDIDO':
       return 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400';
+    case 'EXTRAVIADO':
+      return 'bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-400';
     case 'TRANSFERIR':
       return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400';
     default:
@@ -268,7 +270,7 @@ export const ModalDetalleActivo: React.FC<ModalDetalleActivoProps> = ({
         <div className="flex justify-between items-center border-t border-gray-200 dark:border-gray-700 px-6 py-4 shrink-0 bg-gray-50/50 dark:bg-white/5">
           <p className="text-xs text-gray-500 dark:text-gray-500 font-mono">ID: #{activo.id}</p>
           <div className="flex gap-2.5">
-            {onEditar && !['TRANSFERIR', 'VENDIDO', 'DONADO', 'DANADO'].includes(activo.estado || '') && (
+            {onEditar && !['TRANSFERIR', 'VENDIDO', 'DONADO', 'DANADO', 'EXTRAVIADO'].includes(activo.estado || '') && (
               <Boton type="button" onClick={onEditar} variante="aviso">
                 <VscEdit className="w-4 h-4" />
                 Editar Activo

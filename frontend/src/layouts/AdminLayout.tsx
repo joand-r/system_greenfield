@@ -6,6 +6,8 @@ import { Header } from '../components/layout/Header';
 import { BannerSinConexion } from '../components/offline/BannerSinConexion';
 import { useEnvioAutomatico, type AvisoCola } from '../offline/cola';
 import { useToast } from '../contexts/ToastContext';
+import { useAuth } from '../contexts/AuthContext';
+import { precargarSinConexion } from '../offline/precarga';
 import { LayoutContext } from './LayoutContext';
 
 const DOCK_KEY = 'sidebar-dock';
@@ -63,6 +65,22 @@ export const AdminLayout = () => {
     [toast],
   );
   useEnvioAutomatico(alAvisoCola);
+  const { tienePermiso } = useAuth();
+  const usaMiVehiculo = tienePermiso('mi_vehiculo');
+  useEffect(() => {
+    if (!usaMiVehiculo) return;
+    const intentar = () => {
+      if (document.visibilityState === 'visible') precargarSinConexion();
+    };
+    const alVolverInternet = () => precargarSinConexion(true);
+    intentar();
+    window.addEventListener('online', alVolverInternet);
+    document.addEventListener('visibilitychange', intentar);
+    return () => {
+      window.removeEventListener('online', intentar);
+      document.removeEventListener('visibilitychange', intentar);
+    };
+  }, [usaMiVehiculo]);
   useEffect(() => setSecundarioMovilAbierto(false), [pathname]);
   const [ancho, setAncho] = useState(() => window.matchMedia(INMERSIVO_QUERY).matches);
   useEffect(() => {

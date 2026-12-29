@@ -76,7 +76,7 @@ export const eventoLineaToItem = (h: HistorialLinea): HistorialItem => ({
 
 export const movimientoToItem = (m: Movimiento): HistorialItem => {
   const destino = m.lugar_destino_nombre || (m.estado ? `Estado: ${m.estado}` : 'Sin destino');
-  const baja = ['DANADO', 'DONADO', 'VENDIDO'].includes(m.estado || '');
+  const baja = ['DANADO', 'DONADO', 'VENDIDO', 'EXTRAVIADO'].includes(m.estado || '');
   return {
     id: m.id,
     titulo: m.tipo_movimiento ? m.tipo_movimiento.replace(/_/g, ' ') : 'Movimiento',

@@ -33,6 +33,7 @@ const COLOR_ESTADO: Record<string, string> = {
   REPARADO: '#8b5cf6',
   DESUSO: '#f59e0b',
   DANADO: '#dc2626',
+  EXTRAVIADO: '#9f1239',
   TRANSFERIR: '#fb923c',
 };
 

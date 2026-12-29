@@ -27,7 +27,8 @@ export type EstadoActivo =
   | 'TRANSFERIR'
   | 'ASIGNADO'
   | 'DESUSO'
-  | 'REPARADO';
+  | 'REPARADO'
+  | 'EXTRAVIADO';
 
 export type TipoConstancia = 'FACTURA' | 'PROFORMA' | 'RECIBO';
 
@@ -220,6 +221,7 @@ export const getNombreEstadoActivo = (estado: EstadoActivo | string): string => 
     ASIGNADO: 'Asignado',
     DESUSO: 'En Desuso',
     REPARADO: 'Reparado',
+    EXTRAVIADO: 'Extraviado',
   };
   return nombres[estado] || estado;
 };

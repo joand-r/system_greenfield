@@ -37,6 +37,8 @@ const obtenerColorEstado = (estado?: string) => {
       return 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400';
     case 'VENDIDO':
       return 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400';
+    case 'EXTRAVIADO':
+      return 'bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-400';
     case 'TRANSFERIR':
       return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400';
     default:
@@ -53,6 +55,7 @@ const formatearEstado = (estado?: string) => {
     REPARADO: 'Reparado',
     DONADO: 'Donado',
     VENDIDO: 'Vendido',
+    EXTRAVIADO: 'Extraviado',
     TRANSFERIR: 'Por Transferir',
   };
   return estado === undefined ? estado : nombres[estado] || estado;
@@ -67,6 +70,8 @@ const getLugarDestinoLabel = (mov: Movimiento) => {
       return 'Fue Donado';
     case 'VENDIDO':
       return 'Fue Vendido';
+    case 'EXTRAVIADO':
+      return 'Fue Extraviado';
     default:
       return 'N/A';
   }

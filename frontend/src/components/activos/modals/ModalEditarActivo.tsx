@@ -224,6 +224,7 @@ export const ModalEditarActivo: React.FC<ModalEditarActivoProps> = ({
                       <option value="DESUSO">En Desuso</option>
                       <option value="DONADO">Donado</option>
                       <option value="VENDIDO">Vendido</option>
+                      <option value="EXTRAVIADO">Extraviado</option>
                       <option value="TRANSFERIR">Por Transferir</option>
                     </select>
                   </div>

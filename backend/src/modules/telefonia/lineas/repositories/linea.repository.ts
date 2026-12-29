@@ -243,7 +243,7 @@ export class LineaRepository {
           [activo_id],
         );
         await client.query(
-          `UPDATE activo SET estado = 'ASIGNADO' WHERE id = $1 AND estado NOT IN ('VENDIDO', 'DONADO', 'DANADO', 'TRANSFERIR')`,
+          `UPDATE activo SET estado = 'ASIGNADO' WHERE id = $1 AND estado NOT IN ('VENDIDO', 'DONADO', 'DANADO', 'EXTRAVIADO', 'TRANSFERIR')`,
           [activo_id],
         );
       }
@@ -478,7 +478,7 @@ export class LineaRepository {
             [nuevoActivoId],
           );
           await client.query(
-            `UPDATE activo SET estado = 'ASIGNADO' WHERE id = $1 AND estado NOT IN ('VENDIDO', 'DONADO', 'DANADO', 'TRANSFERIR')`,
+            `UPDATE activo SET estado = 'ASIGNADO' WHERE id = $1 AND estado NOT IN ('VENDIDO', 'DONADO', 'DANADO', 'EXTRAVIADO', 'TRANSFERIR')`,
             [nuevoActivoId],
           );
         }
@@ -494,7 +494,7 @@ export class LineaRepository {
               [anteriorActivoId],
             );
             await client.query(
-              `UPDATE activo SET estado = 'DISPONIBLE' WHERE id = $1 AND estado NOT IN ('VENDIDO', 'DONADO', 'DANADO', 'TRANSFERIR')`,
+              `UPDATE activo SET estado = 'DISPONIBLE' WHERE id = $1 AND estado NOT IN ('VENDIDO', 'DONADO', 'DANADO', 'EXTRAVIADO', 'TRANSFERIR')`,
               [anteriorActivoId],
             );
           }
@@ -525,7 +525,7 @@ export class LineaRepository {
               [nuevoActivoId],
             );
             await client.query(
-              `UPDATE activo SET estado = 'DISPONIBLE' WHERE id = $1 AND estado NOT IN ('VENDIDO', 'DONADO', 'DANADO', 'TRANSFERIR')`,
+              `UPDATE activo SET estado = 'DISPONIBLE' WHERE id = $1 AND estado NOT IN ('VENDIDO', 'DONADO', 'DANADO', 'EXTRAVIADO', 'TRANSFERIR')`,
               [nuevoActivoId],
             );
           }
@@ -535,7 +535,7 @@ export class LineaRepository {
             [nuevoActivoId],
           );
           await client.query(
-            `UPDATE activo SET estado = 'ASIGNADO' WHERE id = $1 AND estado NOT IN ('VENDIDO', 'DONADO', 'DANADO', 'TRANSFERIR')`,
+            `UPDATE activo SET estado = 'ASIGNADO' WHERE id = $1 AND estado NOT IN ('VENDIDO', 'DONADO', 'DANADO', 'EXTRAVIADO', 'TRANSFERIR')`,
             [nuevoActivoId],
           );
         }
@@ -812,7 +812,7 @@ export class LineaRepository {
           [nuevoActivoId],
         );
         await client.query(
-          `UPDATE activo SET estado = 'ASIGNADO' WHERE id = $1 AND estado NOT IN ('VENDIDO', 'DONADO', 'DANADO', 'TRANSFERIR')`,
+          `UPDATE activo SET estado = 'ASIGNADO' WHERE id = $1 AND estado NOT IN ('VENDIDO', 'DONADO', 'DANADO', 'EXTRAVIADO', 'TRANSFERIR')`,
           [nuevoActivoId],
         );
       }
@@ -828,7 +828,7 @@ export class LineaRepository {
             [anteriorActivoId],
           );
           await client.query(
-            `UPDATE activo SET estado = 'DISPONIBLE' WHERE id = $1 AND estado NOT IN ('VENDIDO', 'DONADO', 'DANADO', 'TRANSFERIR')`,
+            `UPDATE activo SET estado = 'DISPONIBLE' WHERE id = $1 AND estado NOT IN ('VENDIDO', 'DONADO', 'DANADO', 'EXTRAVIADO', 'TRANSFERIR')`,
             [anteriorActivoId],
           );
         }
@@ -902,7 +902,7 @@ export class LineaRepository {
             [lineaActual.activo_id],
           );
           await client.query(
-            `UPDATE activo SET estado = 'DISPONIBLE' WHERE id = $1 AND estado NOT IN ('VENDIDO', 'DONADO', 'DANADO', 'TRANSFERIR')`,
+            `UPDATE activo SET estado = 'DISPONIBLE' WHERE id = $1 AND estado NOT IN ('VENDIDO', 'DONADO', 'DANADO', 'EXTRAVIADO', 'TRANSFERIR')`,
             [lineaActual.activo_id],
           );
         }

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { VscArrowRight, VscTools } from 'react-icons/vsc';
 import { BotonRegresar } from '@/components/ui/BotonRegresar';
@@ -42,6 +42,13 @@ export const MiVehiculoDetallePage: React.FC = () => {
         .catch((e) => setError(e.message || 'No se pudo cargar')),
     [],
   );
+  const cantidad = useRef(pendientes.length);
+  useEffect(() => {
+    if (cantidad.current === pendientes.length) return;
+    cantidad.current = pendientes.length;
+    cargar();
+  }, [pendientes.length, cargar]);
+
   useEffect(() => {
     document.title = 'Mi Vehículo';
     cargar().then(() => {

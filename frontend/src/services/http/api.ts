@@ -1,5 +1,7 @@
 import { API_URL } from '../../config/index';
 import { limpiarSesion } from '../auth/sesion';
+import { kvGuardar, kvLeer } from '../../offline/db';
+import { enLinea, SIN_DATOS_GUARDADOS } from '../../offline/conexion';
 
 const getAuthHeaders = () => {
   const token = typeof window !== 'undefined' ? sessionStorage.getItem('token') : null;
@@ -19,6 +21,27 @@ const errorDe = async (response: Response): Promise<Error> => {
   return Object.assign(new Error(cuerpo.message || 'Error en la petición'), { status: response.status });
 };
 
+const MAX_GUARDADO = 1_500_000;
+const SIN_CONEXION = 'Sin conexión. Esta acción necesita internet.';
+
+const llaveGet = (url: string) => {
+  try {
+    const id = Number(JSON.parse(sessionStorage.getItem('user') || 'null')?.id) || 0;
+    return `get:${id}:${url}`;
+  } catch {
+    return `get:0:${url}`;
+  }
+};
+
+const guardado = async (llave: string) => {
+  const g = await kvLeer<unknown>(llave).catch(() => null);
+  return g ? { data: g.valor } : null;
+};
+
+const exigirConexion = () => {
+  if (!enLinea()) throw Object.assign(new Error(SIN_CONEXION), { status: 0 });
+};
+
 export const api = {
   get: async (endpoint: string, options?: { params?: Record<string, unknown> }) => {
     let url = `${API_URL}${endpoint}`;
@@ -36,9 +59,21 @@ export const api = {
       }
     }
 
-    const response = await fetch(url, {
-      headers: getAuthHeaders(),
-    });
+    const llave = llaveGet(url);
+    if (!enLinea()) {
+      const g = await guardado(llave);
+      if (g) return g;
+      throw new Error(SIN_DATOS_GUARDADOS);
+    }
+
+    let response: Response;
+    try {
+      response = await fetch(url, { headers: getAuthHeaders() });
+    } catch (causa) {
+      const g = await guardado(llave);
+      if (g) return g;
+      throw causa;
+    }
 
     if (!response.ok) {
       if (response.status === 401) {
@@ -49,11 +84,14 @@ export const api = {
       throw await errorDe(response);
     }
 
-    const data = await response.json();
+    const texto = await response.text();
+    const data = JSON.parse(texto);
+    if (texto.length < MAX_GUARDADO) kvGuardar(llave, data).catch(() => undefined);
     return { data };
   },
 
   post: async (endpoint: string, body: unknown, opciones?: OpcionesEnvio) => {
+    exigirConexion();
     const control = opciones?.timeoutMs ? new AbortController() : undefined;
     const reloj = control ? setTimeout(() => control.abort(), opciones?.timeoutMs) : undefined;
     try {
@@ -74,6 +112,7 @@ export const api = {
   },
 
   put: async (endpoint: string, body: unknown) => {
+    exigirConexion();
     const response = await fetch(`${API_URL}${endpoint}`, {
       method: 'PUT',
       headers: getAuthHeaders(),
@@ -87,6 +126,7 @@ export const api = {
   },
 
   delete: async (endpoint: string) => {
+    exigirConexion();
     const response = await fetch(`${API_URL}${endpoint}`, {
       method: 'DELETE',
       headers: getAuthHeaders(),

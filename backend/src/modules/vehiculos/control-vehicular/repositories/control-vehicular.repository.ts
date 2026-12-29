@@ -315,7 +315,7 @@ export class ControlVehicularRepository {
     if (vigente.rows.length) {
       await c.query(
         `UPDATE activo SET estado = 'ASIGNADO'
-          WHERE id = $1 AND estado::text NOT IN ('ASIGNADO', 'VENDIDO', 'DONADO', 'DANADO', 'TRANSFERIR', 'DESUSO')`,
+          WHERE id = $1 AND estado::text NOT IN ('ASIGNADO', 'VENDIDO', 'DONADO', 'DANADO', 'EXTRAVIADO', 'TRANSFERIR', 'DESUSO')`,
         [activoId],
       );
     } else {

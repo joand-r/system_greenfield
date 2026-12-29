@@ -7,6 +7,7 @@
  *   · ajustes de Activos de la 024: `fecha_adquisicion`/`costo_adquisicion` (antes con falta de ortografía) y CHECK `ck_activo_tipo_activo`;
  *   · código de activo de la 025: `generar_codigo_activo` ignora los códigos que no terminan en número.
  *   · cantidad: solo la usan los Activos Menores (varias unidades en un registro); los demás quedan en 1.
+ *   · estado EXTRAVIADO: se agrega al enum `estadoactivo` y cuenta como baja (un valor de enum no se puede quitar: `down` no hace nada).
  * Cada parte conserva su texto original y se ejecuta en orden; `down` las revierte en orden inverso. Idempotente.
  */
 
@@ -388,6 +389,13 @@ const PARTES = [
       await client.query(`ALTER TABLE activo DROP CONSTRAINT IF EXISTS activo_cantidad_check`);
       await client.query(`ALTER TABLE activo DROP COLUMN IF EXISTS cantidad`);
     },
+  },
+  {
+    nombre: 'estado_activo_extraviado',
+    async up(client) {
+      await client.query(`ALTER TYPE estadoactivo ADD VALUE IF NOT EXISTS 'EXTRAVIADO'`);
+    },
+    async down() {},
   },
 ];
 

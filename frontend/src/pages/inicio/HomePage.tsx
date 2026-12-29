@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { VideoBackground, ComentarioModal } from '../../components/inicio/home';
 import { MarcaGreenfield } from '../../components/marca';
@@ -7,6 +7,8 @@ import { Loading } from '../../components/ui/Loading';
 import { Boton } from '../../components/ui/Boton';
 
 const VIDEOS = ['/videos/campo.mp4', '/videos/campo2.mp4', '/videos/campo3.mp4'];
+
+const instalada = () => typeof window !== 'undefined' && window.matchMedia('(display-mode: standalone)').matches;
 
 export const HomePage: React.FC = () => {
   const { isAuthenticated } = useAuth();
@@ -23,6 +25,8 @@ export const HomePage: React.FC = () => {
   }, []);
 
   const destino = isAuthenticated ? '/admin/panel' : '/signin';
+
+  if (instalada()) return <Navigate to="/admin" replace />;
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden bg-[#020a07] font-fruitela text-white">

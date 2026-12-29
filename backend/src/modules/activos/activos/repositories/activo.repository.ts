@@ -37,9 +37,9 @@ export class ActivoRepository {
     let paramCount = 1;
 
     if (!vista || vista === 'servicio') {
-      query += ` AND a.estado NOT IN ('TRANSFERIR','VENDIDO','DONADO','DANADO')`;
+      query += ` AND a.estado NOT IN ('TRANSFERIR','VENDIDO','DONADO','DANADO','EXTRAVIADO')`;
     } else if (vista === 'bajas') {
-      query += ` AND a.estado IN ('VENDIDO','DONADO','DANADO')`;
+      query += ` AND a.estado IN ('VENDIDO','DONADO','DANADO','EXTRAVIADO')`;
     } else if (vista === 'transferidos') {
       query += ` AND a.estado = 'TRANSFERIR'`;
     }
