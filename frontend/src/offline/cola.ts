@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { API_URL } from '../config/index';
 import type { CrearSolicitud } from '../components/vehiculos/solicitudes/types';
 import { colaBorrar, colaGuardar, colaTodos } from './db';
-import { enLinea } from './conexion';
+import { conTiempo, enLinea } from './conexion';
 
 export type EstadoPendiente = 'PENDIENTE' | 'ENVIANDO' | 'ERROR';
 
@@ -71,7 +71,7 @@ export const colaSolicitudes = {
     };
     await colaGuardar(item);
     avisarCambio();
-    await colaSolicitudes.enviarAhora();
+    colaSolicitudes.enviarAhora();
     return item;
   },
 
@@ -94,7 +94,7 @@ export const colaSolicitudes = {
   reintentar: async (item: PendienteSolicitud) => {
     await colaGuardar({ ...item, estado: 'PENDIENTE', intentos: 0, error: undefined });
     avisarCambio();
-    await colaSolicitudes.enviarAhora();
+    colaSolicitudes.enviarAhora();
   },
 
   enviarAhora: async () => {
@@ -102,7 +102,7 @@ export const colaSolicitudes = {
     const sesion = sesionActual();
     if (!sesion) return;
     try {
-      const registro = await navigator.serviceWorker.ready;
+      const registro = await conTiempo(navigator.serviceWorker.ready, 3000);
       registro.active?.postMessage({ tipo: 'flush', sesion });
       const sync = (registro as ServiceWorkerRegistration & { sync?: { register: (e: string) => Promise<void> } }).sync;
       await sync?.register(ETIQUETA_SYNC);

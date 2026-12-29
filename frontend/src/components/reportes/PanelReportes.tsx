@@ -1,7 +1,8 @@
 import React from 'react';
-import { VscClearAll, VscFilePdf, VscGraph, VscSearch, VscTable } from 'react-icons/vsc';
+import { VscAdd, VscCheck, VscClearAll, VscFilePdf, VscGraph, VscSearch, VscTable } from 'react-icons/vsc';
 import type { IconType } from 'react-icons';
 import { Boton } from '../ui/Boton';
+import { Chip } from '../ui/Controles';
 import { Insignia } from '../ui/Insignia';
 import { SegmentedSwitch } from '../ui/SegmentedSwitch';
 import { SelectorMultiple, type OpcionMultiple } from '../ui/SelectorMultiple';
@@ -28,6 +29,13 @@ export interface FiltroUI {
   unica?: boolean;
 }
 
+export interface ExtraUI {
+  clave: string;
+  etiqueta: string;
+  activo: boolean;
+  onChange: (activo: boolean) => void;
+}
+
 interface Props {
   tipos: TipoReporteUI[];
   tipo: string;
@@ -37,6 +45,8 @@ interface Props {
   onVista?: (valor: string) => void;
   periodo?: ControlPeriodo | null;
   filtros: FiltroUI[];
+  extras?: ExtraUI[];
+  extrasAyuda?: string;
   q: string;
   onQ: (q: string) => void;
   modelo: ModeloReporte;
@@ -96,6 +106,8 @@ export const PanelReportes: React.FC<Props> = ({
   onVista,
   periodo,
   filtros,
+  extras,
+  extrasAyuda,
   q,
   onQ,
   modelo,
@@ -236,6 +248,27 @@ export const PanelReportes: React.FC<Props> = ({
             )}
           </div>
         </div>
+
+        {extras && extras.length > 0 && (
+          <div className="space-y-1.5 border-t border-stroke pt-4 dark:border-stroke-dark">
+            <h2 className="text-[11px] font-bold uppercase tracking-wider text-body-color dark:text-body-color-dark">
+              Agregar al reporte
+            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              {extras.map((x) => (
+                <Chip
+                  key={x.clave}
+                  activo={x.activo}
+                  icono={x.activo ? VscCheck : VscAdd}
+                  onClick={() => x.onChange(!x.activo)}
+                >
+                  {x.etiqueta}
+                </Chip>
+              ))}
+            </div>
+            {extrasAyuda && <p className="text-[11px] text-body-color dark:text-body-color-dark">{extrasAyuda}</p>}
+          </div>
+        )}
       </section>
 
       {aviso}

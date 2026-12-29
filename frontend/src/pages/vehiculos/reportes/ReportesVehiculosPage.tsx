@@ -23,6 +23,7 @@ import {
   OPCIONES_FASE,
   VISTAS_FLOTA,
   type FiltrosFlota,
+  type KmActual,
   type VistaFlota,
 } from '../../../components/vehiculos/reportes/armar';
 import { usePeriodo } from '../../../components/reportes/Periodo';
@@ -59,6 +60,7 @@ export const ReportesVehiculosPage: React.FC = () => {
   const [taller, setTaller] = useState<FilaDetalleCamioneta[] | null>(null);
   const [cargas, setCargas] = useState<CargaCombustible[] | null>(null);
   const [editando, setEditando] = useState<FilaDetalleCamioneta | null>(null);
+  const [kmActual, setKmActual] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [eligiendo, setEligiendo] = useState(false);
   const [elegido, setElegido] = useState('');
@@ -104,11 +106,19 @@ export const ReportesVehiculosPage: React.FC = () => {
   }, [vista, desde, hasta]);
 
   const placas = useMemo(() => new Map(vehiculos.map((v) => [String(v.id), v.placa || v.nombre])), [vehiculos]);
+  const kmPorVehiculo = useMemo<KmActual | undefined>(
+    () =>
+      kmActual
+        ? new Map(vehiculos.map((v) => [String(v.id), v.kilometraje_actual > 0 ? v.kilometraje_actual : null]))
+        : undefined,
+    [kmActual, vehiculos],
+  );
   const modelo = useMemo(() => {
-    if (vista === 'taller') return taller ? armarTaller(taller, fl, hoyISO(), placas) : MODELO_VACIO;
-    if (vista === 'combustible') return cargas ? armarCombustible(cargas, fl, desde, hasta, placas) : MODELO_VACIO;
-    return eventos ? armarEventos(eventos, fl, desde, hasta, placas) : MODELO_VACIO;
-  }, [vista, taller, cargas, eventos, fl, desde, hasta, placas]);
+    if (vista === 'taller') return taller ? armarTaller(taller, fl, hoyISO(), placas, kmPorVehiculo) : MODELO_VACIO;
+    if (vista === 'combustible')
+      return cargas ? armarCombustible(cargas, fl, desde, hasta, placas, kmPorVehiculo) : MODELO_VACIO;
+    return eventos ? armarEventos(eventos, fl, desde, hasta, placas, kmPorVehiculo) : MODELO_VACIO;
+  }, [vista, taller, cargas, eventos, fl, desde, hasta, placas, kmPorVehiculo]);
   const cargando = vista === 'taller' ? !taller : vista === 'combustible' ? !cargas : !eventos;
 
   const poner = (campo: keyof FiltrosFlota, valor: string) => setFl((a) => ({ ...a, [campo]: valor }));
@@ -207,6 +217,8 @@ export const ReportesVehiculosPage: React.FC = () => {
         onVista={cambiarVista}
         periodo={vista === 'taller' ? null : periodo}
         filtros={filtros}
+        extras={[{ clave: 'km_actual', etiqueta: 'KM actual', activo: kmActual, onChange: setKmActual }]}
+        extrasAyuda="KM actual: el último kilometraje registrado de la camioneta (combustible, revisión, mantenimiento, préstamo o entrega)."
         q={fl.q}
         onQ={(v) => poner('q', v)}
         onLimpiar={() => setFl((a) => ({ ...FILTROS_FLOTA_VACIOS, vista: a.vista }))}

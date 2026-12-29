@@ -9,6 +9,24 @@ import type { CargaCombustible } from '../../../services/vehiculos/kilometraje.s
 
 export type VistaFlota = 'eventos' | 'combustible' | 'taller';
 
+export type KmActual = Map<string, number | null>;
+
+const COLUMNA_KM_ACTUAL: ColumnaReporte = { titulo: 'KM actual', tipo: 'entero', peso: 1.2, ancho: 12 };
+
+const agregarKmActual = <T>(
+  km: KmActual | undefined,
+  columnas: ColumnaReporte[],
+  filas: FilaReporte[],
+  lista: T[],
+  activoDe: (x: T) => string,
+  despuesDeColumna: number,
+) => {
+  if (!km) return;
+  const posicion = despuesDeColumna + 1;
+  columnas.splice(posicion, 0, COLUMNA_KM_ACTUAL);
+  filas.forEach((f, i) => f.celdas.splice(posicion, 0, km.get(activoDe(lista[i])) ?? null));
+};
+
 export interface FiltrosFlota {
   q: string;
   activo: string;
@@ -71,6 +89,7 @@ export const armarEventos = (
   desde: string,
   hasta: string,
   placas: Map<string, string>,
+  km?: KmActual,
 ): ModeloReporte => {
   const lista = actividades
     .filter((a) => {
@@ -145,6 +164,7 @@ export const armarEventos = (
         : null,
     ],
   }));
+  agregarKmActual(km, columnas, filas, lista, (a) => String(a.activo_id), 7);
   const vivas = lista.filter((a) => a.estado !== 'ANULADA');
   return {
     titulo: 'Flota · Eventos',
@@ -179,6 +199,7 @@ export const armarTaller = (
   f: FiltrosFlota,
   hoy: string,
   placas: Map<string, string>,
+  km?: KmActual,
 ): ModeloReporte => {
   const lista = filasDetalle.filter(
     (x) =>
@@ -221,6 +242,7 @@ export const armarTaller = (
         .join('\n') || null,
     ],
   }));
+  agregarKmActual(km, columnas, filas, lista, (x) => String(x.activo_id), 0);
   const cuenta = (k: FilaDetalleCamioneta['estado_clave']) => lista.filter((x) => x.estado_clave === k).length;
   return {
     titulo: 'Flota · En trámite y taller',
@@ -252,6 +274,7 @@ export const armarCombustible = (
   desde: string,
   hasta: string,
   placas: Map<string, string>,
+  km?: KmActual,
 ): ModeloReporte => {
   const lista = cargas.filter(
     (c) =>
@@ -280,6 +303,7 @@ export const armarCombustible = (
       c.estado === 'VALIDA' ? 'Válida' : 'Por revisar',
     ],
   }));
+  agregarKmActual(km, columnas, filas, lista, (c) => String(c.activoId), 4);
   return {
     titulo: 'Flota · Combustible',
     periodo: periodoTexto(desde, hasta),

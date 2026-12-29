@@ -35,9 +35,12 @@ self.addEventListener('activate', (event) => {
       }
       if (PRECACHE.length) {
         const assets = await caches.open(C_ASSETS);
-        for (const req of await assets.keys()) {
-          const ruta = new URL(req.url).pathname;
-          if (!PRECACHE.includes(ruta)) await assets.delete(req);
+        const guardados = await assets.keys();
+        if (guardados.length > PRECACHE.length * 2) {
+          for (const req of guardados) {
+            const ruta = new URL(req.url).pathname;
+            if (!PRECACHE.includes(ruta)) await assets.delete(req);
+          }
         }
       }
       await self.clients.claim();

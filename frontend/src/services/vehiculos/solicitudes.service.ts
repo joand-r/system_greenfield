@@ -22,7 +22,7 @@ import { enLinea, esErrorDeRed } from '../../offline/conexion';
 export type ResultadoCrear =
   { enviada: SolicitudMantenimiento; pendiente?: undefined } | { enviada?: undefined; pendiente: PendienteSolicitud };
 
-const ESPERA_ENVIO_MS = 15000;
+const ESPERA_ENVIO_MS = 30000;
 
 const OP = '/control-vehicular/solicitudes';
 
