@@ -1,12 +1,26 @@
 process.env.TZ = 'America/La_Paz';
 
-import { NestFactory } from '@nestjs/core';
+import { HttpAdapterHost, NestFactory } from '@nestjs/core';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import { entorno } from './config';
+import { FiltroErrores } from './common/filtros/errores.filter';
 import { cabecerasSeguridad } from './common/middleware/cabeceras-seguridad.middleware';
 import { limiteComentarios, limiteGeneral, limiteLoginPorCuenta, limiteLoginPorIp } from './common/middleware/limites';
+
+const registroProceso = new Logger('Proceso');
+
+process.on('unhandledRejection', (motivo) => {
+  registroProceso.error(
+    `Promesa rechazada sin manejar: ${motivo instanceof Error ? (motivo.stack ?? motivo.message) : String(motivo)}`,
+  );
+});
+
+process.on('uncaughtException', (error) => {
+  registroProceso.error(`Excepción sin capturar: ${error.stack ?? error.message}`);
+  process.exit(1);
+});
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
@@ -28,6 +42,8 @@ async function bootstrap() {
     app.use('/api/auth/login', limiteLoginPorIp(), limiteLoginPorCuenta());
     app.use('/api/comentarios', limiteComentarios());
   }
+
+  app.useGlobalFilters(new FiltroErrores(app.get(HttpAdapterHost).httpAdapter));
 
   app.setGlobalPrefix('api');
   app.enableShutdownHooks();

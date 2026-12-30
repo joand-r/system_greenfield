@@ -3,6 +3,8 @@ import { InformacionVehicularRepository } from '../repositories/informacion-vehi
 import { SubirDocumentoDto } from '../dto/documento.dto';
 import { optimizarPdf, fotosAPdf } from '@/common/utils/pdf-optimizador';
 import { comoErrorPg } from '@/common/tipos/errores';
+import { UploadService } from '../../../upload/services/upload.service';
+import { CARPETA_DOCUMENTOS_VEHICULO } from '../../../upload/services/formatos';
 
 export interface ArchivoSubido {
   originalname: string;
@@ -21,7 +23,10 @@ const mb = (b: number) => `${(b / 1048576).toFixed(1)} MB`;
 
 @Injectable()
 export class InformacionVehicularService {
-  constructor(private readonly repo: InformacionVehicularRepository) {}
+  constructor(
+    private readonly repo: InformacionVehicularRepository,
+    private readonly archivos: UploadService,
+  ) {}
 
   vehiculos(q?: string) {
     return this.repo.vehiculos(q);
@@ -61,14 +66,12 @@ export class InformacionVehicularService {
 
     if (dto.actividad_id && !(await this.repo.esEntregaDe(dto.actividad_id, activoId)))
       throw new BadRequestException('Esa actividad no es una entrega de este vehículo');
-    const id = await this.repo.crear(
-      {
-        activo_id: activoId,
-        nombre,
-        archivo_nombre: this.nombreSeguro(archivo.originalname),
-        contenido: pdf.buffer,
-        actividad_id: dto.actividad_id,
-      },
+    const id = await this.guardar(
+      activoId,
+      nombre,
+      this.nombreSeguro(archivo.originalname),
+      pdf.buffer,
+      dto.actividad_id,
       usuarioId,
       ip,
     );
@@ -122,14 +125,12 @@ export class InformacionVehicularService {
 
     if (dto.actividad_id && !(await this.repo.esEntregaDe(dto.actividad_id, activoId)))
       throw new BadRequestException('Esa actividad no es una entrega de este vehículo');
-    const id = await this.repo.crear(
-      {
-        activo_id: activoId,
-        nombre,
-        archivo_nombre: this.nombreSeguro(nombre),
-        contenido: pdf.buffer,
-        actividad_id: dto.actividad_id,
-      },
+    const id = await this.guardar(
+      activoId,
+      nombre,
+      this.nombreSeguro(nombre),
+      pdf.buffer,
+      dto.actividad_id,
       usuarioId,
       ip,
     );
@@ -146,12 +147,50 @@ export class InformacionVehicularService {
   async archivo(id: number) {
     const doc = await this.repo.documento(id);
     if (!doc) throw new NotFoundException('Documento no encontrado');
-    return { contenido: doc.contenido as Buffer, nombre: doc.archivo_nombre as string };
+    const contenido = doc.archivo_public_id
+      ? await this.archivos.descargarArchivoPrivado(doc.archivo_public_id as string, 'pdf')
+      : (doc.contenido as Buffer);
+    return { contenido, nombre: doc.archivo_nombre as string };
   }
 
   async eliminar(id: number, usuarioId?: number, ip?: string) {
-    if (!(await this.repo.eliminar(id, usuarioId, ip))) throw new NotFoundException('Documento no encontrado');
+    const eliminado = await this.repo.eliminar(id, usuarioId, ip);
+    if (!eliminado) throw new NotFoundException('Documento no encontrado');
+    await this.archivos.eliminarArchivoPrivado(eliminado.archivo_public_id);
     return { ok: true };
+  }
+
+  private async guardar(
+    activoId: number,
+    nombre: string,
+    archivoNombre: string,
+    pdf: Buffer,
+    actividadId: number | undefined,
+    usuarioId?: number,
+    ip?: string,
+  ) {
+    const { publicId } = await this.archivos.subirArchivoPrivado(
+      `data:application/pdf;base64,${pdf.toString('base64')}`,
+      CARPETA_DOCUMENTOS_VEHICULO,
+      ['pdf'],
+    );
+    try {
+      return await this.repo.crear(
+        {
+          activo_id: activoId,
+          nombre,
+          archivo_nombre: archivoNombre,
+          tamano_bytes: pdf.length,
+          archivo_public_id: publicId,
+          actividad_id: actividadId,
+        },
+        usuarioId,
+        ip,
+      );
+    } catch (causa) {
+      await this.archivos.eliminarArchivoPrivado(publicId);
+      throw causa;
+    }
   }
 
   private esImagenAdmitida(b: Buffer): boolean {

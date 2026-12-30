@@ -64,8 +64,10 @@ export class ControlVehicularController {
     @Query('tipo') tipo?: string,
     @Query('estado') estado?: string,
     @Query('limite') limite?: string,
+    @Query('desde') desde?: string,
+    @Query('hasta') hasta?: string,
   ) {
-    return this.servicio.listarActividades({ activo_id, tipo, estado, limite });
+    return this.servicio.listarActividades({ activo_id, tipo, estado, limite, desde, hasta });
   }
 
   @Get('actividades/:id')

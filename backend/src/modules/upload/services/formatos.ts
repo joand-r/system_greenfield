@@ -27,6 +27,12 @@ export const FORMATOS_PRIVADOS: readonly FormatoPrivado[] = ['pdf', 'jpg', 'png'
 
 export const PREFIJO_PRIVADO = 'greenfield/recepcion/';
 
+export const CARPETA_DOCUMENTOS_VEHICULO = 'greenfield/vehiculos/documentos';
+
+const PREFIJOS_PRIVADOS: readonly string[] = [PREFIJO_PRIVADO, `${CARPETA_DOCUMENTOS_VEHICULO}/`];
+
+export const esRutaPrivada = (ruta: string): boolean => PREFIJOS_PRIVADOS.some((prefijo) => ruta.startsWith(prefijo));
+
 const DATA_PRIVADO = /^data:(application\/pdf|image\/jpeg|image\/png);base64,([A-Za-z0-9+/]+={0,2})$/;
 
 export function formatoPrivado(archivo: unknown): FormatoPrivado | null {

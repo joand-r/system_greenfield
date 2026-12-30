@@ -48,8 +48,22 @@ export class ControlVehicularService {
     };
   }
 
-  listarActividades(f: { activo_id?: string; tipo?: string; estado?: string; limite?: string }) {
+  listarActividades(f: {
+    activo_id?: string;
+    tipo?: string;
+    estado?: string;
+    limite?: string;
+    desde?: string;
+    hasta?: string;
+  }) {
+    const fechaValida = (valor?: string) => {
+      if (!valor) return undefined;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) throw new BadRequestException('Fecha no válida (usa AAAA-MM-DD)');
+      return valor;
+    };
     return this.repo.listarActividades({
+      desde: fechaValida(f.desde),
+      hasta: fechaValida(f.hasta),
       activo_id: f.activo_id ? Number(f.activo_id) : undefined,
       tipo: f.tipo || undefined,
       estado: f.estado || undefined,

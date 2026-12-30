@@ -6,7 +6,8 @@ export interface NuevoDocumento {
   activo_id: number;
   nombre: string;
   archivo_nombre: string;
-  contenido: Buffer;
+  tamano_bytes: number;
+  archivo_public_id: string;
   actividad_id?: number | null;
 }
 
@@ -74,7 +75,7 @@ export class InformacionVehicularRepository {
 
   async documento(id: number) {
     const r = await this.db.query(
-      'SELECT id, nombre, archivo_nombre, contenido FROM documento_vehiculo WHERE id = $1',
+      'SELECT id, nombre, archivo_nombre, archivo_public_id, contenido FROM documento_vehiculo WHERE id = $1',
       [id],
     );
     return r.rows[0] || null;
@@ -82,14 +83,14 @@ export class InformacionVehicularRepository {
 
   async crear(d: NuevoDocumento, usuarioId?: number, ip?: string) {
     const r = await this.db.query(
-      `INSERT INTO documento_vehiculo (activo_id, nombre, archivo_nombre, tamano_bytes, contenido, subido_por, actividad_id)
+      `INSERT INTO documento_vehiculo (activo_id, nombre, archivo_nombre, tamano_bytes, archivo_public_id, subido_por, actividad_id)
        VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
       [
         d.activo_id,
         d.nombre,
         d.archivo_nombre,
-        d.contenido.length,
-        d.contenido,
+        d.tamano_bytes,
+        d.archivo_public_id,
         usuarioId || null,
         d.actividad_id ?? null,
       ],
@@ -104,7 +105,7 @@ export class InformacionVehicularRepository {
         activo_id: d.activo_id,
         nombre: d.nombre,
         archivo_nombre: d.archivo_nombre,
-        tamano_bytes: d.contenido.length,
+        tamano_bytes: d.tamano_bytes,
       },
       ip,
     });
@@ -113,7 +114,7 @@ export class InformacionVehicularRepository {
 
   async eliminar(id: number, usuarioId?: number, ip?: string) {
     const r = await this.db.query(
-      'DELETE FROM documento_vehiculo WHERE id = $1 RETURNING id, activo_id, nombre, archivo_nombre',
+      'DELETE FROM documento_vehiculo WHERE id = $1 RETURNING id, activo_id, nombre, archivo_nombre, archivo_public_id',
       [id],
     );
     const fila = r.rows[0];

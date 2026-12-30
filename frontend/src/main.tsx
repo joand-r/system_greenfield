@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import { LimiteDeErrores } from './components/ui/LimiteDeErrores';
 import './styles/index.css';
 import { escucharInstalacion } from './offline/instalacion';
 
@@ -25,6 +26,8 @@ window.addEventListener('vite:preloadError', () => {
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <App />
+    <LimiteDeErrores>
+      <App />
+    </LimiteDeErrores>
   </React.StrictMode>,
 );

@@ -1,8 +1,8 @@
-import { Injectable, BadRequestException, Logger } from '@nestjs/common';
+import { Injectable, BadRequestException, NotFoundException, Logger } from '@nestjs/common';
 import { v2 as cloudinary } from 'cloudinary';
 import { entorno, CARPETAS_IMAGEN, CARPETAS_PERMITIDAS } from '@/config';
 import { publicIdDeUrl } from './cloudinary-url';
-import { formatoImagen, formatoPrivado, FORMATOS_PRIVADOS, PREFIJO_PRIVADO, type FormatoPrivado } from './formatos';
+import { formatoImagen, formatoPrivado, FORMATOS_PRIVADOS, esRutaPrivada, type FormatoPrivado } from './formatos';
 import { comoErrorPg } from '@/common/tipos/errores';
 import { huellaDeArchivo } from './huella';
 
@@ -105,7 +105,7 @@ export class UploadService {
     permitidos: readonly FormatoPrivado[] = FORMATOS_PRIVADOS,
   ): Promise<{ publicId: string; formato: FormatoPrivado }> {
     if (!archivo) throw new BadRequestException('No se proporcionó ningún archivo');
-    if (!carpeta.startsWith(PREFIJO_PRIVADO)) throw new BadRequestException('Carpeta de archivos no permitida');
+    if (!esRutaPrivada(carpeta)) throw new BadRequestException('Carpeta de archivos no permitida');
     const formato = formatoPrivado(archivo);
     if (!formato || !permitidos.includes(formato))
       throw new BadRequestException(
@@ -137,8 +137,17 @@ export class UploadService {
     });
   }
 
+  async descargarArchivoPrivado(publicId: string, formato: string): Promise<Buffer> {
+    const respuesta = await fetch(this.urlArchivoPrivado(publicId, formato, 60));
+    if (!respuesta.ok) {
+      this.logger.error(`Cloudinary respondió ${respuesta.status} al leer ${publicId}`);
+      throw new NotFoundException('No se pudo leer el archivo');
+    }
+    return Buffer.from(await respuesta.arrayBuffer());
+  }
+
   async eliminarArchivoPrivado(publicId: string | null | undefined): Promise<boolean> {
-    if (!publicId || !publicId.startsWith(PREFIJO_PRIVADO)) return false;
+    if (!publicId || !esRutaPrivada(publicId)) return false;
     try {
       const r = await cloudinary.uploader.destroy(publicId, {
         resource_type: 'image',

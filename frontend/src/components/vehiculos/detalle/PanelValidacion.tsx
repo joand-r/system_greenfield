@@ -52,7 +52,7 @@ const ArchivoValidacion: React.FC<{
     />
   );
 
-const reiniciaAceite = (nombre: string) => /aceite|preventivo|rutinari/i.test(nombre);
+const reiniciaAceite = (nombre: string) => /^cambio de aceite( de motor)?$|preventivo|rutinari/i.test(nombre.trim());
 
 interface Extra {
   tipoId: number;

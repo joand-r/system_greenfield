@@ -73,14 +73,23 @@ export const ReportesVehiculosPage: React.FC = () => {
       .buscarVehiculos('')
       .then(setVehiculos)
       .catch(() => setVehiculos([]));
+  }, []);
+
+  useEffect(() => {
+    let vigente = true;
+    setEventos(null);
     vehiculoService
-      .listarActividades({ limite: 5000 })
-      .then(setEventos)
+      .listarActividades({ desde, hasta, limite: 5000 })
+      .then((r) => vigente && setEventos(r))
       .catch((e) => {
+        if (!vigente) return;
         setEventos([]);
         toast.error('No se pudieron cargar los eventos', e?.response?.data?.message || e?.message);
       });
-  }, []);
+    return () => {
+      vigente = false;
+    };
+  }, [desde, hasta]);
 
   useEffect(() => {
     if (vista !== 'taller' || taller) return;

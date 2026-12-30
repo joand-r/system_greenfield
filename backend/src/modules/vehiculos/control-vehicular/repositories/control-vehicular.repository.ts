@@ -84,7 +84,14 @@ export class ControlVehicularRepository {
     return r.rows[0] || null;
   }
 
-  async listarActividades(f: { activo_id?: number; tipo?: string; estado?: string; limite?: number }) {
+  async listarActividades(f: {
+    activo_id?: number;
+    tipo?: string;
+    estado?: string;
+    limite?: number;
+    desde?: string;
+    hasta?: string;
+  }) {
     const limite =
       Number.isFinite(f.limite) && (f.limite as number) > 0 ? Math.min(Math.floor(f.limite as number), 5000) : 300;
     const r = await this.db.query(
@@ -92,8 +99,10 @@ export class ControlVehicularRepository {
         WHERE ($1::BIGINT IS NULL OR activo_id = $1)
           AND ($2::TEXT IS NULL OR tipo::TEXT = $2)
           AND ($3::TEXT IS NULL OR estado::TEXT = $3)
+          AND ($5::TEXT IS NULL OR fecha_inicio >= $5)
+          AND ($6::TEXT IS NULL OR fecha_inicio <= $6)
         ORDER BY created_at DESC LIMIT $4`,
-      [f.activo_id ?? null, f.tipo ?? null, f.estado ?? null, limite],
+      [f.activo_id ?? null, f.tipo ?? null, f.estado ?? null, limite, f.desde ?? null, f.hasta ?? null],
     );
     return r.rows;
   }

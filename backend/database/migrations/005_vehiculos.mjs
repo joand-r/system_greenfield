@@ -8,6 +8,8 @@
  *   · `v_vehiculo_km`: un solo km por camioneta, que usan `v_vehiculos_control` y las alertas por km.
  *   · Solicitudes sin conexión: `solicitud_mantenimiento.clave_cliente` (única, evita duplicados al reenviar) y `creada_offline_en`.
  *   · Un vehículo EXTRAVIADO sale de `v_vehiculos_control`, igual que las demás bajas (el estado se agrega en 007_activos).
+ *   · Documentos de vehículos fuera de la base: `documento_vehiculo.archivo_public_id` (Cloudinary privado); `contenido` pasa a ser opcional.
+ *   · Tipos de mantenimiento nuevos: aceite de caja, de corona y de dirección, limpiaparabrisas, focos y luces, motor (sin reglas de alerta).
  * Idempotente.
  */
 
@@ -1318,6 +1320,62 @@ const PARTES = [
       const actual = await definicion(client);
       if (!actual.includes(CON_EXTRAVIADO)) return;
       await client.query(`CREATE OR REPLACE VIEW v_vehiculos_control AS ${actual.replace(CON_EXTRAVIADO, DESPUES)}`);
+    }
+
+    return { up, down };
+    })(),
+  },
+  {
+    nombre: 'documento_vehiculo_archivo_externo',
+    async up(client) {
+      await client.query(`ALTER TABLE documento_vehiculo ADD COLUMN IF NOT EXISTS archivo_public_id character varying(255)`);
+      await client.query(`ALTER TABLE documento_vehiculo ALTER COLUMN contenido DROP NOT NULL`);
+      await client.query(`
+        DO $$
+        BEGIN
+          IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'documento_vehiculo_archivo_check') THEN
+            ALTER TABLE documento_vehiculo
+              ADD CONSTRAINT documento_vehiculo_archivo_check CHECK (contenido IS NOT NULL OR archivo_public_id IS NOT NULL);
+          END IF;
+        END $$
+      `);
+    },
+    async down(client) {
+      const { rows } = await client.query(`SELECT COUNT(*)::int AS total FROM documento_vehiculo WHERE contenido IS NULL`);
+      if (rows[0].total > 0) {
+        throw new Error(`No se puede bajar: ${rows[0].total} documentos viven en Cloudinary y no tienen contenido en la base.`);
+      }
+      await client.query(`ALTER TABLE documento_vehiculo DROP CONSTRAINT IF EXISTS documento_vehiculo_archivo_check`);
+      await client.query(`ALTER TABLE documento_vehiculo ALTER COLUMN contenido SET NOT NULL`);
+      await client.query(`ALTER TABLE documento_vehiculo DROP COLUMN IF EXISTS archivo_public_id`);
+    },
+  },
+  {
+    nombre: 'tipos_mantenimiento_nuevos',
+    ...(() => {
+    const TIPOS_NUEVOS = [
+      ['Cambio de aceite de caja', 'Aceite de la caja de cambios'],
+      ['Cambio de aceite de corona', 'Aceite del diferencial (corona)'],
+      ['Cambio de aceite de dirección', 'Aceite de la dirección hidráulica'],
+      ['Limpiaparabrisas', 'Cambio de gomas o plumillas'],
+      ['Focos y luces', 'Cambio o reparación de focos y luces'],
+      ['Motor', 'Revisión o reparación del motor'],
+    ];
+
+    async function up(client) {
+      for (const [nombre, detalle] of TIPOS_NUEVOS) {
+        await client.query(`INSERT INTO tipo_mantenimiento (nombre, detalle) VALUES ($1, $2) ON CONFLICT (nombre) DO NOTHING`, [nombre, detalle]);
+      }
+    }
+
+    async function down(client) {
+      await client.query(
+        `DELETE FROM tipo_mantenimiento t
+          WHERE t.nombre = ANY ($1::text[])
+            AND NOT EXISTS (SELECT 1 FROM mantenimiento_detalle d WHERE d.tipo_mantenimiento_id = t.id)
+            AND NOT EXISTS (SELECT 1 FROM regla_alerta_km r WHERE r.tipo_mantenimiento_id = t.id)`,
+        [TIPOS_NUEVOS.map(([nombre]) => nombre)],
+      );
     }
 
     return { up, down };
