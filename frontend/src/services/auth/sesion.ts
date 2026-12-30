@@ -42,6 +42,18 @@ export const actualizarUsuarioGuardado = (user: unknown) => {
   if (localStorage.getItem(RECORDADO.user)) localStorage.setItem(RECORDADO.user, texto);
 };
 
+export const renovarToken = (token: string) => {
+  if (typeof window === 'undefined') return;
+  sessionStorage.setItem('token', token);
+  if (!localStorage.getItem(RECORDADO.token)) return;
+  localStorage.setItem(RECORDADO.token, token);
+  try {
+    espejarSesion(token, JSON.parse(sessionStorage.getItem('user') || 'null'));
+  } catch {
+    return;
+  }
+};
+
 export const limpiarSesion = () => {
   if (typeof window === 'undefined') return;
   sessionStorage.removeItem('token');

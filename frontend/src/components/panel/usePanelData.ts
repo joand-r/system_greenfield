@@ -4,6 +4,7 @@ import { lineaService, Linea, PlanTelefonia, CelularLinea } from '../../services
 import { lugarService, Lugar } from '../../services/activos/lugar.service';
 import { vehiculoService } from '../../services/vehiculos/vehiculos.service';
 import type { VehiculoControl } from '../vehiculos/types';
+import type { SegmentoKey } from './panel.types';
 
 export interface PanelData {
   activos: Activo[];
@@ -16,7 +17,9 @@ export interface PanelData {
   error: string;
 }
 
-export const usePanelData = (): PanelData => {
+const SEGMENTO_DE_CARGA: SegmentoKey[] = ['activos', 'activos', 'lineas', 'lineas', 'lineas', 'vehiculos'];
+
+export const usePanelData = (solo?: SegmentoKey): PanelData => {
   const [data, setData] = useState<PanelData>({
     activos: [],
     lugares: [],
@@ -30,14 +33,16 @@ export const usePanelData = (): PanelData => {
 
   useEffect(() => {
     let vivo = true;
+    setData((d) => (d.cargando ? d : { ...d, cargando: true }));
+    const pide = (i: number) => !solo || SEGMENTO_DE_CARGA[i] === solo;
     (async () => {
       const r = await Promise.allSettled([
-        activoService.getAll({ vista: 'servicio' }),
-        lugarService.getAll(),
-        lineaService.getAll(),
-        lineaService.getPlanes(),
-        lineaService.getCelulares(),
-        vehiculoService.buscarVehiculos(''),
+        pide(0) ? activoService.getAll({ vista: 'servicio' }) : Promise.resolve([]),
+        pide(1) ? lugarService.getAll() : Promise.resolve([]),
+        pide(2) ? lineaService.getAll() : Promise.resolve([]),
+        pide(3) ? lineaService.getPlanes() : Promise.resolve([]),
+        pide(4) ? lineaService.getCelulares() : Promise.resolve([]),
+        pide(5) ? vehiculoService.buscarVehiculos('') : Promise.resolve([]),
       ]);
       if (!vivo) return;
       const v = <T>(x: PromiseSettledResult<T>): T | [] => (x.status === 'fulfilled' ? x.value || [] : []);
@@ -49,7 +54,7 @@ export const usePanelData = (): PanelData => {
         celulares: v(r[4]) as CelularLinea[],
         vehiculos: v(r[5]) as VehiculoControl[],
         cargando: false,
-        error: r.every((x) => x.status === 'rejected')
+        error: r.filter((_, i) => pide(i)).every((x) => x.status === 'rejected')
           ? 'No se pudieron cargar los datos. Revisa la conexión con el servidor.'
           : '',
       });
@@ -57,7 +62,7 @@ export const usePanelData = (): PanelData => {
     return () => {
       vivo = false;
     };
-  }, []);
+  }, [solo]);
 
   return data;
 };

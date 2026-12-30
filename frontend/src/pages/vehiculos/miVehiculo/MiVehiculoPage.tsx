@@ -11,6 +11,7 @@ import type { MiVehiculoDatos } from '../../../components/vehiculos/solicitudes/
 import { BotonTarjeta } from '../../../components/ui/Controles';
 import { PendientesDeEnvio } from '../../../components/offline/PendientesDeEnvio';
 import { useColaSolicitudes } from '../../../offline/cola';
+import { formatFecha } from '../../../utils/fecha';
 
 export const MiVehiculoPage: React.FC = () => {
   const navigate = useNavigate();
@@ -44,7 +45,7 @@ export const MiVehiculoPage: React.FC = () => {
     <div className="mx-auto w-full max-w-5xl space-y-6 font-fruitela">
       <EncabezadoPagina
         titulo="Mi Vehículo"
-        descripcion="Los vehículos que tienes asignados y lo que puedes solicitar"
+        descripcion="Los vehículos que tienes asignados o en préstamo y lo que puedes solicitar"
         icono={LiaTruckPickupSolid}
         regresarA={false}
       />
@@ -61,7 +62,7 @@ export const MiVehiculoPage: React.FC = () => {
         <SkeletonTarjetas cantidad={1} conImagen={false} className="lg:grid-cols-3" />
       ) : datos.vehiculos.length === 0 ? (
         <p className="tarjeta p-8 text-center text-sm font-semibold text-body-color dark:text-body-color-dark">
-          Aún no tienes vehículos asignados.
+          Aún no tienes vehículos asignados ni en préstamo.
         </p>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -85,7 +86,21 @@ export const MiVehiculoPage: React.FC = () => {
                   <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${sit.clase}`}>{sit.label}</span>
                 </div>
                 <p className="mt-3 text-xs text-body-color dark:text-body-color-dark">
-                  Asignado: <b className="text-black dark:text-white">{v.comercial_actual || 'Tú'}</b>
+                  {v.acceso === 'PRESTAMO' ? (
+                    <>
+                      Te lo prestaron
+                      {v.prestamo_desde && (
+                        <b className="text-black dark:text-white">
+                          {' '}
+                          desde el {formatFecha(`${v.prestamo_desde}T12:00:00`)}
+                        </b>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      Asignado: <b className="text-black dark:text-white">{v.comercial_actual || 'Tú'}</b>
+                    </>
+                  )}
                 </p>
                 <p className="mt-1 font-titulo text-lg font-bold text-black dark:text-white">
                   {v.kilometraje_actual.toLocaleString('es-BO')} km

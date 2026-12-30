@@ -2,6 +2,7 @@ import type { IconType } from 'react-icons';
 import { LiaTruckPickupSolid, LiaTractorSolid, LiaGasPumpSolid } from 'react-icons/lia';
 import {
   VscHome,
+  VscLayout,
   VscDashboard,
   VscOrganization,
   VscPackage,
@@ -109,6 +110,14 @@ export const modules: ModuleItem[] = [
         icon: VscHome,
         clave: 'activos_grupo',
         description: 'Resumen de los activos: por tipo, por estado y últimos movimientos.',
+      },
+      {
+        title: 'Panel de activos',
+        path: '/admin/activos/panel',
+        icon: VscLayout,
+        clave: 'activos',
+        grupo: 'Inventario',
+        description: 'Los activos con su foto, agrupados por lugar. Toca uno para ver su detalle.',
       },
       {
         title: 'Inventario de activos',

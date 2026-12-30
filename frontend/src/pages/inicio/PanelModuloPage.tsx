@@ -23,19 +23,24 @@ const PLACEHOLDERS: Record<string, string> = {
   vehiculos: 'Buscar vehículo por placa o nombre...',
 };
 
-export const PanelModuloPage: React.FC = () => {
-  const { modulo } = useParams();
+interface PanelModuloPageProps {
+  modulo?: string;
+  regresarA?: string;
+}
+
+export const PanelModuloPage: React.FC<PanelModuloPageProps> = ({ modulo: moduloFijo, regresarA = '/admin/panel' }) => {
+  const { modulo: moduloRuta } = useParams();
   const navigate = useNavigate();
-  const seg = getSegmento(modulo);
-  const datos = usePanelData();
+  const seg = getSegmento(moduloFijo ?? moduloRuta);
+  const datos = usePanelData(seg && seg.key !== 'trials' ? seg.key : undefined);
 
   const [busqueda, setBusqueda] = useState('');
   const [tab, setTab] = useState('todos');
   const [detalle, setDetalle] = useState<Activo | null>(null);
 
   useEffect(() => {
-    if (seg) document.title = `${seg.titulo} | Panel General`;
-  }, [seg]);
+    if (seg) document.title = moduloFijo ? `Panel de ${seg.titulo.toLowerCase()}` : `${seg.titulo} | Panel General`;
+  }, [seg, moduloFijo]);
 
   const abrirDetalle = async (a: Activo) => {
     setDetalle(a);
@@ -73,7 +78,7 @@ export const PanelModuloPage: React.FC = () => {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 font-fruitela">
-      <BotonRegresar a="/admin/panel" />
+      <BotonRegresar a={regresarA} />
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">

@@ -29,6 +29,7 @@ import { VscShield, VscAccount, VscHistory, VscChevronDown, VscChevronUp, VscClo
 
 import { Boton, BotonIcono, BotonNuevo } from '../../components/ui/Boton';
 import { comoErrorApp } from '../../utils/errores';
+import { renovarToken } from '../../services/auth/sesion';
 
 const ACCIONES = ['INSERT', 'UPDATE', 'DELETE', 'LOGIN', 'LOGOUT', 'PERMISO_ROL', 'PERMISO_USUARIO'];
 
@@ -194,13 +195,14 @@ export const SuperadminPage: React.FC = () => {
     showLoading();
     try {
       if (modoEdicion && usuarioEditId) {
-        await superadminService.actualizarUsuario(usuarioEditId, {
+        const actualizado = await superadminService.actualizarUsuario(usuarioEditId, {
           email: email.trim(),
           usuario: usuario.trim(),
           ...(password ? { password } : {}),
           rol_id: parseInt(rolId),
           personal_id: parseInt(personalId),
         });
+        if (actualizado.token_nuevo) renovarToken(actualizado.token_nuevo);
         toast.success('Usuario actualizado', 'Los datos del usuario han sido actualizados');
       } else {
         await superadminService.crearUsuario({

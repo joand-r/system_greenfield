@@ -117,7 +117,7 @@ export class SolicitudService {
 
   async preparar(usuarioId: number, activoId: number) {
     const vehiculo = (await this.repo.vehiculosDelComercial(usuarioId)).find((v) => Number(v.id) === activoId);
-    if (!vehiculo) throw new ForbiddenException('Ese vehículo no está asignado a ti');
+    if (!vehiculo) throw new ForbiddenException('Ese vehículo no está asignado ni prestado a ti');
     return {
       vehiculo: (await this.vehicular.conAlertas([vehiculo]))[0],
       ultima: await this.repo.ultimoMantenimiento(activoId),
@@ -131,7 +131,7 @@ export class SolicitudService {
       if (existente) return this.obtener(existente);
     }
     const vehiculo = (await this.repo.vehiculosDelComercial(usuarioId)).find((v) => Number(v.id) === activoId);
-    if (!vehiculo) throw new ForbiddenException('Ese vehículo no está asignado a ti');
+    if (!vehiculo) throw new ForbiddenException('Ese vehículo no está asignado ni prestado a ti');
     this.validarServicio(dto, 'requieres');
     if (dto.kilometraje < vehiculo.kilometraje_actual) {
       throw new BadRequestException(

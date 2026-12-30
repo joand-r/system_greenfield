@@ -55,6 +55,7 @@ export interface UsuarioAdmin {
   personal_id?: number | null;
   personal_nombre?: string | null;
   created_at: string;
+  token_nuevo?: string;
 }
 
 export interface PersonalVinculable {

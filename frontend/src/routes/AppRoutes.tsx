@@ -295,6 +295,10 @@ export const AppRoutes: React.FC = () => {
 
             <Route path="activos/inicio" element={<InicioActivosPage />} />
             <Route path="activos/reportes" element={<ReportesActivosPage />} />
+            <Route
+              path="activos/panel"
+              element={<PanelModuloPage modulo="activos" regresarA="/admin/activos/inicio" />}
+            />
             <Route path="activos" element={<ActivosPage />} />
             <Route path="activos/registrar" element={<RegistrarActivoPage />} />
 

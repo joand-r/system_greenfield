@@ -92,7 +92,7 @@ export const MiVehiculoDetallePage: React.FC = () => {
         <SkeletonFormulario campos={4} />
       ) : !v ? (
         <p className="tarjeta p-8 text-center text-sm font-semibold text-body-color dark:text-body-color-dark">
-          Ese vehículo no está asignado a ti.
+          Ese vehículo no está asignado ni prestado a ti.
         </p>
       ) : (
         <>

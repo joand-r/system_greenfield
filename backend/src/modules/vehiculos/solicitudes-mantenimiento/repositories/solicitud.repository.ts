@@ -55,9 +55,22 @@ export class SolicitudRepository {
   }
 
   async vehiculosDelComercial(comercialId: number) {
-    const r = await this.db.query('SELECT * FROM v_vehiculos_control WHERE comercial_actual_id = $1 ORDER BY placa', [
-      comercialId,
-    ]);
+    const r = await this.db.query(
+      `SELECT v.*,
+              CASE WHEN v.comercial_actual_id = $1 THEN 'ASIGNADA' ELSE 'PRESTAMO' END AS acceso,
+              pr.desde AS prestamo_desde
+         FROM v_vehiculos_control v
+         LEFT JOIN LATERAL (
+              SELECT p.fecha_inicio::text AS desde
+                FROM actividad_vehicular av
+                JOIN actividad_prestamo p ON p.actividad_id = av.id
+               WHERE av.activo_id = v.id AND av.estado = 'EN_CURSO' AND p.fecha_fin IS NULL
+                 AND av.personal_id = (SELECT u.personal_id FROM usuario u WHERE u.id = $1)
+               ORDER BY p.fecha_inicio DESC LIMIT 1) pr ON TRUE
+        WHERE v.comercial_actual_id = $1 OR pr.desde IS NOT NULL
+        ORDER BY COALESCE(v.comercial_actual_id = $1, FALSE) DESC, v.placa`,
+      [comercialId],
+    );
     return r.rows;
   }
 

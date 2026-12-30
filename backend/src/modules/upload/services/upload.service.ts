@@ -4,6 +4,7 @@ import { entorno, CARPETAS_IMAGEN, CARPETAS_PERMITIDAS } from '@/config';
 import { publicIdDeUrl } from './cloudinary-url';
 import { formatoImagen, formatoPrivado, FORMATOS_PRIVADOS, PREFIJO_PRIVADO, type FormatoPrivado } from './formatos';
 import { comoErrorPg } from '@/common/tipos/errores';
+import { huellaDeArchivo } from './huella';
 
 @Injectable()
 export class UploadService {
@@ -16,6 +17,11 @@ export class UploadService {
       api_secret: entorno.cloudinary.apiSecret,
       secure: true,
     });
+  }
+
+  private sinDuplicar(archivo: string, folder: string): { public_id?: string; overwrite?: boolean } {
+    const huella = huellaDeArchivo(archivo, folder, entorno.cloudinary.apiSecret);
+    return huella ? { public_id: huella, overwrite: false } : {};
   }
 
   private maxPx(folder: string): number {
@@ -39,18 +45,22 @@ export class UploadService {
       const result = await cloudinary.uploader.upload(imagePath, {
         folder,
         resource_type: 'image',
+        ...this.sinDuplicar(imagePath, folder),
         transformation: [
           { width: this.maxPx(folder), height: this.maxPx(folder), crop: 'limit' },
           { quality: 'auto', fetch_format: 'auto' },
         ],
       });
 
+      const reutilizada = (result as { existing?: boolean }).existing === true;
+      if (reutilizada) this.logger.log(`Imagen repetida en ${folder}: se reutiliza ${result.public_id}`);
       return {
         url: result.secure_url,
         publicId: result.public_id,
         width: result.width,
         height: result.height,
         format: result.format,
+        reutilizada,
       };
     } catch (causa) {
       const error = comoErrorPg(causa);
@@ -67,8 +77,21 @@ export class UploadService {
       throw new BadRequestException('El archivo no es un PDF válido');
     }
     try {
-      const result = await cloudinary.uploader.upload(archivo, { folder, resource_type: 'image', format: 'pdf' });
-      return { url: result.secure_url, publicId: result.public_id, format: result.format, pages: result.pages };
+      const result = await cloudinary.uploader.upload(archivo, {
+        folder,
+        resource_type: 'image',
+        format: 'pdf',
+        ...this.sinDuplicar(archivo, folder),
+      });
+      const reutilizada = (result as { existing?: boolean }).existing === true;
+      if (reutilizada) this.logger.log(`PDF repetido en ${folder}: se reutiliza ${result.public_id}`);
+      return {
+        url: result.secure_url,
+        publicId: result.public_id,
+        format: result.format,
+        pages: result.pages,
+        reutilizada,
+      };
     } catch (causa) {
       const error = comoErrorPg(causa);
       this.logger.error('Error al subir el PDF a Cloudinary:', error.stack);

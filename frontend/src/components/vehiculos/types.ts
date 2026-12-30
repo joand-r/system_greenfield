@@ -29,6 +29,8 @@ export interface VehiculoControl {
   asignado_desde?: string | null;
   disponible_acta?: boolean;
   solicitudes_abiertas?: number;
+  acceso?: 'ASIGNADA' | 'PRESTAMO';
+  prestamo_desde?: string | null;
   alertas?: AlertaVehiculo[];
 }
 

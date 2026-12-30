@@ -1,10 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { HistorialTimeline } from '../historial';
 import type { HistorialItem } from '../historial';
 import { ESTADO_ACTIVIDAD, ESTADO_VALIDACION, getTipoActividad } from './tipos';
 import type { ActividadResumen } from './types';
-import { Boton } from '../ui/Boton';
 
 const aItem = (a: ActividadResumen, abrir: (id: string | number) => void): HistorialItem => {
   const tipo = getTipoActividad(a.tipo);
@@ -30,36 +29,16 @@ const aItem = (a: ActividadResumen, abrir: (id: string | number) => void): Histo
 interface Props {
   actividades: ActividadResumen[];
   vacio?: string;
-  limite?: number;
 }
 
 export const ActividadesVehiculares: React.FC<Props> = ({
   actividades,
   vacio = 'No hay actividades para esta búsqueda.',
-  limite = 8,
 }) => {
   const navigate = useNavigate();
-  const [todas, setTodas] = useState(false);
-  const visibles = todas ? actividades : actividades.slice(0, limite);
   const items = useMemo(
-    () => visibles.map((a) => aItem(a, (id) => navigate(`/admin/panel/vehiculos/control/actividad/${id}`))),
-    [visibles, navigate],
+    () => actividades.map((a) => aItem(a, (id) => navigate(`/admin/panel/vehiculos/control/actividad/${id}`))),
+    [actividades, navigate],
   );
-  return (
-    <>
-      <HistorialTimeline items={items} vacio={vacio} vistaPorDefecto="tabla" />
-      {actividades.length > limite && (
-        <Boton
-          variante="soft"
-          tamano="sm"
-          anchoCompleto
-          className="mt-3"
-          type="button"
-          onClick={() => setTodas((t) => !t)}
-        >
-          {todas ? 'Ver menos' : `Ver todas (${actividades.length})`}
-        </Boton>
-      )}
-    </>
-  );
+  return <HistorialTimeline items={items} vacio={vacio} vistaPorDefecto="tabla" />;
 };

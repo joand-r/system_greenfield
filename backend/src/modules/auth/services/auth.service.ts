@@ -61,6 +61,14 @@ export class AuthService {
     };
   }
 
+  async renovarToken(userId: number) {
+    const u = await this.userRepository.findById(userId);
+    if (!u) throw new UnauthorizedException('Usuario no encontrado');
+    const desde = u.sesion_valida_desde ? Math.floor(new Date(u.sesion_valida_desde).getTime() / 1000) : 0;
+    const iat = Math.max(Math.floor(Date.now() / 1000), desde);
+    return this.jwtService.sign({ id: u.id, email: u.email, usuario: u.usuario, rol: u.rol, iat });
+  }
+
   async cambiarClave(userId: number, nueva: string) {
     const u = await this.userRepository.findForClave(userId);
     if (!u) throw new UnauthorizedException('Usuario no encontrado');

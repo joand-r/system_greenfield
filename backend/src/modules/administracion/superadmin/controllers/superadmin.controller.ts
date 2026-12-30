@@ -14,6 +14,7 @@ import {
   Req,
 } from '@nestjs/common';
 import { SuperadminService } from '../services/superadmin.service';
+import { AuthService } from '@/modules/auth/services/auth.service';
 import { JwtAuthGuard } from '@/common/guards/jwt-auth.guard';
 import { RolesGuard } from '@/common/guards/roles.guard';
 import { Roles } from '@/common/decorators/roles.decorator';
@@ -25,7 +26,10 @@ import type { Request } from 'express';
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles('Administrador')
 export class SuperadminController {
-  constructor(private readonly superadminService: SuperadminService) {}
+  constructor(
+    private readonly superadminService: SuperadminService,
+    private readonly authService: AuthService,
+  ) {}
 
   @Get('bitacora')
   async obtenerBitacora(
@@ -86,7 +90,10 @@ export class SuperadminController {
     @CurrentUser() user: UsuarioActual,
     @Req() req: Request,
   ) {
-    return this.superadminService.actualizarUsuario(id, body, user?.id, req.ip);
+    const actualizado = await this.superadminService.actualizarUsuario(id, body, user?.id, req.ip);
+    const cambioSuClave = Number(user?.id) === id && !!body.password?.trim();
+    if (!cambioSuClave) return actualizado;
+    return { ...actualizado, token_nuevo: await this.authService.renovarToken(id) };
   }
 
   @Delete('usuarios/:id')
