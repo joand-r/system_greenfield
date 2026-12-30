@@ -14,8 +14,9 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 window.addEventListener('vite:preloadError', () => {
   try {
-    if (sessionStorage.getItem('recarga_por_version')) return;
-    sessionStorage.setItem('recarga_por_version', '1');
+    const ultima = Number(sessionStorage.getItem('recarga_por_version') || 0);
+    if (Date.now() - ultima < 60_000) return;
+    sessionStorage.setItem('recarga_por_version', String(Date.now()));
   } catch {
     return;
   }

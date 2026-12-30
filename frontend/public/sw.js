@@ -76,12 +76,15 @@ async function navegar(req) {
   }
 }
 
+const esPagina = (r) => (r.headers.get('content-type') || '').includes('text/html');
+
 async function primeroCache(req) {
   const cache = await caches.open(C_ASSETS);
   const guardada = await cache.match(req);
-  if (guardada) return guardada;
+  if (guardada && !esPagina(guardada)) return guardada;
+  if (guardada) await cache.delete(req);
   const r = await fetch(req);
-  if (r.ok) cache.put(req, r.clone());
+  if (r.ok && !esPagina(r)) cache.put(req, r.clone());
   return r;
 }
 
