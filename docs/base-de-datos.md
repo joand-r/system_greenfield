@@ -67,6 +67,10 @@ node tools/refactor/documentar-bd.mjs --url=postgres://postgres@127.0.0.1:5432/a
 
 El script se niega a conectarse a cualquier servidor que no sea local.
 
+## Respaldo
+
+Cómo se genera, cómo se restaura y cómo se comprueba: [`respaldo-y-restauracion.md`](respaldo-y-restauracion.md).
+
 ## Deuda conocida (decidida con el equipo)
 
 | Tema | Detalle | Decisión |

@@ -16,6 +16,7 @@
     "db:create": "node scripts/db/crear-bd.mjs",
     "db:migrate": "node scripts/db/migrate.mjs",
     "db:rollback": "node scripts/db/migrate.mjs down",
+    "db:comparar-bases": "node scripts/db/comparar-bases.mjs",
     "db:nueva-migracion": "node scripts/db/crear-migracion.mjs",
     "push:claves": "node scripts/push/generar-claves.mjs",
     "db:demo-propiedades": "node scripts/db/cargar-demo-propiedades.mjs",

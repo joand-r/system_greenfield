@@ -1,10 +1,14 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { InformacionVehicularRepository } from '../repositories/informacion-vehicular.repository';
-import { SubirDocumentoDto } from '../dto/documento.dto';
-import { optimizarPdf, fotosAPdf } from '@/common/utils/pdf-optimizador';
-import { comoErrorPg } from '@/common/tipos/errores';
-import { UploadService } from '../../../upload/services/upload.service';
-import { CARPETA_DOCUMENTOS_VEHICULO } from '../../../upload/services/formatos';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
+import { InformacionVehicularRepository } from "../repositories/informacion-vehicular.repository";
+import { SubirDocumentoDto } from "../dto/documento.dto";
+import { optimizarPdf, fotosAPdf } from "@/common/utils/pdf-optimizador";
+import { comoErrorPg } from "@/common/tipos/errores";
+import { UploadService } from "../../../upload/services/upload.service";
+import { CARPETA_DOCUMENTOS_VEHICULO } from "../../../upload/services/formatos";
 
 export interface ArchivoSubido {
   originalname: string;
@@ -38,7 +42,7 @@ export class InformacionVehicularService {
 
   async detalle(id: number) {
     const vehiculo = await this.repo.vehiculo(id);
-    if (!vehiculo) throw new NotFoundException('Vehículo no encontrado');
+    if (!vehiculo) throw new NotFoundException("Vehículo no encontrado");
     return { vehiculo, documentos: await this.repo.documentos(id) };
   }
 
@@ -49,13 +53,19 @@ export class InformacionVehicularService {
     usuarioId?: number,
     ip?: string,
   ) {
-    if (!(await this.repo.vehiculo(activoId))) throw new NotFoundException('Vehículo no encontrado');
-    if (!archivo?.buffer?.length) throw new BadRequestException('Adjunta el documento en PDF');
-    if (archivo.size > MAX_BYTES_SUBIDA) throw new BadRequestException(`El PDF pesa más de ${mb(MAX_BYTES_SUBIDA)}`);
-    if (archivo.buffer.subarray(0, 5).toString('latin1') !== '%PDF-')
-      throw new BadRequestException('El archivo no es un PDF válido');
+    if (!(await this.repo.vehiculo(activoId)))
+      throw new NotFoundException("Vehículo no encontrado");
+    if (!archivo?.buffer?.length)
+      throw new BadRequestException("Adjunta el documento en PDF");
+    if (archivo.size > MAX_BYTES_SUBIDA)
+      throw new BadRequestException(
+        `El PDF pesa más de ${mb(MAX_BYTES_SUBIDA)}`,
+      );
+    if (archivo.buffer.subarray(0, 5).toString("latin1") !== "%PDF-")
+      throw new BadRequestException("El archivo no es un PDF válido");
     const nombre = dto.nombre.trim();
-    if (!nombre) throw new BadRequestException('Escribe el nombre del documento');
+    if (!nombre)
+      throw new BadRequestException("Escribe el nombre del documento");
 
     const pdf = await optimizarPdf(archivo.buffer, MAX_BYTES_PDF);
     if (pdf.tamanoFinal > MAX_BYTES_PDF) {
@@ -64,8 +74,13 @@ export class InformacionVehicularService {
       );
     }
 
-    if (dto.actividad_id && !(await this.repo.esEntregaDe(dto.actividad_id, activoId)))
-      throw new BadRequestException('Esa actividad no es una entrega de este vehículo');
+    if (
+      dto.actividad_id &&
+      !(await this.repo.esEntregaDe(dto.actividad_id, activoId))
+    )
+      throw new BadRequestException(
+        "Esa actividad no es una entrega de este vehículo",
+      );
     const id = await this.guardar(
       activoId,
       nombre,
@@ -91,21 +106,29 @@ export class InformacionVehicularService {
     usuarioId?: number,
     ip?: string,
   ) {
-    if (!(await this.repo.vehiculo(activoId))) throw new NotFoundException('Vehículo no encontrado');
-    if (!fotos?.length) throw new BadRequestException('Adjunta al menos una foto');
-    if (fotos.length > MAX_FOTOS) throw new BadRequestException(`Máximo ${MAX_FOTOS} fotos por documento`);
+    if (!(await this.repo.vehiculo(activoId)))
+      throw new NotFoundException("Vehículo no encontrado");
+    if (!fotos?.length)
+      throw new BadRequestException("Adjunta al menos una foto");
+    if (fotos.length > MAX_FOTOS)
+      throw new BadRequestException(`Máximo ${MAX_FOTOS} fotos por documento`);
     if (fotos.reduce((t, f) => t + f.size, 0) > MAX_BYTES_FOTOS_TOTAL)
-      throw new BadRequestException(`Las fotos pesan más de ${mb(MAX_BYTES_FOTOS_TOTAL)} en total`);
+      throw new BadRequestException(
+        `Las fotos pesan más de ${mb(MAX_BYTES_FOTOS_TOTAL)} en total`,
+      );
     for (const f of fotos) {
       if (f.size > MAX_BYTES_FOTO)
-        throw new BadRequestException(`"${f.originalname}" pesa más de ${mb(MAX_BYTES_FOTO)}`);
+        throw new BadRequestException(
+          `"${f.originalname}" pesa más de ${mb(MAX_BYTES_FOTO)}`,
+        );
       if (!this.esImagenAdmitida(f.buffer))
         throw new BadRequestException(
           `"${f.originalname}" no es JPG, PNG ni WebP. Si es del iPhone (HEIC), guárdala como JPG.`,
         );
     }
     const nombre = dto.nombre.trim();
-    if (!nombre) throw new BadRequestException('Escribe el nombre del documento');
+    if (!nombre)
+      throw new BadRequestException("Escribe el nombre del documento");
 
     let pdf;
     try {
@@ -115,7 +138,9 @@ export class InformacionVehicularService {
       );
     } catch (causa) {
       const e = comoErrorPg(causa);
-      throw new BadRequestException(e?.message || 'No se pudieron convertir las fotos');
+      throw new BadRequestException(
+        e?.message || "No se pudieron convertir las fotos",
+      );
     }
     if (pdf.tamanoFinal > MAX_BYTES_PDF) {
       throw new BadRequestException(
@@ -123,8 +148,13 @@ export class InformacionVehicularService {
       );
     }
 
-    if (dto.actividad_id && !(await this.repo.esEntregaDe(dto.actividad_id, activoId)))
-      throw new BadRequestException('Esa actividad no es una entrega de este vehículo');
+    if (
+      dto.actividad_id &&
+      !(await this.repo.esEntregaDe(dto.actividad_id, activoId))
+    )
+      throw new BadRequestException(
+        "Esa actividad no es una entrega de este vehículo",
+      );
     const id = await this.guardar(
       activoId,
       nombre,
@@ -146,16 +176,19 @@ export class InformacionVehicularService {
 
   async archivo(id: number) {
     const doc = await this.repo.documento(id);
-    if (!doc) throw new NotFoundException('Documento no encontrado');
+    if (!doc) throw new NotFoundException("Documento no encontrado");
     const contenido = doc.archivo_public_id
-      ? await this.archivos.descargarArchivoPrivado(doc.archivo_public_id as string, 'pdf')
+      ? await this.archivos.descargarArchivoPrivado(
+          doc.archivo_public_id as string,
+          "pdf",
+        )
       : (doc.contenido as Buffer);
     return { contenido, nombre: doc.archivo_nombre as string };
   }
 
   async eliminar(id: number, usuarioId?: number, ip?: string) {
     const eliminado = await this.repo.eliminar(id, usuarioId, ip);
-    if (!eliminado) throw new NotFoundException('Documento no encontrado');
+    if (!eliminado) throw new NotFoundException("Documento no encontrado");
     await this.archivos.eliminarArchivoPrivado(eliminado.archivo_public_id);
     return { ok: true };
   }
@@ -169,21 +202,28 @@ export class InformacionVehicularService {
     usuarioId?: number,
     ip?: string,
   ) {
+    const comun = {
+      activo_id: activoId,
+      nombre,
+      archivo_nombre: archivoNombre,
+      tamano_bytes: pdf.length,
+      actividad_id: actividadId,
+    };
+    if (process.env.PDF_VEHICULOS_EN_NUBE !== "true") {
+      return this.repo.crear(
+        { ...comun, archivo_public_id: null, contenido: pdf },
+        usuarioId,
+        ip,
+      );
+    }
     const { publicId } = await this.archivos.subirArchivoPrivado(
-      `data:application/pdf;base64,${pdf.toString('base64')}`,
+      `data:application/pdf;base64,${pdf.toString("base64")}`,
       CARPETA_DOCUMENTOS_VEHICULO,
-      ['pdf'],
+      ["pdf"],
     );
     try {
       return await this.repo.crear(
-        {
-          activo_id: activoId,
-          nombre,
-          archivo_nombre: archivoNombre,
-          tamano_bytes: pdf.length,
-          archivo_public_id: publicId,
-          actividad_id: actividadId,
-        },
+        { ...comun, archivo_public_id: publicId, contenido: null },
         usuarioId,
         ip,
       );
@@ -196,13 +236,18 @@ export class InformacionVehicularService {
   private esImagenAdmitida(b: Buffer): boolean {
     if (!b || b.length < 12) return false;
     const jpg = b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
-    const png = b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
-    const webp = b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP';
+    const png =
+      b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
+    const webp =
+      b.subarray(0, 4).toString("latin1") === "RIFF" &&
+      b.subarray(8, 12).toString("latin1") === "WEBP";
     return jpg || png || webp;
   }
 
   private nombreSeguro(n: string) {
-    const limpio = (n || 'documento.pdf').replace(/[\\/:*?"<>|\r\n]/g, '_').slice(0, 150);
+    const limpio = (n || "documento.pdf")
+      .replace(/[\\/:*?"<>|\r\n]/g, "_")
+      .slice(0, 150);
     return /\.pdf$/i.test(limpio) ? limpio : `${limpio}.pdf`;
   }
 }

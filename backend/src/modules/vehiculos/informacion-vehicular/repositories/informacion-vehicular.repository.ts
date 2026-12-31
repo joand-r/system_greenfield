@@ -1,13 +1,14 @@
-import { Injectable } from '@nestjs/common';
-import { DatabaseService } from '@/database/database.service';
-import { AuditoriaService } from '@/database/auditoria.service';
+import { Injectable } from "@nestjs/common";
+import { DatabaseService } from "@/database/database.service";
+import { AuditoriaService } from "@/database/auditoria.service";
 
 export interface NuevoDocumento {
   activo_id: number;
   nombre: string;
   archivo_nombre: string;
   tamano_bytes: number;
-  archivo_public_id: string;
+  archivo_public_id: string | null;
+  contenido: Buffer | null;
   actividad_id?: number | null;
 }
 
@@ -19,7 +20,7 @@ export class InformacionVehicularRepository {
   ) {}
 
   async vehiculos(q?: string) {
-    const t = (q || '').trim();
+    const t = (q || "").trim();
     const r = await this.db.query(
       `SELECT v.id, v.codigo, v.nombre, v.placa, v.modelo, v.tipo_vehiculo, v.imagen, v.comercial_actual,
               (SELECT COUNT(*)::int FROM documento_vehiculo d WHERE d.activo_id = v.id) AS docs_total,
@@ -35,7 +36,7 @@ export class InformacionVehicularRepository {
 
   async vehiculo(id: number) {
     const r = await this.db.query(
-      'SELECT id, codigo, nombre, placa, modelo, color, anho, tipo_vehiculo, imagen, comercial_actual FROM v_vehiculos_control WHERE id = $1',
+      "SELECT id, codigo, nombre, placa, modelo, color, anho, tipo_vehiculo, imagen, comercial_actual FROM v_vehiculos_control WHERE id = $1",
       [id],
     );
     return r.rows[0] || null;
@@ -75,7 +76,7 @@ export class InformacionVehicularRepository {
 
   async documento(id: number) {
     const r = await this.db.query(
-      'SELECT id, nombre, archivo_nombre, archivo_public_id, contenido FROM documento_vehiculo WHERE id = $1',
+      "SELECT id, nombre, archivo_nombre, archivo_public_id, contenido FROM documento_vehiculo WHERE id = $1",
       [id],
     );
     return r.rows[0] || null;
@@ -83,14 +84,15 @@ export class InformacionVehicularRepository {
 
   async crear(d: NuevoDocumento, usuarioId?: number, ip?: string) {
     const r = await this.db.query(
-      `INSERT INTO documento_vehiculo (activo_id, nombre, archivo_nombre, tamano_bytes, archivo_public_id, subido_por, actividad_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+      `INSERT INTO documento_vehiculo (activo_id, nombre, archivo_nombre, tamano_bytes, archivo_public_id, contenido, subido_por, actividad_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
       [
         d.activo_id,
         d.nombre,
         d.archivo_nombre,
         d.tamano_bytes,
         d.archivo_public_id,
+        d.contenido,
         usuarioId || null,
         d.actividad_id ?? null,
       ],
@@ -98,8 +100,8 @@ export class InformacionVehicularRepository {
     const id = r.rows[0].id as number;
     await this.auditoria.registrar(this.db, {
       usuario_id: usuarioId,
-      accion: 'SUBIR_DOCUMENTO',
-      tabla_afectada: 'documento_vehiculo',
+      accion: "SUBIR_DOCUMENTO",
+      tabla_afectada: "documento_vehiculo",
       registro_id: id,
       datos_nuevos: {
         activo_id: d.activo_id,
@@ -114,15 +116,15 @@ export class InformacionVehicularRepository {
 
   async eliminar(id: number, usuarioId?: number, ip?: string) {
     const r = await this.db.query(
-      'DELETE FROM documento_vehiculo WHERE id = $1 RETURNING id, activo_id, nombre, archivo_nombre, archivo_public_id',
+      "DELETE FROM documento_vehiculo WHERE id = $1 RETURNING id, activo_id, nombre, archivo_nombre, archivo_public_id",
       [id],
     );
     const fila = r.rows[0];
     if (fila) {
       await this.auditoria.registrar(this.db, {
         usuario_id: usuarioId,
-        accion: 'ELIMINAR_DOCUMENTO',
-        tabla_afectada: 'documento_vehiculo',
+        accion: "ELIMINAR_DOCUMENTO",
+        tabla_afectada: "documento_vehiculo",
         registro_id: id,
         datos_anteriores: fila,
         ip,
